@@ -119,17 +119,14 @@ add-on.
   frames, and paintings, arrows and other projectiles, and fire or lava spreading
   in from outside. Since main 0.1.7 and protection 0.1.3, retired archipelagos are
   locked for everyone instead of open (see Start Over below).
-- [ ] Teams and visiting, `gumdum_skyblock_teams`. Proposal: an island owner
-  invites players as co-owner (can do everything but disband or transfer) or member
-  (builds, like trust today); visitors are welcome by default; owners and
-  co-owners can kick a visitor (sent to the lobby) or ban them (cannot enter the
-  slot square); team chat with `/skyblock:teamchat`. Trusted players become
-  members when it ships. Design written 2026-12-04, waiting for Gumdum's
-  approval: see "Teams and visiting: design" below.
-- [ ] Island warps, part of `gumdum_skyblock_teams`. Proposal: each owner sets one
-  public warp on their island; a Realm Book list lets Survival players visit open
-  islands. Hardcore players can be visited but cannot use warps. Covered by the
-  teams design below.
+- [x] Teams and visiting: `gumdum_skyblock_protection` 0.2.0 (members and
+  co-owners, invites, `TEAM_FACT`) and `gumdum_skyblock_teams` 0.1.0 (Visit Islands,
+  warps, open or closed islands, kick and ban, team chat), built 2026-12-04 with
+  Gumdum's option A. See "Teams and visiting: design" below.
+- [ ] Teams on a throwaway server (the Bedrock questions in the design's Testing
+  list), then deployed with Gumdum's go-ahead, then Gumdum's two-player check in
+  game: invite and accept, build as a member, warp in, kick, ban, a closed island,
+  team chat, and Message Team from a console.
 - [x] Ore generators, `gumdum_skyblock_generators` 0.1.0: built 2026-12-04 with
   Gumdum's option C (grindier). See
   [Ore generators: design](#ore-generators-design-gumdum-chose-option-c-2026-12-04).
@@ -494,55 +491,31 @@ composition root), so no refactor comes first.
 4. **Invites.** A: **Must be accepted** (recommended; nobody ends up on a team, or
    in its chat, without saying yes). B: Instant, like trust today.
 
-### Build status (work in progress, stopped 2026-12-04)
+### Build status (built 2026-12-04)
 
 Gumdum approved the design with all four recommended answers (Hardcore players
 cannot warp; no shared Hardcore life; the team lives in protection and visiting is
-the new teams add-on; invites must be accepted). The build stopped part-way when
-the session ran out of time. Nothing is packaged or deployed.
+the new teams add-on; invites must be accepted). Built and tested locally; not on
+the server yet.
 
-Done (source written, `node --check` passes on every file):
+Changes from the design while building:
 
-- `domain/protection/team-roster.js` (replaces `trust-list.js`, reads the old saved
-  shape) and `domain/protection/team-invites.js`.
-- `TEAM_FACT` in `application/ports/skyblock-companion-contract.js` (revision
-  1.2.0); `rosters`, `islandSettings`, and `chatChoices` ports in `ports.js`.
-- `application/use-cases/island-protection/island-protection.js` rewritten for
-  teams; `presentation/forms/protection-forms.js` is now the Island Team page;
-  the protection composition root publishes `TEAM_FACT`s and answers refresh
-  requests. Protection bumped to 0.2.0 (manifest and `version.js`).
-- `domain/teams/` (`island-visits.js`, `island-warp.js`, `team-chat.js`),
-  `application/use-cases/teams/island-visits.js`,
-  `infrastructure/persistence/dynamic-properties/teams-repositories.js`,
-  `infrastructure/bedrock/players/teams-gateways.js`,
-  `presentation/forms/teams-forms.js`, `presentation/composition/teams/`, and the
-  add-on folder `infrastructure/packaging/addons/gumdum_skyblock_teams/` (0.1.0,
-  new UUIDs, pack icon).
-- The fake Bedrock in `presentation/composition/test-support/fake-minecraft.mjs`
-  knows `entityHurt`, `addEffect`, `CustomCommandParamType`, and air or liquid
-  blocks.
-- `domain/protection/protection.test.mjs` rewritten for teams: passes (7 tests).
+- Banning someone on the team is refused with "remove them from the team first",
+  rather than removing them automatically: the ban list belongs to the teams
+  add-on and the team to protection, and add-ons cannot change each other's data.
+  When a banned player is later let onto the team, the ban is lifted.
+- The Your Island button manages the island you are standing on if you are its
+  owner or co-owner, and otherwise your own.
+- Team chat starts with your own team if it has anyone on it, otherwise the first
+  team listed; choosing another team is under Visit Islands → Team Chat (not
+  Island Team, since team chat belongs to the teams add-on).
+- After an independent code review: Hardcore players are never sent to the lobby
+  (by a kick, a ban, or a closed island), because the lobby would give them a free
+  rescue from a fall and a way home; nobody is moved while falling; Creative and
+  Spectator players are left alone; a kick only works on someone still on the
+  island; and a warp whose floor, feet, or head space is no longer clear sends the
+  visitor back and is removed. Warm-ups, cooldowns, and arrival checks moved from
+  the entry point into `application/use-cases/teams/warp-trips.js`.
 
-Left to do, in order:
-
-1. `application/use-cases/companions.test.mjs`: the two protection tests still
-   use the old `trustLists` port and `trust`/`untrust`; switch them to `rosters`,
-   a `companionBus`, and invite/accept, and add a `TEAM_FACT` round-trip test.
-2. New `domain/teams/teams.test.mjs` (entry decisions, bans, warp checks and
-   `standingBlocks`, visit list order, warm-up, chat cleaning and team choice) and
-   a use-case test for `application/use-cases/teams/island-visits.js`.
-3. `presentation/composition/companions.test.mjs`: import `./teams/main.js`; the
-   Realm Book label list now includes Island Team and Visit Islands; replace the
-   trust flow with invite and accept (the form order changed, which also broke
-   the starter-kit test that follows); add a scenario for warp, kick, ban, closed
-   island, and `/skyblock:teamchat`.
-4. Run `bash infrastructure/validation/doctor.sh` until it passes, then
-   `python3 infrastructure/packaging/build_pack.py`.
-5. Review the new code once more (a second read found nothing yet; not done).
-6. Docs: README, `docs/playing.md`, `docs/installing.md` (new add-on row),
-   `docs/architecture.md` (TEAM_FACT), `docs/README.md`, `docs/roadmap.md`; tick
-   the two section 6 items here.
-7. Throwaway-server checks from the Testing list above, then Gumdum's
-   go-ahead for production (backup-and-bind for protection 0.2.0 and the new
-   teams pack), then his two-player in-game check.
-8. CEPLS: record the build and evidence in the island-game-mode Book.
+Still open: the throwaway-server checks, deployment, and Gumdum's two-player
+check (section 6).

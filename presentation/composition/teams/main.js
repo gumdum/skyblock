@@ -16,11 +16,10 @@ import {
   parseTeamFact,
 } from '../../../application/ports/skyblock-companion-contract.js';
 import { createIslandVisits } from '../../../application/use-cases/teams/island-visits.js';
+import { TripStep, createWarpTrips } from '../../../application/use-cases/teams/warp-trips.js';
 import { LOBBY_SPAWN } from '../../../domain/protection/lobby.js';
 import { EntryDecision } from '../../../domain/teams/island-visits.js';
-import {
-  ARRIVAL_CHECKS, ARRIVAL_CHECK_TICKS, Ground, SLOW_FALLING_TICKS, WARMUP_TICKS, WarmupState, cooldownLeft, startWarmup, warmupState,
-} from '../../../domain/teams/island-warp.js';
+import { ARRIVAL_CHECKS, ARRIVAL_CHECK_TICKS, Arrival, SLOW_FALLING_TICKS, WARMUP_TICKS } from '../../../domain/teams/island-warp.js';
 import { createFormRunner } from '../../forms/form-runner.js';
 import { createTeamsForms, sayTeams } from '../../forms/teams-forms.js';
 import { createCompanionModule } from '../../realm-book/companion-module.js';
@@ -86,30 +85,22 @@ function start() {
   }
 
   // ---- warps ---------------------------------------------------------------------------------
-  const warmups = new Map(); // playerId -> warmup
-  const lastWarp = new Map(); // playerId -> tick
+  const trips = createWarpTrips({ visits });
 
   function startWarp(player, ownerId) {
-    const now = system.currentTick;
-    const wait = cooldownLeft(lastWarp.get(player.id), now);
-    if (wait > 0) {
-      player.sendMessage(say(`§7You can warp again in ${Math.ceil(wait / 20)} seconds.`));
-      return;
-    }
-    if (attempt(player, () => visits.warpTo({ playerId: player.id, ownerId }))) {
-      warmups.set(player.id, startWarmup({ ownerId, position: player.location, now }));
+    if (attempt(player, () => trips.request({ playerId: player.id, ownerId, position: player.location, now: system.currentTick }))) {
       player.sendMessage(say(`§fWarping to ${visits.ownerNameOf(ownerId)}'s island in ${Math.round(WARMUP_TICKS / 20)} seconds. Stand still…`));
     }
   }
 
   function cancelWarp(playerId, reason) {
-    if (warmups.delete(playerId)) {
+    if (trips.cancel(playerId)) {
       tell(playerId, `§7Warp cancelled: ${reason}.`);
     }
   }
 
-  function arrive(player, ownerId, warp, origin) {
-    lastWarp.set(player.id, system.currentTick);
+  function arrive(player, ownerId, warp) {
+    const origin = { location: { ...player.location }, dimension: player.dimension };
     if (!mover.move(player, warp, { slowFallingTicks: SLOW_FALLING_TICKS })) {
       return;
     }
@@ -120,40 +111,31 @@ function start() {
         return;
       }
       checks += 1;
-      const ground = groundAt(player.dimension, warp);
-      if (ground.floor === null && checks < ARRIVAL_CHECKS) {
+      const outcome = trips.arrived(ownerId, groundAt(player.dimension, warp));
+      if (outcome === Arrival.WAIT && checks < ARRIVAL_CHECKS) {
         system.runTimeout(check, ARRIVAL_CHECK_TICKS);
-        return;
-      }
-      if (ground.floor !== null && ground.floor !== Ground.SOLID) {
+      } else if (outcome === Arrival.UNSAFE) {
         mover.move(player, origin.location, { dimension: origin.dimension });
-        visits.breakWarp(ownerId);
-        player.sendMessage(say('§cThe floor under that warp is gone, so you were sent back.'));
-        tell(ownerId, '§cYour island warp lost its floor and was removed. Set a new one in Visit Islands.');
+        player.sendMessage(say('§cThat warp is no longer safe to land on, so you were sent back.'));
+        tell(ownerId, '§cYour island warp was blocked or lost its floor, so it was removed. Set a new one in Visit Islands.');
       }
     };
     system.runTimeout(check, ARRIVAL_CHECK_TICKS);
   }
 
   system.runInterval(() => {
-    const now = system.currentTick;
-    for (const [playerId, warmup] of warmups) {
+    const steps = trips.advance(playerId => online(playerId)?.location ?? null, system.currentTick);
+    for (const { playerId, ownerId, step, warp, message } of steps) {
       const player = online(playerId);
       if (!player) {
-        warmups.delete(playerId);
         continue;
       }
-      const state = warmupState(warmup, player.location, now);
-      if (state === WarmupState.MOVED) {
-        cancelWarp(playerId, 'you moved');
-      } else if (state === WarmupState.READY) {
-        warmups.delete(playerId);
-        try {
-          const warp = visits.warpTo({ playerId, ownerId: warmup.ownerId });
-          arrive(player, warmup.ownerId, warp, { location: { ...player.location }, dimension: player.dimension });
-        } catch (error) {
-          player.sendMessage(say(`§c${error.message}`));
-        }
+      if (step === TripStep.MOVED) {
+        player.sendMessage(say('§7Warp cancelled: you moved.'));
+      } else if (step === TripStep.GONE) {
+        player.sendMessage(say(`§c${message}`));
+      } else {
+        arrive(player, ownerId, warp);
       }
     }
   }, WARMUP_CHECK_TICKS);
@@ -170,18 +152,21 @@ function start() {
   }
 
   function kick(actor, ownerId, target) {
-    if (attempt(actor, () => visits.kick({ actorId: actor.id, ownerId, playerId: target.playerId, name: target.name }))) {
-      const visitor = online(target.playerId);
-      if (visitor && sendToLobby(visitor)) {
-        visitor.sendMessage(say(`§7${visits.ownerNameOf(ownerId)}'s team sent you back to the lobby.`));
-      }
+    if (!attempt(actor, () => visits.kick({ actorId: actor.id, ownerId, playerId: target.playerId, name: target.name, presence: presenceOf(world) }))) {
+      return;
+    }
+    const visitor = online(target.playerId);
+    if (visitor && sendToLobby(visitor)) {
+      visitor.sendMessage(say(`§7${visits.ownerNameOf(ownerId)}'s team sent you back to the lobby.`));
       actor.sendMessage(say(`§f${target.name}§7 was sent to the lobby.`));
+    } else {
+      actor.sendMessage(say(`§c${target.name} could not be moved.`));
     }
   }
 
   function ban(actor, ownerId, target) {
     if (attempt(actor, () => visits.ban({ actorId: actor.id, ownerId, playerId: target.playerId, name: target.name }))) {
-      warmups.get(target.playerId)?.ownerId === ownerId && warmups.delete(target.playerId);
+      trips.cancelTo(target.playerId, ownerId);
       actor.sendMessage(say(`§f${target.name}§7 is banned from ${visits.ownerNameOf(ownerId)}'s island.`));
     }
   }
@@ -281,7 +266,7 @@ function start() {
   bus.publish(FACTS_REQUEST_ROUTE, 'refresh');
 
   world.afterEvents.playerLeave.subscribe(({ playerId }) => {
-    warmups.delete(playerId);
+    trips.forget(playerId);
     lastNotice.delete(playerId);
   });
 

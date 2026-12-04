@@ -12,7 +12,9 @@ animals. Bridge out to them, gather what you need, and grow your corner of the s
   you start over on fresh ones.
 - **The Gumdum Realm Book.** One menu for your mode, on-screen display,
   milestones, and every other Gumdum add-on on the server.
-- **Your islands, protected.** Only you and the friends you trust can build on them.
+- **Your islands, protected.** Only you and your team can build on them.
+- **Teams and visiting.** Invite friends as members or co-owners, warp to other
+  players' open islands, close yours to visitors, kick or ban, and chat with your team.
 - **Ore generators.** Your cobblestone generator sometimes makes ore; upgrade it
   through five tiers, all the way to diamonds.
 - **Challenges and daily rewards.** 31 challenges with rewards, a daily reward

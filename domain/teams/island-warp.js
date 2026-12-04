@@ -32,6 +32,16 @@ export function isSafeStandingSpot({ floor, feet, head }) {
   return floor === Ground.SOLID && feet === Ground.AIR && head === Ground.AIR;
 }
 
+export const Arrival = Object.freeze({ WAIT: 'wait', SAFE: 'safe', UNSAFE: 'unsafe' });
+
+// After a warp: wait while the chunk loads, then the floor and the space above must still be clear.
+export function arrivalOutcome(ground) {
+  if ([ground.floor, ground.feet, ground.head].some(value => value === null || value === undefined)) {
+    return Arrival.WAIT;
+  }
+  return isSafeStandingSpot(ground) ? Arrival.SAFE : Arrival.UNSAFE;
+}
+
 // The owner's current claim decides which archipelago a warp may be set on.
 export function setWarp(settings, roster, { actorId, position, yaw, dimensionId, claim, ground }) {
   if (!mayManage(roleOf(roster, actorId))) {

@@ -20,7 +20,9 @@ await import('./waypoints/main.js');
 await import('./challenges/main.js');
 await import('./generators/main.js');
 await import('./hardcore-hearts/main.js');
+await import('./teams/main.js');
 const { slotCenter } = await import('../../domain/island-grid/archipelago-slots.js');
+const { standingBlocks } = await import('../../domain/teams/island-warp.js');
 const { HEARTS_MARKER, HEARTS_OFF } = await import('../hud/hardcore-hearts-token.js');
 
 const commands = new Map();
@@ -70,7 +72,7 @@ test('the Realm Book lists the companion add-ons after Skyblock', async () => {
   await until(() => fake.shownForms.some(form => form.title.includes('Gumdum Realm Book')));
   const hub = fake.shownForms.findLast(form => form.title.includes('Gumdum Realm Book'));
   const labels = hub.parts.filter(part => part.type === 'button').map(part => plain(part.args[0]).split('\n')[0]);
-  assert.deepEqual(labels, ['Skyblock', 'Challenges', 'Island Protection', 'Ore Generator', 'Waypoints', 'Help']);
+  assert.deepEqual(labels, ['Skyblock', 'Challenges', 'Island Team', 'Ore Generator', 'Visit Islands', 'Waypoints', 'Help']);
 });
 
 test('only the owner can build on their islands until they trust someone', async () => {
@@ -87,14 +89,22 @@ test('only the owner can build on their islands until they trust someone', async
   fake.world.beforeEvents.playerBreakBlock.fire(owner);
   assert.equal(owner.cancel, false);
 
-  // Pat: book -> Island Protection -> Trust a Player -> Sam -> (page again) close.
-  fake.formAnswers.push({ selection: 2 }, { selection: 0 }, { formValues: [undefined, 0] }, 'close');
+  // Pat: book -> Island Team -> Invite a Player -> Sam as member -> (page again) close.
+  fake.formAnswers.push({ selection: 2 }, { selection: 0 }, { formValues: [undefined, 0, 0] }, 'close');
   openBook(pat);
-  await until(() => pat.messages.some(text => plain(text).includes('You now trust Sam')));
+  await until(() => pat.messages.some(text => plain(text).includes('Invite sent: Sam')));
+  const invited = blockEvent(sam, onPats);
+  fake.world.beforeEvents.playerBreakBlock.fire(invited);
+  assert.equal(invited.cancel, true, 'an invite alone gives no access');
+  assert.ok(sam.messages.some(text => plain(text).includes('Pat invited you')));
+  // Sam: book -> Island Team -> Invites -> Pat's Team -> Join -> (page again) close.
+  fake.formAnswers.push({ selection: 2 }, { selection: 0 }, { selection: 0 }, { selection: 0 }, 'close');
+  openBook(sam);
+  await until(() => sam.messages.some(text => plain(text).includes("You joined Pat's team")));
+  assert.ok(pat.messages.some(text => plain(text).includes('Sam joined your team')));
   const trusted = blockEvent(sam, onPats);
   fake.world.beforeEvents.playerBreakBlock.fire(trusted);
   assert.equal(trusted.cancel, false);
-  assert.ok(sam.messages.some(text => plain(text).includes('Pat trusts you')));
 
   const lobby = blockEvent(sam, { x: 20, y: 64, z: 20 });
   fake.world.beforeEvents.playerInteractWithBlock.fire({ ...lobby, blockFace: 'Up', itemStack: { typeId: 'minecraft:dirt' } });
@@ -118,9 +128,67 @@ test('only the owner can build on their islands until they trust someone', async
   assert.equal(unclaimed.cancel, false);
 });
 
+test('visitors warp to an open island, get kicked and banned, and teams chat', async () => {
+  const lee = fake.createPlayer('-4', 'Lee');
+  fake.players.push(lee);
+  fake.formAnswers.push({ selection: 0 });
+  fake.world.afterEvents.playerSpawn.fire({ player: lee, initialSpawn: true });
+  await until(() => lee.messages.some(text => text.includes('Building your home island')));
+
+  // Pat stands on solid ground and sets the warp: book -> Visit Islands -> Your Island -> Set Warp Here.
+  const spot = standingBlocks(pat.location);
+  fake.blocks.set(`${spot.floor.x},${spot.floor.y},${spot.floor.z}`, 'minecraft:stone');
+  fake.blocks.set(`${spot.feet.x},${spot.feet.y},${spot.feet.z}`, 'minecraft:air');
+  fake.blocks.set(`${spot.head.x},${spot.head.y},${spot.head.z}`, 'minecraft:air');
+  const warpSpot = { ...pat.location };
+  lee.isOnGround = true;
+  fake.formAnswers.push({ selection: 4 }, { selection: 0 }, { selection: 0 }, 'close');
+  openBook(pat);
+  await until(() => pat.messages.some(text => plain(text).includes('Warp set')));
+
+  // Lee: book -> Visit Islands -> (Your Island, then) Pat's Island, and stands still.
+  fake.formAnswers.push({ selection: 4 }, { selection: 1 });
+  openBook(lee);
+  await until(() => lee.messages.some(text => plain(text).includes("Warping to Pat's island")));
+  const visitPage = fake.shownForms.findLast(form => form.player === 'Lee' && form.title.includes('Visit Islands'));
+  assert.deepEqual(visitPage.parts.filter(part => part.type === 'button').map(part => plain(part.args[0]).split('\n')[0]), ['Your Island', "Pat's Island", 'Back']);
+  await until(() => lee.messages.some(text => plain(text).includes("Welcome to Pat's island")), 200);
+  assert.ok(Math.abs(lee.location.x - warpSpot.x) < 0.01 && Math.abs(lee.location.z - warpSpot.z) < 0.01);
+  assert.equal(lee.lastEffect.id, 'slow_falling');
+  await fake.advanceTicks(30);
+  assert.ok(Math.abs(lee.location.x - warpSpot.x) < 0.01, 'the floor is there, so Lee stays');
+  const visiting = blockEvent(lee, { x: warpSpot.x, y: 63, z: warpSpot.z });
+  fake.world.beforeEvents.playerBreakBlock.fire(visiting);
+  assert.equal(visiting.cancel, true, 'visitors cannot build');
+
+  // Pat: book -> Visit Islands -> Your Island -> Visitors -> Lee -> Kick.
+  fake.formAnswers.push({ selection: 4 }, { selection: 0 }, { selection: 3 }, { selection: 0 }, { selection: 1 }, 'close');
+  openBook(pat);
+  await until(() => plain(lee.messages.at(-1)).includes('sent you back to the lobby'));
+  assert.deepEqual(lee.location, { x: 0.5, y: 64, z: 0.5 });
+
+  // Pat: book -> Visit Islands -> Your Island -> Ban a Player -> Lee; then Lee bridges back in.
+  fake.formAnswers.push({ selection: 4 }, { selection: 0 }, { selection: 4 }, { formValues: [undefined, 0] }, 'close');
+  openBook(pat);
+  await until(() => pat.messages.some(text => plain(text).includes("Lee is banned from Pat's island")));
+  lee.location = { ...warpSpot };
+  await until(() => lee.location.x === 0.5, 40);
+  assert.ok(lee.messages.some(text => plain(text).includes("You are banned from Pat's island")));
+
+  // Team chat reaches Pat's team only.
+  const before = lee.messages.length;
+  commands.get('skyblock:teamchat')({ sourceEntity: sam }, '§chello team');
+  await fake.advanceTicks(2);
+  assert.equal(plain(pat.messages.at(-1)), "[Pat's Team] Sam: hello team");
+  assert.equal(plain(sam.messages.at(-1)), "[Pat's Team] Sam: hello team");
+  assert.equal(lee.messages.length, before, 'Lee is not on the team');
+  fake.players.splice(fake.players.indexOf(lee), 1);
+  fake.world.afterEvents.playerLeave.fire({ playerId: lee.id });
+});
+
 test('a saved waypoint shows on the display and the Realm Book switch hides it', async () => {
   // Book -> Waypoints -> Save This Spot -> name it -> (page again) close.
-  fake.formAnswers.push({ selection: 4 }, { selection: 1 }, { formValues: [undefined, 'Iron Island'] }, 'close');
+  fake.formAnswers.push({ selection: 5 }, { selection: 1 }, { formValues: [undefined, 'Iron Island'] }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Saved Iron Island')));
   pat.location = { x: pat.location.x, y: pat.location.y, z: pat.location.z - 30 };
@@ -129,7 +197,7 @@ test('a saved waypoint shows on the display and the Realm Book switch hides it',
   assert.ok(plain(pat.actionBar).includes('XYZ'), 'the tracker joins the normal display line');
 
   // Book -> Waypoints -> Tracker: On (turns it off) -> (page again: switch, save, Iron Island, Back) Back -> (hub) close.
-  fake.formAnswers.push({ selection: 4 }, { selection: 0 }, { selection: 3 }, 'close');
+  fake.formAnswers.push({ selection: 5 }, { selection: 0 }, { selection: 3 }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Tracker off')));
   await until(() => !plain(pat.actionBar).includes('⚑'), 200);

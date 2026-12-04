@@ -31,17 +31,16 @@
   upgrade tiers (see [Ore generators](generators.md)).
 - `gumdum_skyblock_visuals`: Skyblock's own Vibrant Visuals look (golden sky, haze
   below the islands, brighter nights; see [Vibrant Visuals](playing.md#vibrant-visuals)).
+- Teams (owner, co-owner, and member, with invites) in `gumdum_skyblock_protection`
+  0.2.0, and `gumdum_skyblock_teams`: island warps, open or closed islands, kick and
+  ban, and team chat (see [Your team](playing.md#your-team) and
+  [Visiting islands](playing.md#visiting-islands)). Being tested before it goes on
+  Gumdum's server.
 
 ## Planned
 
 These are ideas, not promises. Each needs its own design first, and each will be
 its own `gumdum_skyblock_<name>` add-on.
-
-### Your island
-
-- Visitor settings, teams with owner, co-owner, and member roles, and visiting
-  with kick and ban.
-- Island warps, so other players can tour your island.
 
 ### Growth
 

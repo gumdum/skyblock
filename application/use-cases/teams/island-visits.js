@@ -5,7 +5,7 @@ import { claimSlotAt } from '../../../domain/protection/island-claims.js';
 import { LOBBY_SPAWN } from '../../../domain/protection/lobby.js';
 import { emptyRoster, isOnTeam, mayManage, normalizeRoster, roleOf, teamsOf } from '../../../domain/protection/team-roster.js';
 import {
-  EntryDecision, ban as banPlayer, checkKick, emptyIslandSettings, entryDecision, liftBansForTeam, setOpen as setIslandOpen,
+  EntryDecision, ban as banPlayer, checkKick, emptyIslandSettings, entryDecision, liftBansForTeam, mayBeMoved, setOpen as setIslandOpen,
   unban as unbanPlayer,
 } from '../../../domain/teams/island-visits.js';
 import {
@@ -70,7 +70,9 @@ export function createIslandVisits(ports) {
     return { ownerId, ownerName: ownerNameOf(ownerId), claim, roster: rosterOf(ownerId), settings, warp: activeWarp(settings, claim) };
   }
 
-  // presence: [{ playerId, name, position, dimensionId }] for online players.
+  const movable = player => mayBeMoved({ mode: playerFacts.get(player.playerId)?.mode ?? null, onGround: player.onGround, exempt: player.exempt });
+
+  // presence: [{ playerId, name, position, dimensionId, onGround, exempt }] for online players.
   function visitorsOn(ownerId, presence) {
     const claim = activeClaimOf(ownerId);
     if (!claim) {
@@ -81,8 +83,16 @@ export function createIslandVisits(ports) {
       && claimSlotAt(player.position, player.dimensionId) === claim.slot);
   }
 
-  function kick({ actorId, ownerId, playerId, name }) {
+  // Only someone on the island right now, and never a Hardcore, falling, or Creative player.
+  function kick({ actorId, ownerId, playerId, name, presence }) {
     checkKick(rosterOf(ownerId), { actorId, playerId, name });
+    const visitor = visitorsOn(ownerId, presence).find(player => player.playerId === playerId);
+    if (!visitor) {
+      throw new DomainError('not_visiting', `${name || 'That player'} is not on the island any more.`);
+    }
+    if (!movable(visitor)) {
+      throw new DomainError('cannot_move', `${name || 'That player'} cannot be sent away right now (Hardcore players walk, and nobody is moved mid-fall). They still cannot build here.`);
+    }
     return LOBBY_SPAWN;
   }
 
@@ -144,10 +154,10 @@ export function createIslandVisits(ports) {
     return warp;
   }
 
-  // The players standing where they may not be: [{ playerId, decision, ownerName }].
+  // The players standing where they may not be and who may be moved: [{ playerId, decision, ownerName }].
   function unwelcome(presence) {
     const out = [];
-    for (const player of presence) {
+    for (const player of presence.filter(movable)) {
       const slot = claimSlotAt(player.position, player.dimensionId);
       const claim = slot === null ? null : claims.get(slot);
       if (!claim?.ownerId || claim.retired) {

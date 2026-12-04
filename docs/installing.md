@@ -13,7 +13,8 @@ share the one Realm Book:
 | `gumdum_skyblock_main` | The game mode: your own islands, Survival and Hardcore, the Realm Book, milestones. Required by the others. |
 | `gumdum_skyblock_challenges` | Challenges, daily rewards, and the starter kit |
 | `gumdum_skyblock_generators` | Ore generators with five upgrade tiers |
-| `gumdum_skyblock_protection` | Island protection and trusted players |
+| `gumdum_skyblock_protection` | Island protection, your team, invites, and roles |
+| `gumdum_skyblock_teams` | Visiting: warps, open or closed islands, kick and ban, team chat (uses protection's teams) |
 | `gumdum_skyblock_waypoints` | Private waypoints with an on-screen tracker |
 | `gumdum_skyblock_hardcore_hearts` | Hardcore hearts for Hardcore players |
 | `gumdum_skyblock_visuals` | Skyblock's own Vibrant Visuals look (resource pack only) |

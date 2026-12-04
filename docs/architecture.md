@@ -34,6 +34,7 @@ infrastructure/packaging/addons/
   gumdum_skyblock_challenges/        behavior pack only
   gumdum_skyblock_generators/        behavior pack only
   gumdum_skyblock_protection/        behavior pack only
+  gumdum_skyblock_teams/             behavior pack only
   gumdum_skyblock_waypoints/         behavior pack only
   gumdum_skyblock_hardcore_hearts/   behavior pack and a HUD resource pack
   gumdum_skyblock_visuals/           resource pack only (no script): Vibrant Visuals settings
@@ -64,7 +65,8 @@ read-only copies:
 |---|---|---|
 | `gumdum_skyblock:player_fact` | main → companions | a player's id, name, whether they have a run, mode, slot, and run number (since contract 1.1.0) |
 | `gumdum_skyblock:archipelago_fact` | main → companions | an archipelago's slot, owner, and whether it is retired |
-| `gumdum_skyblock:facts_request` | companion → main | "send everything again" (sent at companion start) |
+| `gumdum_skyblock:team_fact` | protection → companions | an owner's team: each member's id, name, and role (member or co-owner), since contract 1.2.0 |
+| `gumdum_skyblock:facts_request` | companion → main and protection | "send everything again" (sent at companion start) |
 | `gumdum_skyblock:hud_segment` | companion → main | one line for main's on-screen display, kept 3 seconds unless refreshed |
 | `gumdum_skyblock:book_open` | player → main | reopen the Realm Book hub (a companion page's Back button) |
 
@@ -75,6 +77,11 @@ write it directly; the hardcore hearts add-on uses the title channel instead.
 Island protection claims each archipelago's whole slot square (1024 blocks a side,
 `domain/protection/island-claims.js`); the lobby square, the Nether, and the End are
 open, and a retired archipelago is locked for everyone, its old owner included.
+The owner's team (`domain/protection/team-roster.js`, invites in `team-invites.js`)
+decides who else may build; protection owns it and publishes every change as a
+`team_fact`. The teams add-on keeps its own rules in `domain/teams/`: who may stand
+where (open, closed, banned), warps and their warm-up, and team chat. Its
+once-a-second visitor check is arithmetic on positions, with no block reads.
 
 Retired archipelagos are cleared after seven days (`domain/island-reset/`): the
 domain decides which chunks to clear (`purge-plan.js`, `touched-area.js`) and when
@@ -140,8 +147,8 @@ bash infrastructure/validation/doctor.sh
 The doctor syntax-checks every module and runs:
 
 - **domain tests:** layout gaps over hundreds of seeds, sealed pools, resource
-  guarantees, safe home spawn, mode rules, milestones, slot squares, protection and
-  trust, waypoints and the tracker arrow, hardcore heart rows, challenges, tiers,
+  guarantees, safe home spawn, mode rules, milestones, slot squares, protection, teams
+  and invites, visiting rules, warps, team chat, waypoints and the tracker arrow, hardcore heart rows, challenges, tiers,
   the daily streak, the starter kit, generator tiers, odds, upgrade paths, and
   generator spots;
 - **application tests:** use cases against fake ports, including resuming after a
@@ -149,7 +156,7 @@ The doctor syntax-checks every module and runs:
 - **a full-runtime scenario:** the real composition root against a fake Bedrock,
   from first join through Hardcore death and restart;
 - **a whole-set scenario:** main and every companion add-on running together:
-  protection and trust, a waypoint tracker and its switch, the starter kit, a daily
+  protection, an invite accepted, a warp, a kick, a ban, team chat, a waypoint tracker and its switch, the starter kit, a daily
   reward and a completed challenge, a generator making ore (and ignoring a placed
   block) and an upgrade, and hardcore hearts from Hardcore to death;
 - **a docs check** that the challenge, generator, and achievement pages list exactly

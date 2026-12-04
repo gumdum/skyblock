@@ -50,7 +50,8 @@ export function createIslandProtection(ports) {
   function check({ actorId, position, dimensionId }) {
     const slot = claimSlotAt(position, dimensionId);
     const claim = slot === null ? null : claims.get(slot);
-    const team = claim && !claim.retired && claim.ownerId ? memberIds(rosterOf(claim.ownerId)) : [];
+    const roster = claim && !claim.retired && claim.ownerId ? rosters.get(claim.ownerId) : null;
+    const team = roster ? memberIds(roster) : [];
     const decision = decideAlteration({ actorId, claim, trustedIds: team });
     return { allowed: isAllowed(decision), decision, ownerName: claim?.ownerName ?? null };
   }

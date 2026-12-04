@@ -3,10 +3,14 @@ import assert from 'node:assert/strict';
 
 import { createFactFeed } from './companion-facts/fact-feed.js';
 import { createIslandProtection } from './island-protection/island-protection.js';
+import { createIslandVisits } from './teams/island-visits.js';
+import { TripStep, createWarpTrips } from './teams/warp-trips.js';
+import { Arrival, COOLDOWN_TICKS, WARMUP_TICKS } from '../../domain/teams/island-warp.js';
 import { createWaypoints } from './waypoints/waypoints.js';
 import { createHardcoreHearts } from './hardcore-hearts/hardcore-hearts.js';
 import {
-  PLAYER_FACT_ROUTE, ARCHIPELAGO_FACT_ROUTE, parsePlayerFact, parseArchipelagoFact, parseHudSegment, isFromScript, HUD_SEGMENT_MAX_LENGTH,
+  PLAYER_FACT_ROUTE, ARCHIPELAGO_FACT_ROUTE, TEAM_FACT_ROUTE, parsePlayerFact, parseArchipelagoFact, parseTeamFact, parseHudSegment, isFromScript,
+  HUD_SEGMENT_MAX_LENGTH,
 } from '../ports/skyblock-companion-contract.js';
 import { slotCenter } from '../../domain/island-grid/archipelago-slots.js';
 
@@ -47,17 +51,33 @@ test('the contract refuses malformed facts, player-sent events, and long HUD lin
   assert.equal(parseHudSegment(JSON.stringify({ playerId: 'p', source: 's', text: 'x'.repeat(500) })).text.length, HUD_SEGMENT_MAX_LENGTH);
 });
 
-test('protection lets owners and trusted players build and stops everyone else', () => {
-  const protection = createIslandProtection({ claims: memory(claim => claim.slot), trustLists: memory(list => list.ownerId) });
+function protectionWithBus() {
+  const sent = [];
+  const protection = createIslandProtection({
+    claims: memory(claim => claim.slot),
+    rosters: memory(roster => roster.ownerId),
+    companionBus: { publish: (route, payload) => sent.push({ route, message: JSON.stringify(payload) }) },
+  });
+  return { protection, sent };
+}
+
+test('protection lets owners and their team build and stops everyone else', () => {
+  const { protection, sent } = protectionWithBus();
   protection.recordClaim({ slot: 5, ownerId: 'owner', ownerName: 'Olive', retired: false });
   const island = { ...slotCenter(5), y: 66 };
   const check = actorId => protection.check({ actorId, position: island, dimensionId: 'minecraft:overworld' });
   assert.equal(check('owner').allowed, true);
   assert.deepEqual({ allowed: check('guest').allowed, ownerName: check('guest').ownerName }, { allowed: false, ownerName: 'Olive' });
-  protection.trust('owner', { playerId: 'guest', name: 'Gus' });
+  protection.invite({ actorId: 'owner', ownerId: 'owner', playerId: 'guest', name: 'Gus', role: 'member', now: 0 });
+  assert.equal(check('guest').allowed, false, 'an invite alone gives no access');
+  assert.equal(protection.invitesFor('guest', 1).length, 1);
+  protection.accept({ playerId: 'guest', ownerId: 'owner', now: 1 });
   assert.equal(check('guest').allowed, true);
-  protection.untrust('owner', 'guest');
-  assert.equal(check('guest').allowed, false);
+  const fact = parseTeamFact(sent.filter(event => event.route === TEAM_FACT_ROUTE).at(-1).message);
+  assert.deepEqual(JSON.parse(JSON.stringify(fact)), { ownerId: 'owner', ownerName: 'Olive', members: [{ playerId: 'guest', name: 'Gus', role: 'member' }] });
+  protection.remove({ actorId: 'guest', ownerId: 'owner', playerId: 'guest' });
+  assert.equal(check('guest').allowed, false, 'after leaving');
+  assert.deepEqual(parseTeamFact(sent.at(-1).message).members, [], 'an emptied team is published too');
   assert.equal(protection.check({ actorId: 'guest', position: island, dimensionId: 'minecraft:nether' }).allowed, true);
   protection.recordClaim({ slot: 5, ownerId: 'owner', ownerName: 'Olive', retired: true });
   assert.equal(check('guest').allowed, false, 'retired islands are locked');
@@ -66,13 +86,153 @@ test('protection lets owners and trusted players build and stops everyone else',
   assert.equal(protection.check({ actorId: 'guest', position: slotCenter(9), dimensionId: 'minecraft:overworld' }).allowed, true, 'unknown squares are open');
 });
 
-test('trust follows the owner to a fresh archipelago', () => {
-  const protection = createIslandProtection({ claims: memory(claim => claim.slot), trustLists: memory(list => list.ownerId) });
-  protection.trust('owner', { playerId: 'guest', name: 'Gus' });
+test('the team follows the owner to a fresh archipelago, and invites can be declined or dropped', () => {
+  const { protection, sent } = protectionWithBus();
+  protection.invite({ actorId: 'owner', ownerId: 'owner', playerId: 'guest', name: 'Gus', role: 'co_owner', now: 0 });
+  protection.accept({ playerId: 'guest', ownerId: 'owner', now: 1 });
   protection.recordClaim({ slot: 5, ownerId: 'owner', ownerName: 'Olive', retired: true });
   protection.recordClaim({ slot: 6, ownerId: 'owner', ownerName: 'Olive', retired: false });
   assert.equal(protection.check({ actorId: 'guest', position: slotCenter(6), dimensionId: 'minecraft:overworld' }).allowed, true);
   assert.equal(protection.check({ actorId: 'stranger', position: slotCenter(6), dimensionId: 'minecraft:overworld' }).allowed, false);
+  protection.invite({ actorId: 'guest', ownerId: 'owner', playerId: 'kim', name: 'Kim', role: 'member', now: 2 });
+  protection.decline({ playerId: 'kim', ownerId: 'owner' });
+  assert.throws(() => protection.accept({ playerId: 'kim', ownerId: 'owner', now: 3 }), { code: 'no_invite' });
+  protection.invite({ actorId: 'guest', ownerId: 'owner', playerId: 'kim', name: 'Kim', role: 'member', now: 4 });
+  protection.dropInvitesOf('guest');
+  assert.equal(protection.invitesFor('kim', 5).length, 0, 'the inviter left the server');
+  assert.deepEqual(protection.teamsOf('guest').map(roster => roster.ownerId), ['owner']);
+  sent.length = 0;
+  protection.publishAll();
+  assert.equal(sent.length, 1, 'only teams with someone on them are republished');
+  assert.equal(parseTeamFact(sent[0].message).ownerName, 'Olive');
+});
+
+test('team facts refuse bad members and player-sent copies', () => {
+  assert.equal(parseTeamFact('nope'), null);
+  assert.equal(parseTeamFact('{"ownerId":"o"}'), null);
+  const fact = parseTeamFact(JSON.stringify({ ownerId: 'o', members: [{ playerId: 'o', role: 'member' }, { playerId: 'a', role: 'owner' }, { playerId: 'b', name: 'Bo', role: 'co_owner' }] }));
+  assert.deepEqual(fact.members.map(member => member.playerId), ['b']);
+});
+
+test('protection 0.1.x trust lists stay members on a fresh archipelago', () => {
+  const rosters = memory(roster => roster.ownerId);
+  rosters.save({ ownerId: 'owner', trusted: [{ playerId: 'guest', name: 'Gus' }] });
+  const protection = createIslandProtection({ claims: memory(claim => claim.slot), rosters, companionBus: { publish() {} } });
+  protection.recordClaim({ slot: 5, ownerId: 'owner', ownerName: 'Olive', retired: true });
+  protection.recordClaim({ slot: 6, ownerId: 'owner', ownerName: 'Olive', retired: false });
+  assert.equal(protection.check({ actorId: 'guest', position: slotCenter(6), dimensionId: 'minecraft:overworld' }).allowed, true);
+  assert.equal(protection.check({ actorId: 'stranger', position: slotCenter(6), dimensionId: 'minecraft:overworld' }).allowed, false);
+});
+
+function visitsFixture() {
+  const visits = createIslandVisits({
+    claims: memory(claim => claim.slot),
+    rosters: memory(roster => roster.ownerId),
+    playerFacts: memory(fact => fact.playerId),
+    islandSettings: memory(settings => settings.ownerId),
+    chatChoices: memory(choice => choice.playerId),
+  });
+  visits.recordClaim({ slot: 4, ownerId: 'owner', ownerName: 'Olive', retired: false });
+  visits.recordClaim({ slot: 7, ownerId: 'guest', ownerName: 'Gus', retired: false });
+  visits.recordPlayer({ playerId: 'guest', active: true, mode: 'survival', slot: 7 });
+  visits.recordPlayer({ playerId: 'hard', active: true, mode: 'hardcore', slot: 8 });
+  visits.recordTeam({ ownerId: 'owner', ownerName: 'Olive', members: [{ playerId: 'co', name: 'Cole', role: 'co_owner' }] });
+  return visits;
+}
+const SAFE = { floor: 'solid', feet: 'air', head: 'air' };
+const at = (slot, extra = {}) => ({ ...slotCenter(slot), y: 66, ...extra });
+const standing = (playerId, slot, extra = {}) => ({ playerId, name: playerId, position: at(slot), dimensionId: 'minecraft:overworld', onGround: true, exempt: false, ...extra });
+
+test('visits: warps are set on your own island and listed for Survival visitors', () => {
+  const visits = visitsFixture();
+  assert.equal(visits.visitList('guest', () => false).length, 0, 'no warp yet');
+  assert.throws(() => visits.setWarp({ actorId: 'guest', ownerId: 'owner', position: at(4), yaw: 0, dimensionId: 'minecraft:overworld', ground: SAFE }), { code: 'not_allowed' });
+  assert.throws(() => visits.setWarp({ actorId: 'owner', ownerId: 'owner', position: at(7), yaw: 0, dimensionId: 'minecraft:overworld', ground: SAFE }), { code: 'warp_outside' });
+  assert.throws(() => visits.setWarp({ actorId: 'owner', ownerId: 'owner', position: at(4), yaw: 0, dimensionId: 'minecraft:overworld', ground: { ...SAFE, floor: 'air' } }), { code: 'warp_unsafe' });
+  visits.setWarp({ actorId: 'co', ownerId: 'owner', position: at(4), yaw: 90, dimensionId: 'minecraft:overworld', ground: SAFE });
+  assert.deepEqual(visits.visitList('guest', id => id === 'owner').map(entry => `${entry.ownerName}:${entry.online}`), ['Olive:true']);
+  assert.equal(visits.warpTo({ playerId: 'guest', ownerId: 'owner' }).slot, 4);
+  assert.throws(() => visits.warpTo({ playerId: 'hard', ownerId: 'owner' }), { code: 'hardcore_no_warp' });
+  assert.throws(() => visits.warpTo({ playerId: 'nobody', ownerId: 'owner' }), { code: 'no_island' });
+  assert.deepEqual(visits.visitList('owner', () => true), [], 'your own island is not listed');
+  visits.breakWarp('owner');
+  assert.throws(() => visits.warpTo({ playerId: 'guest', ownerId: 'owner' }), { code: 'warp_gone' });
+  visits.setWarp({ actorId: 'owner', ownerId: 'owner', position: at(4), yaw: 0, dimensionId: 'minecraft:overworld', ground: SAFE });
+  visits.recordClaim({ slot: 4, ownerId: 'owner', ownerName: 'Olive', retired: true });
+  assert.deepEqual(visits.visitList('guest', () => true), [], 'a retired archipelago takes its warp with it');
+});
+
+test('visits: closed islands and bans keep visitors out, and joining the team lifts a ban', () => {
+  const visits = visitsFixture();
+  visits.setWarp({ actorId: 'owner', ownerId: 'owner', position: at(4), yaw: 0, dimensionId: 'minecraft:overworld', ground: SAFE });
+  assert.deepEqual(visits.visitorsOn('owner', [standing('guest', 4), standing('co', 4), standing('owner', 4)]).map(entry => entry.playerId), ['guest']);
+  assert.deepEqual(visits.unwelcome([standing('guest', 4)]), []);
+  assert.throws(() => visits.setOpen({ actorId: 'co', ownerId: 'owner', open: false }), { code: 'not_allowed' });
+  visits.setOpen({ actorId: 'owner', ownerId: 'owner', open: false });
+  assert.deepEqual(visits.unwelcome([standing('guest', 4), standing('co', 4)]).map(entry => `${entry.playerId}:${entry.decision}`), ['guest:closed']);
+  assert.deepEqual(visits.visitList('guest', () => true), []);
+  assert.equal(visits.visitList('co', () => true).length, 1, 'the team still sees a closed island');
+  visits.setOpen({ actorId: 'owner', ownerId: 'owner', open: true });
+  assert.throws(() => visits.ban({ actorId: 'co', ownerId: 'owner', playerId: 'co', name: 'Cole' }), { code: 'on_team' });
+  assert.deepEqual(visits.kick({ actorId: 'co', ownerId: 'owner', playerId: 'guest', name: 'Gus', presence: [standing('guest', 4)] }), { x: 0.5, y: 64, z: 0.5 });
+  assert.throws(() => visits.kick({ actorId: 'co', ownerId: 'owner', playerId: 'guest', name: 'Gus', presence: [standing('guest', 7)] }), { code: 'not_visiting' }, 'they already left');
+  assert.throws(() => visits.kick({ actorId: 'co', ownerId: 'owner', playerId: 'guest', name: 'Gus', presence: [standing('guest', 4, { onGround: false })] }), { code: 'cannot_move' }, 'not mid-fall');
+  assert.throws(() => visits.kick({ actorId: 'co', ownerId: 'owner', playerId: 'hard', name: 'Hal', presence: [standing('hard', 4)] }), { code: 'cannot_move' }, 'Hardcore players walk');
+  assert.throws(() => visits.kick({ actorId: 'guest', ownerId: 'owner', playerId: 'x', name: 'X', presence: [] }), { code: 'not_allowed' });
+  visits.ban({ actorId: 'co', ownerId: 'owner', playerId: 'guest', name: 'Gus' });
+  assert.deepEqual(visits.unwelcome([standing('guest', 4)]).map(entry => entry.decision), ['banned']);
+  assert.deepEqual(visits.unwelcome([standing('guest', 4, { onGround: false })]), [], 'falling players are not rescued');
+  assert.deepEqual(visits.unwelcome([standing('guest', 4, { exempt: true })]), [], 'Creative and Spectator are left alone');
+  visits.ban({ actorId: 'owner', ownerId: 'owner', playerId: 'hard', name: 'Hal' });
+  assert.deepEqual(visits.unwelcome([standing('hard', 4)]), [], 'Hardcore players are never moved');
+  assert.deepEqual(visits.visitList('guest', () => true), []);
+  assert.deepEqual(visits.unwelcome([standing('guest', 7)]), [], 'their own island is fine');
+  visits.recordTeam({ ownerId: 'owner', ownerName: 'Olive', members: [{ playerId: 'co', name: 'Cole', role: 'co_owner' }, { playerId: 'guest', name: 'Gus', role: 'member' }] });
+  assert.deepEqual(visits.islandView('owner').settings.bans.map(entry => entry.playerId), ['hard'], 'only the new teammate is unbanned');
+  assert.deepEqual(visits.unwelcome([standing('guest', 4)]), []);
+});
+
+test('warp trips: cooldown, warm-up, cancelling, and an unsafe arrival removes the warp', () => {
+  const visits = visitsFixture();
+  const trips = createWarpTrips({ visits });
+  const here = { x: 0, y: 64, z: 0 };
+  assert.throws(() => trips.request({ playerId: 'guest', ownerId: 'owner', position: here, now: 0 }), { code: 'warp_gone' }, 'no warp yet');
+  visits.setWarp({ actorId: 'owner', ownerId: 'owner', position: at(4), yaw: 0, dimensionId: 'minecraft:overworld', ground: SAFE });
+  trips.request({ playerId: 'guest', ownerId: 'owner', position: here, now: 0 });
+  assert.deepEqual(trips.advance(() => here, WARMUP_TICKS - 1), []);
+  const [go] = trips.advance(() => here, WARMUP_TICKS);
+  assert.equal(go.step, TripStep.GO);
+  assert.equal(go.warp.slot, 4);
+  assert.throws(() => trips.request({ playerId: 'guest', ownerId: 'owner', position: here, now: WARMUP_TICKS + 1 }), { code: 'warp_cooldown' });
+  trips.request({ playerId: 'guest', ownerId: 'owner', position: here, now: WARMUP_TICKS + COOLDOWN_TICKS });
+  assert.equal(trips.advance(() => ({ x: 3, y: 64, z: 0 }), WARMUP_TICKS + COOLDOWN_TICKS + 1)[0].step, TripStep.MOVED);
+  trips.request({ playerId: 'guest', ownerId: 'owner', position: here, now: 1000 });
+  assert.equal(trips.cancelTo('guest', 'owner'), true);
+  assert.deepEqual(trips.advance(() => here, 2000), []);
+  trips.request({ playerId: 'guest', ownerId: 'owner', position: here, now: 3000 });
+  visits.setOpen({ actorId: 'owner', ownerId: 'owner', open: false });
+  assert.equal(trips.advance(() => here, 3000 + WARMUP_TICKS)[0].step, TripStep.GONE, 'closed during the warm-up');
+  visits.setOpen({ actorId: 'owner', ownerId: 'owner', open: true });
+  trips.request({ playerId: 'guest', ownerId: 'owner', position: here, now: 4000 });
+  assert.deepEqual(trips.advance(() => null, 4001), [], 'a player who left is forgotten');
+  assert.equal(trips.arrived('owner', { floor: null, feet: 'air', head: 'air' }), Arrival.WAIT);
+  assert.equal(trips.arrived('owner', SAFE), Arrival.SAFE);
+  assert.equal(trips.arrived('owner', { ...SAFE, head: 'solid' }), Arrival.UNSAFE);
+  assert.equal(visits.islandView('owner').warp, null, 'a blocked warp is removed');
+});
+
+test('visits: team chat goes to the chosen team and is cleaned', () => {
+  const visits = visitsFixture();
+  assert.throws(() => visits.prepareChat({ playerId: 'guest', senderName: 'Gus', text: 'hi' }), { code: 'no_team' });
+  visits.recordTeam({ ownerId: 'guest', ownerName: 'Gus', members: [{ playerId: 'co', name: 'Cole', role: 'member' }] });
+  const chat = visits.prepareChat({ playerId: 'co', senderName: 'Cole', text: '§chello\nteam  ' });
+  assert.deepEqual(chat.recipients, ['owner', 'co'], 'a player on two teams starts with the first one');
+  assert.equal(chat.line.replace(/§./g, ''), "[Olive's Team] Cole: hello team");
+  visits.chooseChatTeam('co', 'guest');
+  assert.deepEqual(visits.prepareChat({ playerId: 'co', senderName: 'Cole', text: 'hi' }).recipients, ['guest', 'co']);
+  assert.deepEqual(visits.prepareChat({ playerId: 'guest', senderName: 'Gus', text: 'hi' }).recipients, ['guest', 'co'], 'owners talk to their own team');
+  assert.throws(() => visits.chooseChatTeam('guest', 'owner'), { code: 'not_member' });
+  assert.throws(() => visits.prepareChat({ playerId: 'co', senderName: 'Cole', text: '  §r ' }), { code: 'empty_message' });
 });
 
 test('waypoints save, track, toggle, and read without writing', () => {

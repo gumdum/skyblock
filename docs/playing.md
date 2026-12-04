@@ -28,6 +28,7 @@ there: bridge to it.
 |---|---|---|
 | When you die | You respawn on your home island | Your islands are gone; you start on brand-new ones |
 | Go Home teleport | Yes (`/skyblock:home`) | No |
+| Warps to other islands | Yes | No |
 | Marker | None | ☠ before your name, a ☠ day streak on screen, and hardcore hearts |
 | Can switch | Up to Hardcore, any time | Never back to Survival |
 
@@ -69,8 +70,8 @@ and your milestones. From it you can open:
 - **Start Over.** Begin again on brand-new islands (above), once a day.
 
 Other Gumdum add-ons installed on the server add their own pages to the book. On
-Gumdum's server those are **Challenges**, **Island Protection**, **Ore Generator**,
-and **Waypoints** (below).
+Gumdum's server those are **Challenges**, **Island Team**, **Ore Generator**,
+**Visit Islands**, and **Waypoints** (below).
 
 ## Challenges and daily rewards
 
@@ -90,17 +91,74 @@ Every tier, odd, and cost is in [⛏️ Ore generators](generators.md).
 
 ## Island protection
 
-Your islands are yours. Only you and the players you trust can build, break, or use
-blocks (chests, doors, furnaces, buttons…) or interact with animals anywhere around
-your islands. Everyone else gets a polite note instead.
+Your islands are yours. Only you and your team can build, break, or use blocks
+(chests, doors, furnaces, buttons…) or interact with animals anywhere around your
+islands. Everyone else gets a polite note instead.
 
-- Open the Realm Book → **Island Protection** → **Trust a Player** and pick a friend
-  who is online. Trust covers all your islands, and it carries over to fresh
-  islands after a Hardcore death. You can trust up to 16 players.
-- Remove someone from the same page at any time.
+## Your team
+
+Open the Realm Book → **Island Team**.
+
+- **Invite a Player** picks a friend who is online and a role:
+  - **Member**: builds, breaks, and uses blocks on your islands.
+  - **Co-owner**: a member who can also invite and remove members, kick and ban
+    visitors, and set your island's warp.
+- They get a chat message and accept under **Island Team → Invites**. An invite
+  lasts 10 minutes, and goes away if either of you logs off.
+- Tap a teammate to make them co-owner or member, or to remove them. Only you, the
+  owner, change roles or remove co-owners.
+- Up to 16 players per team. Your team covers all your islands and carries over to
+  fresh islands after a Hardcore death.
+- Joining a team never costs you your own islands, and you can be on several teams.
+  Their pages are listed under Island Team, with **Leave Team** on each.
+- Players you trusted before teams existed are members of your team now.
+- Each player keeps their own life: if a Hardcore owner dies, their islands are
+  retired and locked as usual, and the team carries on to their next islands.
+
+## Protection details
+
 - The lobby, the Nether, and the End are not protected. Hitting animals and
   arrows are not blocked yet.
 - Retired islands are locked for everyone until they are cleared (above).
+
+## Visiting islands
+
+Open the Realm Book → **Visit Islands**.
+
+- **Warp to an island.** The list shows open islands that have a warp, owners who
+  are online first. Pick one and stand still for 3 seconds (moving or getting hurt
+  cancels it). You arrive with a few seconds of slow falling. Warps have a
+  10-second cooldown. Head home with `/skyblock:home`.
+- **Hardcore players cannot use warps**, the same way they have no Go Home. They
+  can still be visited and invite friends onto their team.
+- **Visitors look, but do not touch.** They cannot build, break, or open anything.
+- **Your island's warp.** Stand where visitors should land (on solid ground, with
+  room above you, on your own current islands) and press **Your Island → Set Warp
+  Here**. The owner and co-owners can set or remove it. If the floor under a warp
+  disappears or the spot gets blocked, a visitor arriving there is sent back and
+  the warp is removed.
+- **Open or closed.** Islands are open by default. The owner can close theirs: it
+  leaves the list, and anyone not on the team who reaches it is sent to the lobby.
+- **Visitors, kick, and ban.** **Visitors** lists who is on your island now.
+  **Kick** sends a visitor to the lobby; **Ban** does the same and keeps them away
+  for good (no warping there, and sent to the lobby if they reach the island).
+  Teammates have to be removed from the team before they can be banned. Up to 32
+  bans; unban from **Banned**.
+- **Nobody gets a free ride.** Hardcore visitors are never sent to the lobby (they
+  walk, like always), and nobody is moved while falling. Players in Creative or
+  Spectator are left alone. None of them can build or open anything on your island.
+- The Your Island button manages the island you are standing on if you are its
+  owner or co-owner, and otherwise your own.
+
+## Team chat
+
+Send a line to the online players on your team:
+
+- `/skyblock:teamchat "your message"` in chat (keep the quotes), or
+- Realm Book → **Visit Islands → Team Chat → Message Team** (easier on consoles).
+
+If you are on several teams, Team Chat lets you pick which team your messages go
+to; it starts with your own. Team chat is never written to the server log.
 
 ## Waypoints
 
@@ -152,6 +210,7 @@ Hardcore players get normal hearts and the Realm Book shows without its picture.
 |---|---|
 | `/skyblock:book` | Gives you a new Realm Book and opens it |
 | `/skyblock:home` | Teleports you home (Survival only) |
+| `/skyblock:teamchat "message"` | Sends a message to your team |
 | `/skyblock:hardcore` | Starts the switch to Hardcore (asks you to confirm) |
 
 ## The islands

@@ -12,6 +12,14 @@ export const EntryDecision = Object.freeze({
   BANNED: 'banned',   // the owner banned this visitor
 });
 
+// Whether keeping someone out (or a kick) may move them. Never a player in Creative or Spectator
+// (operators looking around), never one who is falling (the lobby would save them from the void),
+// and never a Hardcore player: Hardcore islanders find their own way, so a free trip to the lobby
+// (and from there home) is not given. They still cannot build or open anything on the island.
+export function mayBeMoved({ mode, onGround, exempt }) {
+  return !exempt && onGround === true && mode !== 'hardcore';
+}
+
 export function emptyIslandSettings(ownerId) {
   return normalizeIslandSettings({ ownerId });
 }

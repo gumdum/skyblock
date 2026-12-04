@@ -24,12 +24,23 @@ export function groundAt(dimension, position) {
   return { floor: classify(dimension, spots.floor), feet: classify(dimension, spots.feet), head: classify(dimension, spots.head) };
 }
 
+// Creative and Spectator players (operators looking around) are never moved.
+function isExempt(player) {
+  try {
+    return /^(creative|spectator)$/i.test(String(player.getGameMode?.() ?? ''));
+  } catch {
+    return false;
+  }
+}
+
 export function presenceOf(world) {
   return world.getPlayers().filter(player => player.isValid).map(player => ({
     playerId: player.id,
     name: player.name,
     position: player.location,
     dimensionId: player.dimension.id,
+    onGround: player.isOnGround === true,
+    exempt: isExempt(player),
   }));
 }
 
