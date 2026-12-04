@@ -16,6 +16,7 @@ share the one Realm Book:
 | `gumdum_skyblock_protection` | Island protection and trusted players |
 | `gumdum_skyblock_waypoints` | Private waypoints with an on-screen tracker |
 | `gumdum_skyblock_hardcore_hearts` | Hardcore hearts for Hardcore players |
+| `gumdum_skyblock_visuals` | Skyblock's own Vibrant Visuals look (resource pack only) |
 
 The downloads below carry the whole set. To leave a feature out, remove its packs
 from the world (see the manual steps).

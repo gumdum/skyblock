@@ -5,6 +5,8 @@ Every folder in infrastructure/packaging/addons/ is one add-on: its behavior pac
 pack, and an addon.json naming its script entry point. Each add-on ships exactly the modules
 its entry point imports (followed transitively through the four DDD layers), so add-ons share
 the layered source without shipping each other's code. Source files are never modified.
+An add-on with no behavior-pack/ folder is resource-only (art and settings, no script): its
+addon.json names no entry point and its resource pack manifest carries the version.
 
 For each add-on the build writes, under infrastructure/packaging/out/ (git-ignored):
     <name>_bp-<version>/   <name>_rp-<version>/   pack folders for a server install
@@ -77,8 +79,33 @@ def shipped_modules(entry: str) -> list[Path]:
     return sorted(seen)
 
 
+def check_resource_only(folder: Path, addon: dict) -> dict:
+    rp_path = folder / "resource-pack" / "manifest.json"
+    if not rp_path.is_file():
+        raise BuildError(f"{folder.name}: needs a behavior-pack/ or a resource-pack/ folder")
+    rp = load_json(rp_path)
+    errors = []
+    if addon.get("name") != folder.name:
+        errors.append(f"addon.json name must be {folder.name}")
+    if addon.get("entry") or addon.get("version_file"):
+        errors.append("a resource-only add-on names no entry or version_file")
+    version = rp["header"]["version"]
+    if any(module["version"] != version for module in rp["modules"]):
+        errors.append("resource pack module versions differ from its header")
+    if any(module["type"] != "resources" for module in rp["modules"]):
+        errors.append("a resource-only add-on has only resources modules")
+    uuids = [rp["header"]["uuid"], *(module["uuid"] for module in rp["modules"])]
+    if len(set(uuids)) != len(uuids):
+        errors.append("pack and module UUIDs must all differ")
+    if errors:
+        raise BuildError(f"{folder.name}:\n  " + "\n  ".join(errors))
+    return {"addon": addon, "bp": None, "rp": rp, "version": ".".join(map(str, version)), "modules": []}
+
+
 def check_addon(folder: Path) -> dict:
     addon = load_json(folder / "addon.json")
+    if not (folder / "behavior-pack").is_dir():
+        return check_resource_only(folder, addon)
     bp = load_json(folder / "behavior-pack" / "manifest.json")
     rp_path = folder / "resource-pack" / "manifest.json"
     rp = load_json(rp_path) if rp_path.is_file() else None
@@ -128,7 +155,7 @@ def all_addons(only: str | None = None) -> list[Path]:
 def check_shared_uuids(results: list[dict]) -> None:
     seen = {}
     for result in results:
-        manifests = [result["bp"]] + ([result["rp"]] if result["rp"] else [])
+        manifests = [manifest for manifest in (result["bp"], result["rp"]) if manifest]
         for manifest in manifests:
             for uuid in [manifest["header"]["uuid"], *(module["uuid"] for module in manifest["modules"])]:
                 if uuid in seen and seen[uuid] != result["addon"]["name"]:
@@ -194,12 +221,14 @@ def build_addon(folder: Path, result: dict) -> dict:
     for target in (bp_dir, rp_dir):
         if target.exists():
             shutil.rmtree(target)
-    shutil.copytree(folder / "behavior-pack", bp_dir)
-    for module in result["modules"]:
-        destination = bp_dir / "scripts" / module.relative_to(ROOT)
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(module, destination)
-    packs = [(bp_dir, f"{bp_dir.name}/")]
+    packs = []
+    if result["bp"]:
+        shutil.copytree(folder / "behavior-pack", bp_dir)
+        for module in result["modules"]:
+            destination = bp_dir / "scripts" / module.relative_to(ROOT)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(module, destination)
+        packs.append((bp_dir, f"{bp_dir.name}/"))
     if result["rp"]:
         shutil.copytree(folder / "resource-pack", rp_dir)
         packs.append((rp_dir, f"{rp_dir.name}/"))
@@ -207,20 +236,20 @@ def build_addon(folder: Path, result: dict) -> dict:
     for pack_dir, _ in packs:
         summary[f"{pack_dir.name}.mcpack"] = zip_folders(OUT / f"{pack_dir.name}.mcpack", [(pack_dir, "")])
     summary[f"{name}-{version}.mcaddon"] = zip_folders(OUT / f"{name}-{version}.mcaddon", packs)
-    result["bp_dir"], result["rp_dir"] = bp_dir, (rp_dir if result["rp"] else None)
+    result["bp_dir"], result["rp_dir"] = (bp_dir if result["bp"] else None), (rp_dir if result["rp"] else None)
     return summary
 
 
 def build_suite(folders: list[Path], results: list[dict]) -> dict:
     """The whole-set downloads, named after the add-on that carries the world template."""
-    hosts = [(folder, result) for folder, result in zip(folders, results) if (folder / "world-template").is_dir() and result["rp"]]
+    hosts = [(folder, result) for folder, result in zip(folders, results) if (folder / "world-template").is_dir() and result["bp"] and result["rp"]]
     if len(hosts) != 1:
         return {}
     host_folder, host = hosts[0]
     version = host["version"]
     # The host add-on comes first in the world's pack lists; the rest follow by name.
     ordered = [host] + [result for folder, result in zip(folders, results) if folder != host_folder]
-    bps = [(result["bp_dir"], result["bp"]) for result in ordered]
+    bps = [(result["bp_dir"], result["bp"]) for result in ordered if result["bp_dir"]]
     rps = [(result["rp_dir"], result["rp"]) for result in ordered if result["rp_dir"]]
     stem = f"{SUITE}-{version}"
     summary = {}

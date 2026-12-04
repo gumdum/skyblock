@@ -107,6 +107,18 @@ normal hearts. Poison and wither show as their hardcore versions. While you have
 absorption hearts (from a golden apple, say) or extra maximum health, the normal
 hearts come back so the count stays right.
 
+## Vibrant Visuals
+
+Skyblock has its own Vibrant Visuals look: a golden sky at sunrise and sunset, soft
+haze below the islands so the drop looks like open sky, gentle waves and light
+patterns on water, and nights you can still find your way in. It comes with the
+server's packs, so there is nothing to install.
+
+To see it, turn on **Settings → Video → Graphics Mode → Vibrant Visuals** before
+you join (not every device supports it). With it off, everything looks like normal
+Minecraft. It is only a look; it changes nothing about how the game plays. The
+Nether and the End keep their usual look.
+
 ## Commands
 
 | Command | What it does |

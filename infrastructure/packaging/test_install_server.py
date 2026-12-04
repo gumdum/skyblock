@@ -30,6 +30,7 @@ def level_dat(generator=1, layers='{"block_layers":[{"block_name":"minecraft:bed
 
 
 WAYPOINTS_UUID = "0f2f6a59-1111-4222-8333-944455556666"
+VISUALS_UUID = "7c1d2e3f-1111-4222-8333-944455557777"
 
 
 def make_companion(base: Path, version: str):
@@ -110,6 +111,17 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual([entry["pack_id"] for entry in bindings][:2], [BP_UUID, WAYPOINTS_UUID])
         resources = json.loads((self.world / "world_resource_packs.json").read_text())
         self.assertEqual(len(resources), 1, "a behavior-only add-on binds no resource pack")
+
+    def test_resource_only_add_ons_are_installed_and_bound_after_main(self):
+        folder = self.kit / "gumdum_skyblock_visuals_rp-0.1.0"
+        folder.mkdir(parents=True)
+        (folder / "manifest.json").write_text(json.dumps({"header": {"name": "gumdum_skyblock_visuals RP", "uuid": VISUALS_UUID, "version": [0, 1, 0]}}))
+        self.installer().run()
+        self.assertTrue((self.server / "resource_packs" / "gumdum_skyblock_visuals_rp-0.1.0" / "manifest.json").is_file())
+        resources = json.loads((self.world / "world_resource_packs.json").read_text())
+        self.assertEqual([entry["pack_id"] for entry in resources], ["54f5becb-a85b-418d-b4af-8cd8cfdc5a54", VISUALS_UUID])
+        behaviors = json.loads((self.world / "world_behavior_packs.json").read_text())
+        self.assertNotIn(VISUALS_UUID, [entry["pack_id"] for entry in behaviors], "a resource-only add-on binds no behavior pack")
 
     def test_saying_no_to_the_void_world_changes_nothing_but_the_backup(self):
         with self.assertRaises(install_server.InstallError):

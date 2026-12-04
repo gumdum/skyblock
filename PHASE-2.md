@@ -159,11 +159,14 @@ add-on.
   fragment, soul sand, quartz, glowstone) in a slot of the Nether, built the way
   the overworld islands are. Bedrock may not let an add-on make the Nether void;
   this needs a feasibility test first.
-- [ ] Skyblock visuals, `gumdum_skyblock_visuals`: our own Vibrant Visuals look
-  (sky, light, water, and colour), sent to every player by the server. Gumdum
-  chose to build our own rather than reuse Prizma (2026-12-04). Design waiting
-  for approval: see
-  [Skyblock visuals: design](#skyblock-visuals-design-for-approval-2026-12-04).
+- [x] Skyblock visuals, `gumdum_skyblock_visuals` 0.1.0: our own Vibrant Visuals
+  look (sky, light, water, colour, and haze), sent to every player by the server.
+  Gumdum chose option A (golden sky islands) on 2026-12-04, with the recommended
+  brighter nights and its own add-on. See
+  [Skyblock visuals: design](#skyblock-visuals-design-gumdum-chose-option-a-2026-12-04).
+- [ ] Gumdum checks the visuals in game with Vibrant Visuals on, on a PC and a
+  phone (morning, noon, sunset, night, and looking down off an island edge), and
+  once with it off to confirm nothing changes. Then tune the numbers.
 
 ## 7. Server housekeeping
 
@@ -247,7 +250,22 @@ not needed.
 
 ---
 
-## Skyblock visuals: design for approval (2026-12-04)
+## Skyblock visuals: design (Gumdum chose option A, 2026-12-04)
+
+Built as `gumdum_skyblock_visuals` 0.1.0 with option A (golden sky islands),
+brighter nights, and its own add-on. Changes from the proposal while building:
+
+- The pack always ships `biomes/plains.client_biome.json` pointing plains at our
+  own `gumdum:` settings, rather than only if a test showed it was needed. Without
+  a client test, that is the only route the docs guarantee.
+- Tone mapping stays on vanilla's `generic`, not Reinhard: neither is a costly
+  filmic mode, and matching vanilla avoids a mismatch when views blend with the
+  Nether or End settings.
+- No distance fog: fog files also apply to players without Vibrant Visuals, so
+  only the volumetric haze (a Vibrant Visuals feature) is used.
+- The Realm Book shine is left out. A texture set can only use images in its own
+  pack, so it belongs in `gumdum_skyblock_main`'s resource pack with its next
+  release.
 
 **Why:** Skyblock is islands floating in an endless sky, and the vanilla Vibrant
 Visuals look was tuned for ground worlds. Below every island there is only void,

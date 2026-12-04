@@ -62,9 +62,10 @@ def version_key(folder: Path) -> tuple:
     return tuple(int(part) for part in found.group(1).split(".")) if found else (0,)
 
 
-def find_packs() -> list[tuple[Path, Path | None]]:
-    """(behavior pack, resource pack or None) for the newest version of every add-on in the server
-    kit (./packs) or a repository build (out/); gumdum_skyblock_main comes first."""
+def find_packs() -> list[tuple[Path | None, Path | None]]:
+    """(behavior pack or None, resource pack or None) for the newest version of every add-on in the
+    server kit (./packs) or a repository build (out/); gumdum_skyblock_main comes first. An add-on
+    may be only a behavior pack or only a resource pack."""
     for base in (HERE / "packs", HERE / "out"):
         if not base.is_dir():
             continue
@@ -79,8 +80,8 @@ def find_packs() -> list[tuple[Path, Path | None]]:
         for name in sorted(groups, key=lambda name: (name != ADDON, name)):
             bps = sorted(groups[name].get("bp", []), key=version_key)
             rps = sorted(groups[name].get("rp", []), key=version_key)
-            if bps:
-                packs.append((bps[-1], rps[-1] if rps else None))
+            if bps or rps:
+                packs.append((bps[-1] if bps else None, rps[-1] if rps else None))
         return packs
     raise InstallError("No packs found. Use the server kit zip, or build first: python3 infrastructure/packaging/build_pack.py")
 
@@ -169,7 +170,7 @@ class Installer:
                 shutil.move(str(self.world / "db"), str(self.backup / "old-terrain-db"))
         self.act(f"turn {self.world_name} into a void world (old terrain moves to the backup)", run)
 
-    def install_packs(self, bp: Path, rp: Path | None):
+    def install_packs(self, bp: Path | None, rp: Path | None):
         for source, folder in ((bp, "behavior_packs"), (rp, "resource_packs")):
             if source is None:
                 continue
@@ -188,7 +189,7 @@ class Installer:
                 copy_tree_plain(source, destination)
             self.act(f"install {source.name} into {folder}/", copy)
 
-    def bind(self, bp: Path, rp: Path | None):
+    def bind(self, bp: Path | None, rp: Path | None):
         for pack, file_name in ((bp, "world_behavior_packs.json"), (rp, "world_resource_packs.json")):
             if pack is None:
                 continue

@@ -29,6 +29,8 @@
   and a starter kit (see [Challenges](challenges.md)).
 - `gumdum_skyblock_generators`: cobblestone generators that make ore, with five
   upgrade tiers (see [Ore generators](generators.md)).
+- `gumdum_skyblock_visuals`: Skyblock's own Vibrant Visuals look (golden sky, haze
+  below the islands, brighter nights; see [Vibrant Visuals](playing.md#vibrant-visuals)).
 
 ## Planned
 

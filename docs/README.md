@@ -19,6 +19,7 @@ Everything about Gumdum Skyblock, in one place. Pick the shelf that fits you.
 [📖 The Realm Book](playing.md#the-gumdum-realm-book) ·
 [🛡️ Island protection](playing.md#island-protection) ·
 [🧭 Waypoints](playing.md#waypoints) ·
+[🌅 Vibrant Visuals](playing.md#vibrant-visuals) ·
 [⌨️ Commands](playing.md#commands) ·
 [📅 Daily rewards](challenges.md#-daily-rewards) ·
 [🎒 Starter kit](challenges.md#-starter-kit) ·
@@ -44,6 +45,7 @@ Every feature is its own add-on, and they all share the Gumdum Realm Book.
 | 🛡️ | `gumdum_skyblock_protection` | Only you and the players you trust can build on your islands | [Island protection](playing.md#island-protection) |
 | 🧭 | `gumdum_skyblock_waypoints` | 10 private waypoints with an on-screen arrow | [Waypoints](playing.md#waypoints) |
 | ❤️ | `gumdum_skyblock_hardcore_hearts` | Hardcore hearts for Hardcore players | [Hardcore hearts](playing.md#hardcore-hearts) |
+| 🌅 | `gumdum_skyblock_visuals` | Skyblock's own Vibrant Visuals look: golden sky, haze below the islands, brighter nights | [Vibrant Visuals](playing.md#vibrant-visuals) |
 
 ## 👩‍💻 Developers
 

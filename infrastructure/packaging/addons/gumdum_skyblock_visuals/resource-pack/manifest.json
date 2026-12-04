@@ -1,0 +1,32 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "gumdum_skyblock_visuals RP",
+    "description": "Vibrant Visuals look for Gumdum Skyblock: golden sky, haze below the islands, brighter nights.",
+    "uuid": "7848da8d-7895-4987-8853-c495a208a31d",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      120
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "3efde52b-f393-43d5-a2e9-cbfe8fd9785f",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ],
+  "capabilities": [
+    "pbr"
+  ]
+}
