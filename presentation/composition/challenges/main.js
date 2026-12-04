@@ -7,7 +7,8 @@ import { ActionFormData } from '@minecraft/server-ui';
 
 import { ADDON_VERSION } from './version.js';
 import { createJsonStore } from '../../../infrastructure/persistence/dynamic-properties/json-store.js';
-import { createChallengeRecordRepository, createMemoryRepository } from '../../../infrastructure/persistence/dynamic-properties/companion-repositories.js';
+import { createMemoryRepository } from '../../../infrastructure/persistence/dynamic-properties/companion-repositories.js';
+import { createChallengeRecordRepository } from '../../../infrastructure/persistence/dynamic-properties/challenge-repository.js';
 import { createCompanionBus } from '../../../infrastructure/bedrock/script-events/companion-bus.js';
 import { createInventories, createSurroundings } from '../../../infrastructure/bedrock/players/challenge-gateways.js';
 import { createCalendar } from '../../../infrastructure/bedrock/world/calendar.js';
