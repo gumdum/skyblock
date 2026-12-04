@@ -124,10 +124,12 @@ add-on.
   (builds, like trust today); visitors are welcome by default; owners and
   co-owners can kick a visitor (sent to the lobby) or ban them (cannot enter the
   slot square); team chat with `/skyblock:teamchat`. Trusted players become
-  members when it ships. Decide: whether a Hardcore team shares one life.
+  members when it ships. Design written 2026-12-04, waiting for Gumdum's
+  approval: see "Teams and visiting: design" below.
 - [ ] Island warps, part of `gumdum_skyblock_teams`. Proposal: each owner sets one
   public warp on their island; a Realm Book list lets Survival players visit open
-  islands. Hardcore players can be visited but cannot use warps.
+  islands. Hardcore players can be visited but cannot use warps. Covered by the
+  teams design below.
 - [x] Ore generators, `gumdum_skyblock_generators` 0.1.0: built 2026-12-04 with
   Gumdum's option C (grindier). See
   [Ore generators: design](#ore-generators-design-gumdum-chose-option-c-2026-12-04).
@@ -366,3 +368,128 @@ the whole overworld is plains and gets one Skyblock look.
 2. **Nights.** Slightly brighter than vanilla (recommended) or vanilla-dark.
 3. **Packaging.** Its own add-on (recommended, removable on its own) or folded into
    the main resource pack.
+
+## Teams and visiting: design (waiting for Gumdum's approval)
+
+Written 2026-12-04 after Gumdum chose teams as the next add-on. Nothing is built
+yet. The answers marked "recommended" under Decisions are what gets built if
+Gumdum approves as written.
+
+**Why:** a 100-player server needs a way to play together. Today an owner can
+only trust a friend to build (protection). Islands sit 1,024 blocks apart over
+the void, so in practice nobody visits anyone. Teams adds roles, a way to visit,
+and a way to keep unwanted visitors out.
+
+### What players get
+
+- **Island Team** (the Realm Book page that is "Island Protection" today). The
+  owner invites an online player as a **member** (builds, breaks, and uses
+  blocks, as trust does today) or a **co-owner** (a member who can also invite
+  and remove members, kick and ban visitors, and set the warp). Only the owner
+  promotes, demotes, or removes co-owners and opens or closes the island. Up to
+  16 people per team, as now.
+- **Invites must be accepted.** The invited player gets a chat line and accepts
+  under Island Team → Invites. An invite lasts 10 minutes and is gone if either
+  player logs out. Anyone can leave a team they are on.
+- **Everyone keeps their own islands.** Joining a team never gives up your own
+  archipelago; you can be on several teams.
+- **Visit Islands** (a new Realm Book page). A list of open islands with a warp
+  set, owners who are online first. Pick one, stand still for 3 seconds, and you
+  arrive at its warp. A 10-second wait between warps. Survival players return
+  with `/skyblock:home`, as now.
+- **Island warp.** The owner or a co-owner stands where visitors should land and
+  presses Set Warp. It must be on their own current archipelago, on solid ground,
+  with room to stand. Arriving visitors get a few seconds of slow falling; if the
+  floor under a warp has gone, they are sent back where they came from and the
+  owner is told the warp is broken.
+- **Open or closed.** Islands are open by default. A closed island is left off
+  the Visit Islands list, and anyone not on its team is sent to the lobby if they
+  get into its square.
+- **Visitors.** The owner and co-owners see who is visiting right now. **Kick**
+  sends a visitor to the lobby. **Ban** does the same and keeps them out from then
+  on (they cannot warp there, and are sent to the lobby if they reach the square);
+  banning someone on the team removes them from it first. Up to 32 bans per owner,
+  removable from the same page. Visitors still cannot build, break, or open
+  anything, as now.
+- **Team chat.** `/skyblock:teamchat "message"` and a **Message Team** button
+  (easier on consoles) send a line to the online members of your team. If you are
+  on several teams, Island Team lets you pick which one your team chat goes to
+  (your own by default). Team chat is never written to the server log.
+- **Trusted players become members** when it ships, with nothing to redo.
+
+### How it is built
+
+Two releases, each tested on a throwaway server and then deployed with the normal
+backup-and-bind procedure.
+
+1. **`gumdum_skyblock_protection` 0.2.0: the team.** The trust list grows into a
+   team roster with roles, stored in the same place, so existing trust carries
+   over without moving any saved data. Protection keeps deciding who may build,
+   so that rule stays in one place. It publishes a new public fact, `TEAM_FACT`
+   (owner and members with their roles), whenever a team changes and when asked
+   to refresh. That adds companion contract revision 1.2.0; main does not change.
+2. **`gumdum_skyblock_teams` 0.1.0: visiting.** A new add-on for Visit Islands,
+   warps, open or closed, visitors, kick and ban, and team chat. It keeps
+   read-only copies of the team, player, and island facts it hears. Bans,
+   warps, and open or closed belong to it and are kept per owner (they carry
+   over to the owner's next run, but a warp from an old run is dropped).
+
+Code layout, following the DDD rules:
+
+- `domain/protection/team-roster.js` replaces `trust-list.js` (it still reads the
+  old saved shape); `island-claims.js` learns the member and co-owner roles.
+- `domain/teams/`: invites, who may manage whom, visit rules (open, closed,
+  banned, which islands are listed), warp checks (inside your own current square,
+  solid floor, who may warp), and team chat (who receives a line, cleaning and
+  shortening the text).
+- `application/use-cases/teams/` with ports for teleporting, effects, messages,
+  and saved data; Bedrock adapters in `infrastructure/`; forms, the command, and
+  the add-on's entry point in `presentation/`.
+- Keeping visitors out is a once-a-second check of where online players stand:
+  arithmetic on positions, no block reads.
+
+DDD assessment: the protection code it extends is already layered correctly
+(rules in `domain/protection/`, the use case behind ports, Bedrock code in the
+composition root), so no refactor comes first.
+
+### Testing
+
+1. Unit tests for every new domain rule and use case, including reading the old
+   trust lists.
+2. A throwaway server checks what only Bedrock can answer: a companion add-on can
+   register a `skyblock:` command; the command takes a quoted message with
+   spaces; `TEAM_FACT` reaches the teams add-on; warp and kick teleports land
+   where they should; slow falling applies.
+3. Gumdum's in-game check needs **two players at once** (a friend, or a second
+   account on another device): invite and accept, build as a member, warp in,
+   kick, ban, closed island, team chat, and Message Team from a console.
+
+### Risks
+
+- **Visitors and animals.** Protection still does not stop anyone hitting
+  animals, armour stands, or paintings (see section 6). With visiting open, that
+  matters more. Release 1 adds it if the stable Script API allows; otherwise it
+  stays on the list.
+- Visitors can still pick up items dropped on an island.
+- Visit Islands lists up to 100 islands; if that grows long, it can page later.
+- If quoted messages turn out awkward in commands, Message Team still works.
+
+### Decisions for Gumdum
+
+1. **Hardcore and warps.** A: **No warps for Hardcore players**; they can still
+   be visited and can invite Survival friends (recommended; matches "Hardcore
+   islanders find their own way home"). B: Hardcore players may warp only to
+   islands whose team they are on, never to public warps, and still have no way
+   home except walking. C: Hardcore players use warps like everyone else.
+2. **Does a Hardcore team share one life?** A: **No.** Each player keeps their
+   own life; when a Hardcore owner dies, their islands are retired and locked as
+   now, and their teammates are told (recommended). B: Yes, any member's death
+   ends the owner's run (harsh, and needs main to change). C: A co-owner inherits
+   the islands (needs ownership transfer in main; a bigger later job).
+3. **Where the team lives.** A: **The team grows inside protection; visiting is
+   the new teams add-on** (recommended; no saved data has to move, and the build
+   rule stays in one place). B: Merge protection into one new teams add-on
+   (moving everyone's trust lists across add-ons is risky). C: Put everything in
+   protection (no new add-on, but one add-on doing two jobs).
+4. **Invites.** A: **Must be accepted** (recommended; nobody ends up on a team, or
+   in its chat, without saying yes). B: Instant, like trust today.
