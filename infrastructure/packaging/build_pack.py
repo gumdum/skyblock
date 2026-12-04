@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
-"""Assemble the gumdum_skyblock_main behavior and resource packs.
+"""Build the Gumdum Skyblock add-ons.
 
-Copies the runtime JavaScript from the four DDD layers into the behavior pack's scripts/
-folder (tests, test support, packaging, validation, and offline tools are left out), adds the
-pack assets, checks versions line up, and writes folders plus .mcpack archives under
-infrastructure/packaging/out/ (git-ignored). Source files are never modified.
+Every folder in infrastructure/packaging/addons/ is one add-on: its behavior pack, resource
+pack, and an addon.json naming its script entry point. Each add-on ships exactly the modules
+its entry point imports (followed transitively through the four DDD layers), so add-ons share
+the layered source without shipping each other's code. Source files are never modified.
+
+For each add-on the build writes, under infrastructure/packaging/out/ (git-ignored):
+    <name>_bp-<version>/   <name>_rp-<version>/   pack folders for a server install
+    <name>_bp-<version>.mcpack, <name>_rp-<version>.mcpack
+    <name>-<version>.mcaddon                      both packs; double-click to install
 
 Usage:
-  build_pack.py            build
-  build_pack.py --check    validate only, write nothing
+  build_pack.py                    build every add-on
+  build_pack.py --addon NAME       build one add-on
+  build_pack.py --check            validate only, write nothing
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import re
 import shutil
@@ -24,103 +31,160 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGING = ROOT / "infrastructure" / "packaging"
+ADDONS = PACKAGING / "addons"
 OUT = PACKAGING / "out"
 LAYERS = ("domain", "application", "infrastructure", "presentation")
-EXCLUDED_DIRS = {"test-support", "packaging", "validation", "level-dat", "herald"}
-ENTRY = "scripts/presentation/composition/main.js"
+IMPORT = re.compile(r"""(?:import|export)\s[^'"]*?from\s+'(\.[^']+)'|import\s+'(\.[^']+)'""")
+FIXED_TIME = (2026, 1, 1, 0, 0, 0)
 
 
-def runtime_scripts() -> list[Path]:
-    files = []
-    for layer in LAYERS:
-        for path in sorted((ROOT / layer).rglob("*.js")):
-            relative = path.relative_to(ROOT)
-            if any(part in EXCLUDED_DIRS for part in relative.parts):
-                continue
-            if path.name.endswith((".test.js", ".test.mjs")):
-                continue
-            files.append(path)
-    return files
+class BuildError(Exception):
+    pass
 
 
-def manifest(kind: str) -> dict:
-    return json.loads((PACKAGING / kind / "manifest.json").read_text(encoding="utf-8"))
+def load_json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
-def check() -> tuple[dict, dict, list[Path]]:
-    bp, rp = manifest("behavior-pack"), manifest("resource-pack")
+def shipped_modules(entry: str) -> list[Path]:
+    """The entry module plus everything it imports, transitively, all inside the four layers."""
+    start = ROOT / entry
+    if not start.is_file():
+        raise BuildError(f"entry {entry} does not exist")
+    seen, pending = set(), [start.resolve()]
+    while pending:
+        path = pending.pop()
+        if path in seen:
+            continue
+        relative = path.relative_to(ROOT)
+        if relative.parts[0] not in LAYERS:
+            raise BuildError(f"{relative} is outside the four DDD layers")
+        if ".test." in path.name or "test-support" in relative.parts:
+            raise BuildError(f"runtime code imports test code: {relative}")
+        seen.add(path)
+        for match in IMPORT.finditer(path.read_text(encoding="utf-8")):
+            target = (path.parent / (match.group(1) or match.group(2))).resolve()
+            if not target.is_file():
+                raise BuildError(f"{relative} imports missing module {target.relative_to(ROOT)}")
+            pending.append(target)
+    return sorted(seen)
+
+
+def check_addon(folder: Path) -> dict:
+    addon = load_json(folder / "addon.json")
+    bp = load_json(folder / "behavior-pack" / "manifest.json")
+    rp_path = folder / "resource-pack" / "manifest.json"
+    rp = load_json(rp_path) if rp_path.is_file() else None
     errors = []
+    if addon.get("name") != folder.name:
+        errors.append(f"addon.json name must be {folder.name}")
     version = bp["header"]["version"]
     if any(module["version"] != version for module in bp["modules"]):
-        errors.append("behavior pack module versions differ from the header")
-    if rp["header"]["version"] != version or any(module["version"] != version for module in rp["modules"]):
-        errors.append("resource pack version differs from the behavior pack")
-    rp_dependency = [dep for dep in bp["dependencies"] if dep.get("uuid") == rp["header"]["uuid"]]
-    if not rp_dependency or rp_dependency[0]["version"] != version:
-        errors.append("behavior pack does not depend on this resource pack version")
-    source_version = re.search(r"ADDON_VERSION = '([0-9.]+)'", (ROOT / "presentation/composition/version.js").read_text(encoding="utf-8"))
-    if not source_version or source_version.group(1) != ".".join(map(str, version)):
-        errors.append(f"presentation/composition/version.js does not say {'.'.join(map(str, version))}")
-    if bp["modules"][0].get("entry") != ENTRY:
-        errors.append(f"script entry must be {ENTRY}")
-    uuids = [bp["header"]["uuid"], rp["header"]["uuid"]] + [m["uuid"] for m in bp["modules"] + rp["modules"]]
+        errors.append("behavior pack module versions differ from its header")
+    script = next((module for module in bp["modules"] if module["type"] == "script"), None)
+    if not script or script.get("entry") != f"scripts/{addon['entry']}":
+        errors.append(f"script module entry must be scripts/{addon['entry']}")
+    uuids = [bp["header"]["uuid"], *(module["uuid"] for module in bp["modules"])]
+    if rp:
+        uuids += [rp["header"]["uuid"], *(module["uuid"] for module in rp["modules"])]
+        if rp["header"]["version"] != version or any(module["version"] != version for module in rp["modules"]):
+            errors.append("resource pack version differs from the behavior pack")
+        dependency = [dep for dep in bp.get("dependencies", []) if dep.get("uuid") == rp["header"]["uuid"]]
+        if not dependency or dependency[0]["version"] != version:
+            errors.append("behavior pack does not depend on this resource pack version")
     if len(set(uuids)) != len(uuids):
-        errors.append("pack and module UUIDs must all be different")
-    scripts = runtime_scripts()
-    names = {path.relative_to(ROOT).as_posix() for path in scripts}
-    if "presentation/composition/main.js" not in names:
-        errors.append("composition root missing")
-    # Every relative import in a shipped script must point at another shipped script.
-    for path in scripts:
-        for target in re.findall(r"from '(\.[^']+)'", path.read_text(encoding="utf-8")):
-            resolved = (path.parent / target).resolve().relative_to(ROOT).as_posix()
-            if resolved not in names:
-                errors.append(f"{path.relative_to(ROOT)} imports {target}, which is not shipped")
+        errors.append("pack and module UUIDs must all differ")
+    version_file = addon.get("version_file")
+    if version_file:
+        found = re.search(r"ADDON_VERSION = '([0-9.]+)'", (ROOT / version_file).read_text(encoding="utf-8"))
+        if not found or found.group(1) != ".".join(map(str, version)):
+            errors.append(f"{version_file} does not say {'.'.join(map(str, version))}")
+    try:
+        modules = shipped_modules(addon["entry"])
+    except BuildError as error:
+        errors.append(str(error))
+        modules = []
     if errors:
-        raise SystemExit("pack check failed:\n  " + "\n  ".join(errors))
-    return bp, rp, scripts
+        raise BuildError(f"{folder.name}:\n  " + "\n  ".join(errors))
+    return {"addon": addon, "bp": bp, "rp": rp, "version": ".".join(map(str, version)), "modules": modules}
 
 
-def zip_dir(folder: Path, target: Path) -> str:
-    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
-        for path in sorted(folder.rglob("*")):
-            if path.is_file():
-                info = zipfile.ZipInfo(path.relative_to(folder).as_posix(), date_time=(2026, 1, 1, 0, 0, 0))
-                info.compress_type = zipfile.ZIP_DEFLATED
-                archive.writestr(info, path.read_bytes())
-    return hashlib.sha256(target.read_bytes()).hexdigest()
+def all_addons(only: str | None = None) -> list[Path]:
+    folders = sorted(path for path in ADDONS.iterdir() if (path / "addon.json").is_file())
+    if only:
+        folders = [path for path in folders if path.name == only]
+        if not folders:
+            raise BuildError(f"no add-on named {only}")
+    return folders
 
 
-def build() -> None:
-    bp, rp, scripts = check()
-    version = ".".join(map(str, bp["header"]["version"]))
-    bp_dir = OUT / f"gumdum_skyblock_main_bp-{version}"
-    rp_dir = OUT / f"gumdum_skyblock_main_rp-{version}"
-    for folder in (bp_dir, rp_dir):
-        if folder.exists():
-            shutil.rmtree(folder)
-    shutil.copytree(PACKAGING / "behavior-pack", bp_dir)
-    shutil.copytree(PACKAGING / "resource-pack", rp_dir)
-    for path in scripts:
-        destination = bp_dir / "scripts" / path.relative_to(ROOT)
+def check_shared_uuids(results: list[dict]) -> None:
+    seen = {}
+    for result in results:
+        manifests = [result["bp"]] + ([result["rp"]] if result["rp"] else [])
+        for manifest in manifests:
+            for uuid in [manifest["header"]["uuid"], *(module["uuid"] for module in manifest["modules"])]:
+                if uuid in seen and seen[uuid] != result["addon"]["name"]:
+                    raise BuildError(f"UUID {uuid} is used by both {seen[uuid]} and {result['addon']['name']}")
+                seen[uuid] = result["addon"]["name"]
+
+
+def zip_folders(target: Path, folders: list[tuple[Path, str]]) -> str:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for folder, prefix in folders:
+            for path in sorted(folder.rglob("*")):
+                if path.is_file():
+                    name = f"{prefix}{path.relative_to(folder).as_posix()}"
+                    info = zipfile.ZipInfo(name, date_time=FIXED_TIME)
+                    info.compress_type = zipfile.ZIP_DEFLATED
+                    archive.writestr(info, path.read_bytes())
+    target.write_bytes(buffer.getvalue())
+    return hashlib.sha256(buffer.getvalue()).hexdigest()
+
+
+def build_addon(folder: Path, result: dict) -> dict:
+    name, version = folder.name, result["version"]
+    bp_dir, rp_dir = OUT / f"{name}_bp-{version}", OUT / f"{name}_rp-{version}"
+    for target in (bp_dir, rp_dir):
+        if target.exists():
+            shutil.rmtree(target)
+    shutil.copytree(folder / "behavior-pack", bp_dir)
+    for module in result["modules"]:
+        destination = bp_dir / "scripts" / module.relative_to(ROOT)
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, destination)
-    summary = {"version": version, "scripts": len(scripts)}
-    for folder in (bp_dir, rp_dir):
-        summary[folder.name + ".mcpack"] = zip_dir(folder, OUT / f"{folder.name}.mcpack")
-    print(json.dumps(summary, indent=2))
+        shutil.copy2(module, destination)
+    packs = [(bp_dir, f"{bp_dir.name}/")]
+    if result["rp"]:
+        shutil.copytree(folder / "resource-pack", rp_dir)
+        packs.append((rp_dir, f"{rp_dir.name}/"))
+    summary = {"version": version, "scripts": len(result["modules"])}
+    for pack_dir, _ in packs:
+        summary[f"{pack_dir.name}.mcpack"] = zip_folders(OUT / f"{pack_dir.name}.mcpack", [(pack_dir, "")])
+    summary[f"{name}-{version}.mcaddon"] = zip_folders(OUT / f"{name}-{version}.mcaddon", packs)
+    return summary
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--addon")
     args = parser.parse_args(argv)
-    if args.check:
-        _, _, scripts = check()
-        print(f"pack check OK: {len(scripts)} runtime scripts")
+    try:
+        folders = all_addons(args.addon)
+        results = [check_addon(folder) for folder in folders]
+        check_shared_uuids(results)
+        if args.check:
+            for folder, result in zip(folders, results):
+                print(f"pack check OK: {folder.name} {result['version']} ({len(result['modules'])} runtime modules)")
+            return 0
+        OUT.mkdir(exist_ok=True)
+        report = {folder.name: build_addon(folder, result) for folder, result in zip(folders, results)}
+        print(json.dumps(report, indent=2))
         return 0
-    build()
-    return 0
+    except BuildError as error:
+        print(f"pack check failed: {error}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

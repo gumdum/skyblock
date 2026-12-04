@@ -93,8 +93,14 @@ const overworld = {
     blocks.set(`${Math.floor(location.x)},${Math.floor(location.y)},${Math.floor(location.z)}`, String(block));
   },
   fillBlocks(volume, block) {
-    for (let y = volume.from.y; y <= volume.to.y; y += 1) {
-      blocks.set(`${volume.from.x},${y},${volume.from.z}`, String(block));
+    const range = axis => [Math.min(volume.from[axis], volume.to[axis]), Math.max(volume.from[axis], volume.to[axis])];
+    const [[x0, x1], [y0, y1], [z0, z1]] = ['x', 'y', 'z'].map(range);
+    for (let x = x0; x <= x1; x += 1) {
+      for (let y = y0; y <= y1; y += 1) {
+        for (let z = z0; z <= z1; z += 1) {
+          blocks.set(`${x},${y},${z}`, String(block));
+        }
+      }
     }
   },
   placeFeature: () => false,
@@ -163,6 +169,10 @@ export const world = {
   },
   beforeEvents: { playerBreakBlock: signal() },
   getDimension: () => overworld,
+  defaultSpawn: null,
+  setDefaultSpawnLocation(location) {
+    this.defaultSpawn = location;
+  },
   getPlayers: () => players.filter(player => player.isValid),
   sendMessage: text => chat.push(text),
   getAbsoluteTime: () => 24000 * 2 + currentTick,

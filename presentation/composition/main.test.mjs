@@ -38,6 +38,14 @@ async function until(predicate, limit = 3000) {
 
 const distanceFromLobby = player => Math.hypot(player.location.x, player.location.z);
 
+test('startup builds the lobby pad, keeps it loaded, and sets the world spawn', async () => {
+  await until(() => fake.blocks.get('0,63,0') === 'minecraft:grass_block');
+  assert.equal(fake.blocks.get('3,63,-3'), 'minecraft:stone');
+  assert.equal(fake.blocks.get('-3,63,3'), 'minecraft:stone');
+  assert.ok(fake.commands.includes('tickingarea add -16 0 -16 15 0 15 skyblock_spawn'));
+  assert.deepEqual(fake.world.defaultSpawn, { x: 0, y: 64, z: 0 });
+});
+
 test('a first join ends with the player home on a finished archipelago', async () => {
   const player = fake.createPlayer('-111', 'Pat');
   fake.players.push(player);
@@ -53,7 +61,7 @@ test('a first join ends with the player home on a finished archipelago', async (
 
   await until(() => player.messages.some(text => text.includes('biome islands are ready')), 6000);
   const placed = new Set(fake.blocks.values());
-  for (const block of ['minecraft:lava', 'minecraft:water', 'minecraft:iron_ore', 'minecraft:sugar_cane', 'minecraft:cherry_leaves']) {
+  for (const block of ['minecraft:lava', 'minecraft:water', 'minecraft:iron_ore', 'minecraft:reeds', 'minecraft:cherry_leaves']) {
     assert.ok(placed.has(block), `${block} was placed`);
   }
   assert.ok(fake.entities.some(entity => entity.type === 'minecraft:mooshroom'));

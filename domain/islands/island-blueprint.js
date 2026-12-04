@@ -13,6 +13,8 @@ import { createRandom, deriveSeed } from '../shared/value-objects/seeded-random.
 import { DomainError } from '../shared/errors/domain-error.js';
 
 const AIR = 'minecraft:air';
+// Bedrock still names the sugar cane *block* reeds; only the item is minecraft:sugar_cane.
+export const SUGAR_CANE_BLOCK = 'minecraft:reeds';
 const WATER = 'minecraft:water';
 const PLANTABLE_FOR_CANE = new Set(['minecraft:sand', 'minecraft:red_sand', 'minecraft:dirt', 'minecraft:grass_block', 'minecraft:mud']);
 const SUBSURFACE_DEPTH = 3;
@@ -234,6 +236,16 @@ export function buildIslandBlueprint({ archipelagoCenter, island }) {
     }
   }
 
+  // Stalks (bamboo): columns of one block standing on the surface.
+  for (const stalk of theme.stalks ?? []) {
+    const count = random.int(stalk.count[0], stalk.count[1]);
+    for (const column of freeSurface().slice(0, count)) {
+      const height = random.int(stalk.height[0], stalk.height[1]);
+      steps.push({ op: 'fill', from: { x: column.x, y: column.top + 1, z: column.z }, to: { x: column.x, y: column.top + height, z: column.z }, block: stalk.block });
+      occupied.add(key(column.x, column.z));
+    }
+  }
+
   // Sugar cane on plantable ground directly beside water.
   if (theme.sugarCane) {
     let canes = 0;
@@ -249,7 +261,7 @@ export function buildIslandBlueprint({ archipelagoCenter, island }) {
         continue;
       }
       const height = random.int(1, 3);
-      steps.push({ op: 'fill', from: { x: column.x, y: column.top + 1, z: column.z }, to: { x: column.x, y: column.top + height, z: column.z }, block: 'minecraft:sugar_cane' });
+      steps.push({ op: 'fill', from: { x: column.x, y: column.top + 1, z: column.z }, to: { x: column.x, y: column.top + height, z: column.z }, block: SUGAR_CANE_BLOCK });
       occupied.add(key(column.x, column.z));
       canes += 1;
     }

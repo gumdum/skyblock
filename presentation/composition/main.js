@@ -14,8 +14,10 @@ import { createRealmBookInventory } from '../../infrastructure/bedrock/players/r
 import { createConsoleReporter, createConsoleLog } from '../../infrastructure/server/report-line.js';
 import { createPlayerJourney, ArrivalAction, LOBBY_RADIUS } from '../../application/use-cases/first-join/player-journey.js';
 import { createBuildWorker } from '../../application/use-cases/island-build/build-worker.js';
+import { createLobbyKeeper } from '../../application/use-cases/lobby/lobby-keeper.js';
 import { createPlayerMode } from '../../application/use-cases/player-mode/player-mode.js';
 import { createPlayerSettings, createMilestoneTracker } from '../../application/use-cases/player-settings/player-settings.js';
+import { blueprintOf } from '../../application/services/archipelago-geometry.js';
 import { isComplete, retire } from '../../domain/ownership/archipelago.js';
 import { normalizeSettings, updateIntervalTicks } from '../../domain/players/player-settings.js';
 import { DeathOutcome, PlayMode } from '../../domain/players/play-mode.js';
@@ -65,6 +67,17 @@ function createRuntime() {
   };
   // A build area left over from before a restart is dropped; the worker requests it again.
   ports.areaLoader.release();
+  const lobby = createLobbyKeeper({
+    areaLoader: createTickingAreaLoader({ dimension: overworld, log, name: 'skyblock_spawn' }),
+    blockWriter: ports.blockWriter,
+    clock: ports.clock,
+    log,
+  });
+  try {
+    world.setDefaultSpawnLocation({ x: 0, y: 64, z: 0 });
+  } catch (error) {
+    log.warn(`Could not set the world spawn: ${error}`);
+  }
 
   const gateway = ports.players;
   const book = createRealmBookInventory({ ItemStack, ItemLockMode });
@@ -205,6 +218,17 @@ function createRuntime() {
         } else {
           log.warn(`debug-retire: slot ${message} is not an operator test archipelago`);
         }
+      } else if (id === 'skyblock:islands') {
+        const archipelago = archipelagos.get(Number(message));
+        if (!archipelago) {
+          log.warn(`islands: no archipelago in slot ${message}`);
+          return;
+        }
+        for (const island of archipelago.islands) {
+          const blueprint = blueprintOf(archipelago, island.id);
+          const { x, y, z } = blueprint.spawn;
+          log.info(`islands: ${archipelago.slot} ${island.id} ${island.status} spawn=${Math.floor(x)},${y},${Math.floor(z)} bounds=${blueprint.bounds.min.x},${blueprint.bounds.min.z}..${blueprint.bounds.max.x},${blueprint.bounds.max.z}`);
+        }
       } else if (id === 'skyblock:pause' || id === 'skyblock:resume') {
         paused = id === 'skyblock:pause';
         if (paused) {
@@ -221,7 +245,7 @@ function createRuntime() {
   const hudState = new Map();
 
   return {
-    book, registry, forms, arrival, deaths, operator, journey, milestones, worker, gateway, log,
+    book, registry, forms, arrival, deaths, operator, journey, milestones, worker, gateway, log, lobby,
     goHome,
     isPaused: () => paused,
     hudState,
@@ -230,13 +254,18 @@ function createRuntime() {
 }
 
 function startLoops(runtime) {
-  const { worker, journey, milestones, gateway, registry, hudState, log } = runtime;
+  const { worker, journey, milestones, gateway, registry, hudState, log, lobby } = runtime;
 
   registry.requestDiscovery();
   registry.announce();
   system.runInterval(() => registry.announce(), 600);
 
+  let lobbyReady = false;
   system.runInterval(() => {
+    if (!lobbyReady) {
+      lobbyReady = lobby.tick();
+      return;
+    }
     if (runtime.isPaused()) {
       return;
     }

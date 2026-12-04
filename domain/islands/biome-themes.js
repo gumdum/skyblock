@@ -126,7 +126,7 @@ export const BIOME_THEMES = Object.freeze([
     surface: M('grass_block'), subsurface: M('dirt'), core: M('stone'),
     surfaceMix: [{ block: M('grass_block'), weight: 3 }, { block: M('podzol'), weight: 1 }],
     trees: [{ kind: 'jungle', count: [0, 1] }],
-    features: [{ name: M('bamboo_feature'), count: [5, 8], fallbackBlock: M('bamboo') }],
+    stalks: [{ block: M('bamboo'), count: [6, 9], height: [3, 7] }],
     scatter: [{ blocks: [M('fern')], density: 0.1 }],
     mobs: [{ type: M('panda'), count: [1, 2] }],
     provides: ['bamboo', 'sapling:jungle'],

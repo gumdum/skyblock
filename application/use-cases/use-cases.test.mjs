@@ -208,3 +208,20 @@ test('settings save, milestones are awarded once and reported', () => {
   assert.equal(status.milestones, 2);
   assert.equal(status.islandDay, 1);
 });
+
+test('the lobby keeper waits for its area, writes the pad once, and reports ready', async () => {
+  const { createLobbyKeeper } = await import('./lobby/lobby-keeper.js');
+  const env = fakePorts();
+  const keeper = createLobbyKeeper({ areaLoader: env.ports.areaLoader, blockWriter: env.ports.blockWriter, clock: env.ports.clock, log: env.ports.log });
+  assert.equal(keeper.tick(), false);
+  assert.equal(env.world.blocks.size, 0);
+  let ready = false;
+  for (let index = 0; index < 5 && !ready; index += 1) {
+    env.advance();
+    ready = keeper.tick();
+  }
+  assert.equal(ready, true);
+  assert.equal(env.world.blocks.get('0,63,0'), 'minecraft:grass_block');
+  assert.equal(env.world.blocks.get('-3,63,-3'), 'minecraft:stone');
+  assert.equal(env.loader.releases, 0, 'the lobby stays loaded');
+});

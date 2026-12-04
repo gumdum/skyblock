@@ -9,7 +9,7 @@ export const REQUIRED_RESOURCES = Object.freeze({
   ice: [M('ice'), M('packed_ice')],
   sand: [M('sand')],
   iron: [M('iron_ore')],
-  sugar_cane: [M('sugar_cane')],
+  sugar_cane: [M('reeds')],
   'sapling:oak': [M('oak_leaves')],
   'sapling:spruce': [M('spruce_leaves')],
   'sapling:birch': [M('birch_leaves')],
