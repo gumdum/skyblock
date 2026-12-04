@@ -46,13 +46,13 @@ folder first so you can undo the change.
 Preview the change without writing anything:
 
 ```bash
-python3 skyblock/tools/void_world.py "path/to/server/worlds/Bedrock level/level.dat" --dry-run
+python3 skyblock/infrastructure/world/level-dat/void_world.py "path/to/server/worlds/Bedrock level/level.dat" --dry-run
 ```
 
 If the preview looks right, run it again without `--dry-run` to save it:
 
 ```bash
-python3 skyblock/tools/void_world.py "path/to/server/worlds/Bedrock level/level.dat"
+python3 skyblock/infrastructure/world/level-dat/void_world.py "path/to/server/worlds/Bedrock level/level.dat"
 ```
 
 The tool sets the world to generate only air and moves the spawn point to
@@ -75,7 +75,7 @@ server so you can fly.
 ### Running the tests
 
 ```bash
-python3 skyblock/tools/test_void_world.py
+python3 skyblock/infrastructure/world/level-dat/test_void_world.py
 ```
 
 ## Planned features
