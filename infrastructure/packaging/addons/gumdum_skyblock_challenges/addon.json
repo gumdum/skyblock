@@ -1,0 +1,6 @@
+{
+  "name": "gumdum_skyblock_challenges",
+  "title": "Gumdum Skyblock Challenges",
+  "entry": "presentation/composition/challenges/main.js",
+  "version_file": "presentation/composition/challenges/version.js"
+}

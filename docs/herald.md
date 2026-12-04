@@ -1,6 +1,6 @@
 # Skyblock Herald (optional)
 
-[← Back to the README](../README.md)
+[← Docs index](README.md) · [Project README](../README.md)
 
 The Skyblock Herald posts Skyblock activity to a Discord channel:
 

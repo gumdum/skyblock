@@ -13,6 +13,8 @@ animals. Bridge out to them, gather what you need, and grow your corner of the s
 - **The Gumdum Realm Book.** One menu for your mode, on-screen display,
   milestones, and every other Gumdum add-on on the server.
 - **Your islands, protected.** Only you and the friends you trust can build on them.
+- **Challenges and daily rewards.** 31 challenges with rewards, a daily reward
+  streak, and a starter kit for new players.
 - **Waypoints and hardcore hearts.** Save spots and follow the arrow home; Hardcore
   players see hardcore hearts.
 
@@ -46,9 +48,14 @@ Download the latest version from [Releases](https://github.com/gumdum/skyblock/r
 
 ## Documentation
 
+📚 **[Docs index](docs/README.md)**: every guide, sorted for players, server owners,
+and developers.
+
 | Guide | For |
 |---|---|
 | [How to play](docs/playing.md) | Players: modes, the Realm Book, commands, milestones, the islands |
+| [Challenges](docs/challenges.md) | Players: every challenge, daily reward, and the starter kit |
+| [Achievements](docs/achievements.md) | Players: all 29 milestones |
 | [Installing](docs/installing.md) | Server owners: void world, packs, upgrades, building from source |
 | [Server operations](docs/server-operations.md) | Operators: console tools, report lines, backups |
 | [Skyblock Herald](docs/herald.md) | Optional: Discord announcements for joins, deaths, and milestones |

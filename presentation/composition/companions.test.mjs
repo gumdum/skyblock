@@ -1,6 +1,7 @@
 // Runs gumdum_skyblock_main and every companion add-on together against a fake Bedrock, the way a
-// server with the whole set installed would: protection, waypoints with the tracker switch, and
-// hardcore hearts, all talking over the companion contract.
+// server with the whole set installed would: protection, waypoints with the tracker switch,
+// challenges with the daily reward and starter kit, and hardcore hearts, all talking over the
+// companion contract.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
@@ -16,6 +17,7 @@ console.warn = (...args) => warnings.push(args.join(' '));
 await import('./main.js');
 await import('./protection/main.js');
 await import('./waypoints/main.js');
+await import('./challenges/main.js');
 await import('./hardcore-hearts/main.js');
 const { slotCenter } = await import('../../domain/island-grid/archipelago-slots.js');
 const { HEARTS_MARKER, HEARTS_OFF } = await import('../hud/hardcore-hearts-token.js');
@@ -67,7 +69,7 @@ test('the Realm Book lists the companion add-ons after Skyblock', async () => {
   await until(() => fake.shownForms.some(form => form.title.includes('Gumdum Realm Book')));
   const hub = fake.shownForms.findLast(form => form.title.includes('Gumdum Realm Book'));
   const labels = hub.parts.filter(part => part.type === 'button').map(part => plain(part.args[0]).split('\n')[0]);
-  assert.deepEqual(labels, ['Skyblock', 'Island Protection', 'Waypoints', 'Help']);
+  assert.deepEqual(labels, ['Skyblock', 'Challenges', 'Island Protection', 'Waypoints', 'Help']);
 });
 
 test('only the owner can build on their islands until they trust someone', async () => {
@@ -85,7 +87,7 @@ test('only the owner can build on their islands until they trust someone', async
   assert.equal(owner.cancel, false);
 
   // Pat: book -> Island Protection -> Trust a Player -> Sam -> (page again) close.
-  fake.formAnswers.push({ selection: 1 }, { selection: 0 }, { formValues: [undefined, 0] }, 'close');
+  fake.formAnswers.push({ selection: 2 }, { selection: 0 }, { formValues: [undefined, 0] }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('You now trust Sam')));
   const trusted = blockEvent(sam, onPats);
@@ -117,7 +119,7 @@ test('only the owner can build on their islands until they trust someone', async
 
 test('a saved waypoint shows on the display and the Realm Book switch hides it', async () => {
   // Book -> Waypoints -> Save This Spot -> name it -> (page again) close.
-  fake.formAnswers.push({ selection: 2 }, { selection: 1 }, { formValues: [undefined, 'Iron Island'] }, 'close');
+  fake.formAnswers.push({ selection: 3 }, { selection: 1 }, { formValues: [undefined, 'Iron Island'] }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Saved Iron Island')));
   pat.location = { x: pat.location.x, y: pat.location.y, z: pat.location.z - 30 };
@@ -126,7 +128,7 @@ test('a saved waypoint shows on the display and the Realm Book switch hides it',
   assert.ok(plain(pat.actionBar).includes('XYZ'), 'the tracker joins the normal display line');
 
   // Book -> Waypoints -> Tracker: On (turns it off) -> (page again: switch, save, Iron Island, Back) Back -> (hub) close.
-  fake.formAnswers.push({ selection: 2 }, { selection: 0 }, { selection: 3 }, 'close');
+  fake.formAnswers.push({ selection: 3 }, { selection: 0 }, { selection: 3 }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Tracker off')));
   await until(() => !plain(pat.actionBar).includes('⚑'), 200);
@@ -134,6 +136,38 @@ test('a saved waypoint shows on the display and the Realm Book switch hides it',
   assert.ok(plain(waypointsPage.parts.find(part => part.type === 'button').args[0]).startsWith('Tracker: Off'));
   await until(() => fake.shownForms.at(-1).title.includes('Gumdum Realm Book'), 20);
   assert.ok(!plain(sam.actionBar).includes('⚑'), 'waypoints are private');
+});
+
+const carried = (player, id) => player.items.filter(item => item?.typeId === id).reduce((sum, item) => sum + item.amount, 0);
+
+test('first-run players get a starter kit, a daily reward, and challenge rewards', async () => {
+  await until(() => carried(pat, 'minecraft:bucket') === 1 && carried(sam, 'minecraft:bucket') === 1, 100);
+  assert.equal(carried(pat, 'minecraft:bread'), 6);
+  assert.equal(carried(pat, 'minecraft:torch'), 4);
+  assert.ok(pat.messages.some(text => plain(text).includes('starter kit')));
+  assert.ok(pat.messages.some(text => plain(text).includes('daily reward is ready')));
+
+  // Book -> Challenges -> Daily Reward -> (page again) close.
+  fake.formAnswers.push({ selection: 1 }, { selection: 0 }, 'close');
+  openBook(pat);
+  await until(() => pat.messages.some(text => plain(text).includes('Day 1 reward: Bread ×4')));
+  assert.equal(carried(pat, 'minecraft:bread'), 10);
+  const buttonsOf = form => form.parts.filter(part => part.type === 'button').map(part => plain(part.args[0]));
+  await until(() => fake.shownForms.filter(form => form.title.includes('Challenges')).length === 2, 20);
+  const overview = fake.shownForms.at(-1);
+  assert.deepEqual(buttonsOf(overview).map(label => label.split('\n')[0]), ['Daily Reward', 'Sprout (0/8)', 'Settler Locked', 'Builder Locked', 'Master Locked', 'Back']);
+  assert.ok(buttonsOf(overview)[0].includes('back tomorrow for day 2'));
+
+  // Book -> Challenges -> Sprout -> Timber, holding 16 logs -> (Sprout again) close.
+  pat.items[20] = new fake.ItemStack('minecraft:oak_log', 16);
+  fake.formAnswers.push({ selection: 1 }, { selection: 1 }, { selection: 0 }, 'close');
+  openBook(pat);
+  await until(() => pat.messages.some(text => plain(text).includes('Challenge complete: Timber!')));
+  assert.equal(carried(pat, 'minecraft:bone_meal'), 8);
+  assert.equal(carried(pat, 'minecraft:oak_log'), 16, 'collect challenges never take items');
+  await until(() => fake.shownForms.filter(form => form.title.includes('Sprout')).length === 2, 20);
+  assert.ok(buttonsOf(fake.shownForms.at(-1))[0].startsWith('Timber! Done'));
+  assert.equal(carried(sam, 'minecraft:bone_meal'), 0);
 });
 
 test('Hardcore players get hardcore hearts, Survival players never do, and a death turns them off', async () => {

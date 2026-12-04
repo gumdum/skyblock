@@ -15,7 +15,11 @@
 // claims         get(slot) -> archipelago fact | null;  save(fact)          (protection replica)
 // trustLists     get(ownerId) -> trust list | null;  save(list)
 // waypointBooks  get(playerId) -> waypoint book | null;  save(book)
-// playerFacts    get(playerId) -> player fact | null;  save(fact)           (hearts replica)
+// playerFacts    get(playerId) -> player fact | null;  save(fact)           (companion replica)
+// challengeRecords get(playerId) -> challenge record | null;  save(record)
+// calendar       today() -> whole day number (daily-reward days)
+// inventories    counts(playerId, itemIds) -> {itemId: count};  give(playerId, [{item, count}])
+// surroundings   blockCounts(playerId, blockIds) -> {counts, position, dimensionId} | null
 
 export const PORT_METHODS = Object.freeze({
   profiles: ['get', 'save'],
@@ -32,6 +36,10 @@ export const PORT_METHODS = Object.freeze({
   trustLists: ['get', 'save'],
   waypointBooks: ['get', 'save'],
   playerFacts: ['get', 'save'],
+  challengeRecords: ['get', 'save'],
+  calendar: ['today'],
+  inventories: ['counts', 'give'],
+  surroundings: ['blockCounts'],
 });
 
 export const WriteResult = Object.freeze({ OK: 'ok', SKIPPED: 'skipped', UNLOADED: 'unloaded' });

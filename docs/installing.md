@@ -1,6 +1,6 @@
 # Installing
 
-[← Back to the README](../README.md)
+[← Docs index](README.md) · [Project README](../README.md)
 
 Gumdum Skyblock needs Minecraft Bedrock **1.26.60 or newer** (tested on 1.26.66.1).
 It uses only stable script APIs, so no experimental toggles are needed.
@@ -11,6 +11,7 @@ share the one Realm Book:
 | Add-on | What it adds |
 |---|---|
 | `gumdum_skyblock_main` | The game mode: archipelagos, Survival and Hardcore, the Realm Book, milestones. Required by the others. |
+| `gumdum_skyblock_challenges` | Challenges, daily rewards, and the starter kit |
 | `gumdum_skyblock_protection` | Island protection and trusted players |
 | `gumdum_skyblock_waypoints` | Private waypoints with an on-screen tracker |
 | `gumdum_skyblock_hardcore_hearts` | Hardcore hearts for Hardcore players |

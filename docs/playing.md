@@ -1,6 +1,6 @@
 # How to play
 
-[← Back to the README](../README.md)
+[← Docs index](README.md) · [Project README](../README.md)
 
 ## Joining Gumdum's server
 
@@ -52,7 +52,16 @@ and your milestones. From it you can open:
 - **How to Play.** A short in-game guide.
 
 Other Gumdum add-ons installed on the server add their own pages to the book. On
-Gumdum's server those are **Island Protection** and **Waypoints** (below).
+Gumdum's server those are **Challenges**, **Island Protection**, and **Waypoints**
+(below).
+
+## Challenges and daily rewards
+
+The **Challenges** page has 31 one-time challenges in four tiers (Sprout, Settler,
+Builder, Master), each with a reward, plus a **daily reward** that grows with your
+streak. New players also get a small **starter kit** (bread, a bucket, and torches)
+as soon as their first island is ready. Every challenge, reward, and streak day is
+listed in [🏆 Challenges](challenges.md).
 
 ## Island protection
 
@@ -126,7 +135,9 @@ somewhere in every archipelago.
 
 ## Milestones
 
-Milestones are earned automatically, and each archipelago starts a fresh set:
+Milestones are Skyblock's achievements. They are earned automatically, and each
+archipelago starts a fresh set (every one is listed in
+[🎖️ Achievements](achievements.md)):
 
 - **Reaching each biome island**, plus one for reaching all 21.
 - **Firsts:** your first iron ingot, lava bucket, diamond, and ender pearl.

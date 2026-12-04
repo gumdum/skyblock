@@ -1,6 +1,6 @@
 # Roadmap
 
-[← Back to the README](../README.md)
+[← Docs index](README.md) · [Project README](../README.md)
 
 ## Done
 
@@ -25,6 +25,8 @@
   on/off switch.
 - `gumdum_skyblock_hardcore_hearts`: hardcore hearts for Hardcore players (a
   resource-pack HUD override; being checked on phones, consoles, and PCs).
+- `gumdum_skyblock_challenges`: 31 challenges in four tiers, a daily reward streak,
+  and a starter kit (see [Challenges](challenges.md)).
 
 ## Planned
 
@@ -41,7 +43,6 @@ its own `gumdum_skyblock_<name>` add-on.
 
 - Cobblestone generator upgrades that produce ores.
 - Island upgrades, island level, and a leaderboard.
-- Challenges, quests, starter kits, and daily rewards.
 
 ### Separate add-ons
 

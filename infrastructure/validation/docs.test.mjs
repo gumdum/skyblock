@@ -1,0 +1,62 @@
+// The player docs list every challenge, reward, and milestone. This keeps them in step with the
+// game, and checks that every relative link in the docs points at a file that exists.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { CHALLENGES, TIERS, challengesIn } from '../../domain/challenges/challenge-catalog.js';
+import { STARTER_KIT } from '../../domain/challenges/challenge-record.js';
+import { DAILY_REWARDS } from '../../domain/challenges/daily-reward.js';
+import { BIOME_THEMES } from '../../domain/islands/biome-themes.js';
+import { ITEM_MILESTONES, HARDCORE_STREAKS, ALL_ISLANDS_MILESTONE, visitMilestoneId, milestoneTitle } from '../../domain/players/milestones.js';
+import { rewardText, itemLabel } from '../../presentation/forms/challenges-forms.js';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const read = path => readFileSync(join(ROOT, path), 'utf8');
+const KIND = { collect: 'Collect', craft: 'Craft', build: 'Build' };
+
+test('docs/challenges.md lists every challenge, daily reward, and kit item exactly', () => {
+  const doc = read('docs/challenges.md');
+  for (const tier of TIERS) {
+    assert.match(doc, new RegExp(`### .*Tier ${tier.number}: ${tier.name}\\n`));
+    challengesIn(tier.id).forEach((entry, index) => {
+      const row = `| ${index + 1} | **${entry.title}** | `;
+      const line = doc.split('\n').find(text => text.startsWith(row));
+      assert.ok(line, `missing row for ${entry.id}`);
+      assert.ok(line.endsWith(` ${KIND[entry.kind]} | ${entry.what} | ${rewardText(entry.rewards)} |`), `${entry.id} row differs: ${line}`);
+    });
+  }
+  assert.equal(doc.split('\n').filter(text => /^\| \d+ \| \*\*/.test(text)).length, CHALLENGES.length, 'no extra challenges');
+  assert.ok(doc.includes(`${CHALLENGES.length} one-time challenges`));
+  DAILY_REWARDS.forEach((rewards, index) => {
+    const label = index === DAILY_REWARDS.length - 1 ? `Day ${index + 1} and every day after` : `Day ${index + 1}`;
+    assert.match(doc, new RegExp(`\\| \\S+ ${label} \\| ${rewardText(rewards).replace(/[×]/g, '\\$&')} \\|`), `daily day ${index + 1}`);
+  });
+  for (const { item, count } of STARTER_KIT) {
+    assert.match(doc, new RegExp(`\\| \\S+ ${itemLabel(item)} \\| ${count} \\|`), `kit ${item}`);
+  }
+});
+
+test('docs/achievements.md lists every milestone', () => {
+  const doc = read('docs/achievements.md');
+  const ids = [...BIOME_THEMES.map(theme => visitMilestoneId(theme.id)), ALL_ISLANDS_MILESTONE, ...ITEM_MILESTONES.map(entry => entry.id), ...HARDCORE_STREAKS.map(days => `hardcore:${days}`)];
+  for (const id of ids) {
+    assert.ok(doc.includes(milestoneTitle(id)), `missing ${id}`);
+  }
+  assert.ok(doc.includes(`there are **${ids.length}**`) || doc.includes(`There are **${ids.length}**`), `the page should say there are ${ids.length}`);
+  assert.ok(read('docs/README.md').includes(`All ${ids.length} milestones`));
+});
+
+test('every relative link in the README and docs points at a file that exists', () => {
+  const pages = ['README.md', 'PHASE-2.md', ...readdirSync(join(ROOT, 'docs')).filter(name => name.endsWith('.md')).map(name => `docs/${name}`)];
+  for (const page of pages) {
+    for (const [, target] of read(page).matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)) {
+      if (/^[a-z]+:/.test(target)) {
+        continue;
+      }
+      assert.ok(existsSync(resolve(ROOT, dirname(page), target)), `${page} links to missing ${target}`);
+    }
+  }
+});

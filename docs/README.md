@@ -1,0 +1,59 @@
+# 📚 Gumdum Skyblock docs
+
+[← Back to the project README](../README.md)
+
+Everything about Gumdum Skyblock, in one place. Pick the shelf that fits you.
+
+## 🎮 Players
+
+| | Guide | What's inside |
+|---|---|---|
+| 🏝️ | [How to play](playing.md) | Joining, Survival vs Hardcore, the Realm Book, protection, waypoints, commands, the islands |
+| 🏆 | [Challenges](challenges.md) | All 31 challenges, every daily reward, and the starter kit |
+| 🎖️ | [Achievements](achievements.md) | All 29 milestones: islands, firsts, and Hardcore streaks |
+
+**Quick links:**
+[🌱 Your first minutes](playing.md#your-first-minutes) ·
+[☠️ Survival and Hardcore](playing.md#survival-and-hardcore) ·
+[📖 The Realm Book](playing.md#the-gumdum-realm-book) ·
+[🛡️ Island protection](playing.md#island-protection) ·
+[🧭 Waypoints](playing.md#waypoints) ·
+[⌨️ Commands](playing.md#commands) ·
+[📅 Daily rewards](challenges.md#-daily-rewards) ·
+[🎒 Starter kit](challenges.md#-starter-kit)
+
+## 🖥️ Server owners
+
+| | Guide | What's inside |
+|---|---|---|
+| 📦 | [Installing](installing.md) | Downloads, Quick Install, Full Install, upgrades, manual steps |
+| 🔧 | [Server operations](server-operations.md) | How islands are built, console tools, report lines, saved data, backups |
+| 📣 | [Skyblock Herald](herald.md) | Optional Discord posts for joins, deaths, and milestones |
+
+## 🧩 The add-ons
+
+Every feature is its own add-on, and they all share the Gumdum Realm Book.
+
+| | Add-on | What it adds | Read more |
+|---|---|---|---|
+| 🏝️ | `gumdum_skyblock_main` | The game mode: archipelagos, Survival and Hardcore, the Realm Book, milestones. The others need it. | [How to play](playing.md) |
+| 🏆 | `gumdum_skyblock_challenges` | Challenges, daily rewards, and the starter kit | [Challenges](challenges.md) |
+| 🛡️ | `gumdum_skyblock_protection` | Only you and the players you trust can build on your islands | [Island protection](playing.md#island-protection) |
+| 🧭 | `gumdum_skyblock_waypoints` | 10 private waypoints with an on-screen arrow | [Waypoints](playing.md#waypoints) |
+| ❤️ | `gumdum_skyblock_hardcore_hearts` | Hardcore hearts for Hardcore players | [Hardcore hearts](playing.md#hardcore-hearts) |
+
+## 👩‍💻 Developers
+
+| | Guide | What's inside |
+|---|---|---|
+| 🏗️ | [Architecture](architecture.md) | The four layers, the add-ons, the companion and Realm Book contracts, tests, building |
+| 🧪 | [Developers: build and test](installing.md#developers) | Running the doctor and building the packs from source |
+
+## 🗺️ The project
+
+| | Page | What's inside |
+|---|---|---|
+| 🛣️ | [Roadmap](roadmap.md) | What is done and what is planned |
+| 📋 | [Phase 2](../PHASE-2.md) | The current work list, with proposed designs |
+| 🚀 | [Releases](https://github.com/gumdum/skyblock/releases) | Downloads for every version |
+| ⚖️ | [License](../LICENSE) | MIT |

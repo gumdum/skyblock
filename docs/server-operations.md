@@ -1,6 +1,6 @@
 # Server operations
 
-[← Back to the README](../README.md)
+[← Docs index](README.md) · [Project README](../README.md)
 
 ## How islands are built
 

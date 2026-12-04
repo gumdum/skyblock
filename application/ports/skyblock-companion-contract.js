@@ -2,7 +2,8 @@
 // (gumdum_skyblock_<name>) talk. Bedrock keeps each pack's saved data private, so main publishes
 // a few public facts over script events and companions keep their own read-only copies.
 //
-//   main -> companions   PLAYER_FACT        { playerId, name, active, mode, slot }
+//   main -> companions   PLAYER_FACT        { playerId, name, active, mode, slot, run }
+//                                           (run: the player's run number, 1 for their first; since 1.1.0)
 //   main -> companions   ARCHIPELAGO_FACT   { slot, ownerId, ownerName, retired }
 //   companion -> main    FACTS_REQUEST      'refresh'   (main republishes every fact)
 //   companion -> main    HUD_SEGMENT        { playerId, source, text }  (one line on main's
@@ -12,7 +13,7 @@
 // Facts and segments are only trusted from script (source type Server, no source entity), never
 // from a player running /scriptevent.
 
-export const COMPANION_CONTRACT_REVISION = '1.0.0';
+export const COMPANION_CONTRACT_REVISION = '1.1.0';
 export const PLAYER_FACT_ROUTE = 'gumdum_skyblock:player_fact';
 export const ARCHIPELAGO_FACT_ROUTE = 'gumdum_skyblock:archipelago_fact';
 export const FACTS_REQUEST_ROUTE = 'gumdum_skyblock:facts_request';
@@ -48,6 +49,7 @@ export function playerFactOf(profile) {
     active,
     mode: active ? profile.mode : null,
     slot: active ? profile.slot : null,
+    run: active && Number.isInteger(profile.runs) && profile.runs >= 1 ? profile.runs : null,
   };
 }
 
@@ -68,6 +70,8 @@ export function parsePlayerFact(message) {
     active,
     mode: active && MODES.has(fact.mode) ? fact.mode : null,
     slot: active ? fact.slot : null,
+    // Null when main is older than contract 1.1.0.
+    run: active && Number.isInteger(fact.run) && fact.run >= 1 ? fact.run : null,
   });
 }
 

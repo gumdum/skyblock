@@ -135,10 +135,27 @@ add-on.
   level counts valuable blocks placed on your archipelago, recounted a chunk at a
   time in the background; the Realm Book shows your level and a top-10 board.
   Island upgrades (bigger generator tiers, more trusted slots) unlock by level.
-- [ ] Challenges, kits, and daily rewards, `gumdum_skyblock_challenges`.
-  Proposal: about 30 challenges in four tiers (collect, craft, build), each with a
-  reward; a one-time starter kit (bread, a bucket, a few torches) on a player's
-  first run only; a daily reward that grows with a streak.
+- [x] Challenges, kits, and daily rewards: `gumdum_skyblock_challenges` 0.1.0,
+  built with main 0.1.5 (Gumdum chose it 2026-12-04). Every challenge, reward, and
+  streak day is in [docs/challenges.md](docs/challenges.md). Defaults Claude chose
+  (change any of them):
+  - 31 one-time challenges in four tiers (Sprout, Settler, Builder, Master); a tier
+    opens after 5 challenges of the tier before it.
+  - Collect and craft challenges check the inventory and never take items (Bedrock
+    has no crafting event); build challenges count placed blocks within 8 blocks of
+    the player, on their own archipelago only.
+  - Challenges belong to the run, like milestones: a Hardcore restart starts them
+    over. The daily streak and the starter kit belong to the player.
+  - Daily reward: one claim per day, days turn over at midnight US Eastern Standard
+    Time (05:00 UTC), a missed day resets the streak, and day 7 onwards pays the
+    top reward. Rewards are items only; no ores, coins, or diamonds.
+  - Starter kit (6 bread, a bucket, 4 torches) is given automatically when a
+    player's first island is ready. Main 0.1.5 now shares each player's run
+    number so a Hardcore restart gets no second kit; players already past their
+    first run when this ships get none.
+  - Finishing a Master challenge is announced in chat.
+- [ ] Gumdum checks challenges in game: a reward lands in the inventory, a build
+  challenge counts what you placed, and the daily reminder shows once per join.
 - [ ] A Skyblock-style Nether, `gumdum_skyblock_nether`. Proposal: a Nether
   portal on your island leads to your own floating Nether islands (fortress
   fragment, soul sand, quartz, glowstone) in a slot of the Nether, built the way

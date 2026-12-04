@@ -107,11 +107,22 @@ const overworld = {
   spawnEntity(type, location) {
     entities.push({ type, location });
   },
+  spawnItem(item, location) {
+    entities.push({ type: 'minecraft:item', item, location });
+  },
+  getBlock(location) {
+    const type = blocks.get(`${Math.floor(location.x)},${Math.floor(location.y)},${Math.floor(location.z)}`);
+    return type ? { typeId: type, location } : undefined;
+  },
 };
 
 export class ItemStack {
   constructor(typeId, amount = 1) {
     this.typeId = typeId;
+    this.maxAmount = /bucket|pickaxe|flint_and_steel|cake/.test(typeId) ? 1 : 64;
+    if (amount > this.maxAmount) {
+      throw new Error(`${typeId} stacks to ${this.maxAmount}`);
+    }
     this.amount = amount;
     this.lore = [];
   }
@@ -123,6 +134,25 @@ export class ItemStack {
 export const ItemLockMode = { none: 'none', inventory: 'inventory', slot: 'slot' };
 export const CommandPermissionLevel = { Any: 0 };
 export const CustomCommandStatus = { Success: 0, Failure: 1 };
+
+// Like Container.addItem: tops up matching stacks, then fills empty slots; returns what did not fit.
+function addItem(items, item) {
+  let left = item.amount;
+  for (const stack of items) {
+    if (left && stack?.typeId === item.typeId && stack.amount < stack.maxAmount) {
+      const moved = Math.min(left, stack.maxAmount - stack.amount);
+      stack.amount += moved;
+      left -= moved;
+    }
+  }
+  for (let slot = 0; slot < items.length && left; slot += 1) {
+    if (!items[slot]) {
+      items[slot] = new ItemStack(item.typeId, left);
+      left = 0;
+    }
+  }
+  return left ? new ItemStack(item.typeId, left) : undefined;
+}
 
 export function createPlayer(id, name) {
   const items = new Array(36).fill(undefined);
@@ -168,7 +198,7 @@ export function createPlayer(id, name) {
         return player.health;
       }
       return component === 'minecraft:inventory'
-        ? { container: { size: 36, getItem: slot => items[slot], setItem: (slot, item) => { items[slot] = item; } } }
+        ? { container: { size: 36, getItem: slot => items[slot], setItem: (slot, item) => { items[slot] = item; }, addItem: item => addItem(items, item) } }
         : undefined;
     },
     items,

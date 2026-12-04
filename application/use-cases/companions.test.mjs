@@ -19,7 +19,7 @@ test('main publishes player and archipelago facts that companions can parse back
   const sent = [];
   const profiles = memory(profile => profile.playerId);
   const archipelagos = { ...memory(archipelago => archipelago.slot), listUnfinished: () => [] };
-  profiles.save({ playerId: 'p1', name: 'Pat', state: 'active', slot: 4, mode: 'hardcore' });
+  profiles.save({ playerId: 'p1', name: 'Pat', state: 'active', slot: 4, mode: 'hardcore', runs: 2 });
   profiles.save({ playerId: 'p2', name: 'Sam', state: 'needs_start', slot: null, mode: null });
   archipelagos.save({ slot: 4, ownerId: 'p1', ownerName: 'Pat', retired: false, seed: 1, islands: [] });
   archipelagos.save({ slot: 2, ownerId: 'old', ownerName: 'Old', retired: true, seed: 1, islands: [] });
@@ -29,8 +29,8 @@ test('main publishes player and archipelago facts that companions can parse back
   const players = sent.filter(event => event.route === PLAYER_FACT_ROUTE).map(event => parsePlayerFact(event.message));
   const islands = sent.filter(event => event.route === ARCHIPELAGO_FACT_ROUTE).map(event => parseArchipelagoFact(event.message));
   assert.deepEqual(players.map(fact => ({ ...fact })), [
-    { playerId: 'p1', name: 'Pat', active: true, mode: 'hardcore', slot: 4 },
-    { playerId: 'p2', name: 'Sam', active: false, mode: null, slot: null },
+    { playerId: 'p1', name: 'Pat', active: true, mode: 'hardcore', slot: 4, run: 2 },
+    { playerId: 'p2', name: 'Sam', active: false, mode: null, slot: null, run: null },
   ]);
   assert.deepEqual(islands.map(fact => `${fact.slot}:${fact.ownerName}:${fact.retired}`).sort(), ['2:Old:true', '4:Pat:false']);
 });
@@ -39,6 +39,7 @@ test('the contract refuses malformed facts, player-sent events, and long HUD lin
   assert.equal(parsePlayerFact('not json'), null);
   assert.equal(parseArchipelagoFact('{"slot":0}'), null);
   assert.equal(parsePlayerFact('{"playerId":"x","active":true,"slot":3,"mode":"creative"}').mode, null);
+  assert.equal(parsePlayerFact('{"playerId":"x","active":true,"slot":3,"mode":"survival"}').run, null, 'facts from main before 1.1.0 have no run');
   assert.equal(isFromScript({ sourceType: 'Server' }), true);
   assert.equal(isFromScript({ sourceType: 'Entity', sourceEntity: {} }), false);
   assert.equal(isFromScript({ sourceType: 'Block', sourceBlock: {} }), false);
