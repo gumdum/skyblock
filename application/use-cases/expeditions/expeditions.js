@@ -147,6 +147,24 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
     return instance;
   }
 
+  // From the server console, for testing a build with nobody online: no unlock needed, one at a
+  // time, cleared like any other once empty (or at once with endForOperator).
+  const OPERATOR = 'operator';
+  function startForOperator(gateId) {
+    if (!findExpedition(gateId)) {
+      throw new DomainError('no_expedition', `No expedition named ${gateId}.`);
+    }
+    const now = time.now();
+    const instance = openInstance(instances.all(), { expeditionId: gateId, ownerId: OPERATOR, ownerName: 'Operator', seed: deriveSeed(OPERATOR, gateId, now) >>> 0, now });
+    instances.save(instance);
+    queueBuild(instance);
+    return instance;
+  }
+
+  function endForOperator() {
+    return end({ playerId: OPERATOR, presence: [] });
+  }
+
   // Into an open instance through its gate. Returns where to put the player.
   function enter({ playerId, index, onGround }) {
     checkMayTrip({ onGround });
@@ -325,7 +343,7 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
   }
 
   return Object.freeze({
-    resume, recordPlayer, recordChallenge, recordTeam, gateView, gateAt, start, enter, leave, isOnExit, end,
+    resume, startForOperator, endForOperator, recordPlayer, recordChallenge, recordTeam, gateView, gateAt, start, enter, leave, isOnExit, end,
     travel, returnBack, statusOf, upkeep, mobTargets, playerLeft, playerRejoined, playerDied, portalOf, instanceAt,
   });
 }

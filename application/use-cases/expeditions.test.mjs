@@ -157,3 +157,15 @@ test('owners can end an empty expedition; a restart clears half-built ones', () 
   restarted.runBuilder();
   assert.equal(restarted.expeditions.instanceAt(instanceArea(again.index).min, OVERWORLD), null);
 });
+
+test('the server console can build and clear a test expedition with nobody online', () => {
+  const { expeditions, state, runBuilder } = setup();
+  assert.throws(() => expeditions.startForOperator('nowhere'), { code: 'no_expedition' });
+  const instance = expeditions.startForOperator('stronghold');
+  runBuilder();
+  assert.equal(state.built.length, 1);
+  assert.ok(state.written.includes('block'));
+  assert.equal(expeditions.endForOperator().index, instance.index);
+  runBuilder();
+  assert.equal(expeditions.instanceAt(instanceCentre(instance.index), OVERWORLD), null);
+});

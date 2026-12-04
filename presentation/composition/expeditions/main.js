@@ -37,6 +37,8 @@ const PAD_CHECK_TICKS = 10;
 const UPKEEP_TICKS = 100;
 const WARNING_COOLDOWN_TICKS = 100;
 const OVERWORLD = 'minecraft:overworld';
+// scriptevent skyblock:expedition-test <expedition id>   and   scriptevent skyblock:expedition-end
+const OPERATOR_ROUTES = new Set(['skyblock:expedition-test', 'skyblock:expedition-end']);
 const log = createConsoleLog({ prefix: '[Gumdum Skyblock Expeditions]' });
 
 world.afterEvents.worldLoad.subscribe(() => {
@@ -312,6 +314,21 @@ function start() {
     lastWarning.delete(playerId);
   });
 
+  // ---- operator tests from the server console --------------------------------------------------
+  function operatorCommand(id, message) {
+    try {
+      if (id === 'skyblock:expedition-test') {
+        const instance = expeditions.startForOperator(message);
+        log.info(`Operator test: building ${message} in square ${instance.index}.`);
+      } else {
+        const ended = expeditions.endForOperator();
+        log.info(`Operator test: clearing ${ended.expeditionId} in square ${ended.index}.`);
+      }
+    } catch (error) {
+      log.warn(`Operator test: ${error.message}`);
+    }
+  }
+
   // ---- Realm Book and facts --------------------------------------------------------------------
   system.afterEvents.scriptEventReceive.subscribe(event => {
     if (module.isDiscovery(event)) {
@@ -323,6 +340,12 @@ function start() {
       [CHALLENGE_FACT_ROUTE]: [parseChallengeFact, fact => expeditions.recordChallenge(fact)],
       [TEAM_FACT_ROUTE]: [parseTeamFact, fact => expeditions.recordTeam(fact)],
     };
+    if (OPERATOR_ROUTES.has(event.id)) {
+      if (isFromScript(event)) {
+        system.run(() => operatorCommand(event.id, String(event.message ?? '').trim()));
+      }
+      return;
+    }
     const route = routes[event.id];
     if (route) {
       const fact = isFromScript(event) ? route[0](event.message) : null;

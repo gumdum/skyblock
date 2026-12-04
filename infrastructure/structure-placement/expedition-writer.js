@@ -59,6 +59,10 @@ export function createExpeditionWriter({ dimension, BlockVolume, BlockPermutatio
         }
         try {
           dimension.runCommand(`loot insert ${step.at.x} ${step.at.y} ${step.at.z} loot "${step.table}"`);
+          const container = dimension.getBlock(step.at)?.getComponent('minecraft:inventory')?.container;
+          if (container && container.emptySlotsCount === container.size) {
+            warnOnce(`empty:${step.table}`, `${step.table} left its container empty.`);
+          }
         } catch (error) {
           warnOnce(`loot:${step.table}`, `Could not fill a container from ${step.table}: ${error}`);
         }
