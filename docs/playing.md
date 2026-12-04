@@ -119,6 +119,13 @@ you join (not every device supports it). With it off, everything looks like norm
 Minecraft. It is only a look; it changes nothing about how the game plays. The
 Nether and the End keep their usual look.
 
+**Your own packs (Global Resources).** Gumdum's server requires its own packs, so
+everyone gets the Realm Book, hardcore hearts, and this look. While a server
+requires its packs, Minecraft ignores your **Global Resources**, so packs you
+turned on there (Marketplace texture packs such as Prizma, or sound packs such
+as Zephyr) work in your single-player worlds but not here. That is expected, not
+a fault in your packs.
+
 ## Commands
 
 | Command | What it does |

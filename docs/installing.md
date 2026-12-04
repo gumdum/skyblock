@@ -131,7 +131,9 @@ without it.
    [Quick Install](#quick-install) world.
 2. Unzip the `.mcaddon`. Copy every `*_bp-<version>` folder into `behavior_packs/`
    and every `*_rp-<version>` folder into `resource_packs/`. Leave out the folders of
-   any feature you do not want, but always keep `gumdum_skyblock_main`.
+   any feature you do not want, but always keep `gumdum_skyblock_main`. Some
+   add-ons have only one kind: `gumdum_skyblock_visuals` is only a resource pack,
+   and several others are only behavior packs.
 3. In `worlds/<level-name>/`, create `world_behavior_packs.json` with one entry per
    behavior pack, `gumdum_skyblock_main` first:
 
@@ -147,6 +149,8 @@ without it.
 
    taking each `pack_id` and `version` from the pack's `manifest.json` header.
 4. Set `texturepack-required=true` in `server.properties` and start the server.
+   With it on, players get every resource pack, but Minecraft ignores their own
+   Global Resources packs while they play here.
 
 </details>
 

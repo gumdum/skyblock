@@ -19,6 +19,8 @@ animals. Bridge out to them, gather what you need, and grow your corner of the s
   streak, and a starter kit for new players.
 - **Waypoints and hardcore hearts.** Save spots and follow the arrow home; Hardcore
   players see hardcore hearts.
+- **Its own Vibrant Visuals look.** Golden sunrises and sunsets, soft haze below
+  the islands, and brighter nights for players who switch Vibrant Visuals on.
 
 Every feature is its own add-on (`gumdum_skyblock_<name>`), and they all share the
 Realm Book.
