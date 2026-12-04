@@ -194,8 +194,8 @@ add-on.
   sky replaces ours. Declining showed the hearts title as raw text, so
   `gumdum_skyblock_hardcore_hearts` 0.1.4 builds the title from formatting codes
   only, which Minecraft never draws.
-- [ ] Gumdum checks hearts 0.1.4 on his Xbox: decline the packs as a Hardcore
-  player and see no text (normal hearts), then accept and see hardcore hearts.
+- [x] Gumdum checked hearts 0.1.4 on his Xbox (2026-12-04): declining shows no
+  text, accepting shows hardcore hearts.
 
 ---
 
