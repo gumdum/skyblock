@@ -69,7 +69,8 @@ Gumdum authorized publishing 0.1.4 (2026-12-04).
 
 - [x] One set of downloads for every add-on: `gumdum_skyblock-<version>.mcworld`,
   `-server-kit.zip`, `.mcaddon`, and `-SHA256SUMS.txt`.
-- [ ] GitHub Release `v0.1.4` with those files.
+- [x] GitHub Release [`v0.1.4`](https://github.com/gumdum/skyblock/releases/tag/v0.1.4) with those files
+  (published 2026-12-04; each download matches its published SHA-256).
 - [x] The README's Quick Install and Full Install links point at it.
 
 ## 4. Waypoints: `gumdum_skyblock_waypoints` 0.1.0
