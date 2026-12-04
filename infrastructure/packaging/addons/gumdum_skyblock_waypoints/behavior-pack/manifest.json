@@ -1,0 +1,41 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "gumdum_skyblock_waypoints BP",
+    "description": "Gumdum Skyblock Waypoints: up to 10 private waypoints with an on-screen tracker, in the Gumdum Realm Book. Needs gumdum_skyblock_main.",
+    "uuid": "6634a3da-a447-4c36-ac20-07e735f36e70",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      0
+    ]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "941ac4ee-63e1-47e7-9823-53b4f2abadfe",
+      "version": [
+        0,
+        1,
+        0
+      ],
+      "entry": "scripts/presentation/composition/waypoints/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.8.0"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": "2.1.0"
+    }
+  ]
+}

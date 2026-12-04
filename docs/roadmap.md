@@ -17,20 +17,25 @@
 - Milestones for reaching islands, key firsts, and Hardcore streaks.
 - A protected lobby pad, built automatically.
 - Optional Discord announcements through the [Skyblock Herald](herald.md).
+- Every feature is its own add-on, sharing the Realm Book through the
+  companion contract.
+- `gumdum_skyblock_protection`: only you and the players you trust can build,
+  break, or use blocks on your islands.
+- `gumdum_skyblock_waypoints`: 10 private waypoints with an on-screen tracker and an
+  on/off switch.
+- `gumdum_skyblock_hardcore_hearts`: hardcore hearts for Hardcore players (a
+  resource-pack HUD override; being checked on phones, consoles, and PCs).
 
 ## Planned
 
-These are ideas, not promises. Each needs its own design first.
+These are ideas, not promises. Each needs its own design first, and each will be
+its own `gumdum_skyblock_<name>` add-on.
 
 ### Your island
 
-- Hardcore hearts for Hardcore players (a resource-pack experiment).
-- Island protection: only you and people you trust can build, break, or open
-  containers on your islands.
 - Visitor settings, teams with owner, co-owner, and member roles, and visiting
   with kick and ban.
 - Island warps, so other players can tour your island.
-- Waypoints.
 
 ### Growth
 

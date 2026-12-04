@@ -12,6 +12,12 @@ animals. Bridge out to them, gather what you need, and grow your corner of the s
   you start over on a fresh one.
 - **The Gumdum Realm Book.** One menu for your mode, on-screen display,
   milestones, and every other Gumdum add-on on the server.
+- **Your islands, protected.** Only you and the friends you trust can build on them.
+- **Waypoints and hardcore hearts.** Save spots and follow the arrow home; Hardcore
+  players see hardcore hearts.
+
+Every feature is its own add-on (`gumdum_skyblock_<name>`), and they all share the
+Realm Book.
 
 Website: [gumdum.com](https://gumdum.com) · Discord: [discord.gumdum.com](https://discord.gumdum.com)
 
@@ -28,10 +34,14 @@ See [How to play](docs/playing.md).
 
 ## Run it yourself
 
-- **[Quick Install](docs/installing.md#quick-install):** open the `.mcworld` and play,
+Download the latest version from [Releases](https://github.com/gumdum/skyblock/releases/latest).
+
+- **[Quick Install](docs/installing.md#quick-install):** open
+  [`gumdum_skyblock-0.1.4.mcworld`](https://github.com/gumdum/skyblock/releases/download/v0.1.4/gumdum_skyblock-0.1.4.mcworld) and play,
   or drop it into a dedicated server's `worlds/` folder. No code.
 - **[Full Install](docs/installing.md#full-install):** add Skyblock to an existing
-  server, or upgrade, with one installer command.
+  server, or upgrade, with one installer command from
+  [`gumdum_skyblock-0.1.4-server-kit.zip`](https://github.com/gumdum/skyblock/releases/download/v0.1.4/gumdum_skyblock-0.1.4-server-kit.zip).
 - **[Developers](docs/installing.md#developers):** build and test from source.
 
 ## Documentation

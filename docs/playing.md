@@ -28,7 +28,7 @@ there: bridge to it.
 |---|---|---|
 | When you die | You respawn on your home island | That archipelago is gone; you start a brand-new one |
 | Go Home teleport | Yes (`/skyblock:home`) | No |
-| Marker | None | ☠ before your name, and a ☠ day streak on screen |
+| Marker | None | ☠ before your name, a ☠ day streak on screen, and hardcore hearts |
 | Can switch | Up to Hardcore, any time | Never back to Survival |
 
 Going Hardcore asks you to confirm, because it cannot be undone for that island.
@@ -51,7 +51,44 @@ and your milestones. From it you can open:
 - **Milestones.** Your progress list (below).
 - **How to Play.** A short in-game guide.
 
-Other Gumdum add-ons installed on the server add their own pages to the book.
+Other Gumdum add-ons installed on the server add their own pages to the book. On
+Gumdum's server those are **Island Protection** and **Waypoints** (below).
+
+## Island protection
+
+Your islands are yours. Only you and the players you trust can build, break, or use
+blocks (chests, doors, furnaces, buttons…) or interact with animals anywhere around
+your archipelago. Everyone else gets a polite note instead.
+
+- Open the Realm Book → **Island Protection** → **Trust a Player** and pick a friend
+  who is online. Trust covers all your islands, and it carries over to a fresh
+  archipelago after a Hardcore death. You can trust up to 16 players.
+- Remove someone from the same page at any time.
+- The lobby, the Nether, the End, and archipelagos retired after a Hardcore death
+  are not protected. Hitting animals and arrows are not blocked yet.
+
+## Waypoints
+
+Save up to 10 private spots and follow an arrow back to them.
+
+- Realm Book → **Waypoints** → **Save This Spot**, and give it a name. A new
+  waypoint is tracked straight away.
+- The tracked waypoint shows above your hotbar: an arrow (relative to where you
+  are looking), the distance, and how far up or down it is. In another dimension it
+  tells you where the waypoint is.
+- **Tracker: On / Off** at the top of the page hides or shows the arrow without
+  losing your waypoints.
+- Tap a waypoint to track, rename, or delete it.
+
+Waypoints only point the way; they never teleport. Survival and Hardcore players
+both get them.
+
+## Hardcore hearts
+
+Hardcore players see hardcore hearts (the ones with eyes); Survival players see
+normal hearts. Poison and wither show as their hardcore versions. While you have
+absorption hearts (from a golden apple, say) or extra maximum health, the normal
+hearts come back so the count stays right.
 
 ## Commands
 

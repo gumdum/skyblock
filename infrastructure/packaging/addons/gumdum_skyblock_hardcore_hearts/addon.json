@@ -1,0 +1,6 @@
+{
+  "name": "gumdum_skyblock_hardcore_hearts",
+  "title": "Gumdum Skyblock Hardcore Hearts",
+  "entry": "presentation/composition/hardcore-hearts/main.js",
+  "version_file": "presentation/composition/hardcore-hearts/version.js"
+}

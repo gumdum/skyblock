@@ -8,7 +8,8 @@ It will:
   1. back up the world folder and server.properties to <server>/backups/,
   2. turn the world into an empty void world if it is not one yet (asks first; the old
      terrain is moved into the backup, never deleted),
-  3. install the gumdum_skyblock_main packs (older versions are moved into the backup),
+  3. install the packs of every Gumdum Skyblock add-on in the kit: gumdum_skyblock_main and its
+     companions such as gumdum_skyblock_waypoints (older versions are moved into the backup),
   4. bind the packs to the world, keeping any other packs already bound,
   5. set texturepack-required=true so every player gets the resource pack.
 
@@ -30,6 +31,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ADDON = "gumdum_skyblock_main"
+PACK_FOLDER = re.compile(r"^(gumdum_skyblock_[a-z0-9_]+)_(bp|rp)-([0-9]+(?:\.[0-9]+)*)$")
 
 # The void-world code ships beside this script in the server kit; in the repository it lives
 # in infrastructure/world/level-dat/.
@@ -60,16 +62,41 @@ def version_key(folder: Path) -> tuple:
     return tuple(int(part) for part in found.group(1).split(".")) if found else (0,)
 
 
-def find_packs() -> tuple[Path, Path]:
-    """Pack folders from the server kit (./packs) or a repository build (out/), newest first."""
+def find_packs() -> list[tuple[Path, Path | None]]:
+    """(behavior pack, resource pack or None) for the newest version of every add-on in the server
+    kit (./packs) or a repository build (out/); gumdum_skyblock_main comes first."""
     for base in (HERE / "packs", HERE / "out"):
-        bps = sorted(base.glob(f"{ADDON}_bp-*"), key=version_key) if base.is_dir() else []
-        rps = sorted(base.glob(f"{ADDON}_rp-*"), key=version_key) if base.is_dir() else []
-        bps = [path for path in bps if path.is_dir()]
-        rps = [path for path in rps if path.is_dir()]
-        if bps and rps:
-            return bps[-1], rps[-1]
+        if not base.is_dir():
+            continue
+        groups: dict[str, dict[str, list[Path]]] = {}
+        for path in base.iterdir():
+            found = PACK_FOLDER.match(path.name)
+            if found and path.is_dir():
+                groups.setdefault(found.group(1), {}).setdefault(found.group(2), []).append(path)
+        if not (groups.get(ADDON, {}).get("bp") and groups[ADDON].get("rp")):
+            continue
+        packs = []
+        for name in sorted(groups, key=lambda name: (name != ADDON, name)):
+            bps = sorted(groups[name].get("bp", []), key=version_key)
+            rps = sorted(groups[name].get("rp", []), key=version_key)
+            if bps:
+                packs.append((bps[-1], rps[-1] if rps else None))
+        return packs
     raise InstallError("No packs found. Use the server kit zip, or build first: python3 infrastructure/packaging/build_pack.py")
+
+
+def copy_tree_plain(source: Path, destination: Path) -> None:
+    """Copy contents and permissions only. Folders and files take the server folder's own
+    SELinux label: carrying over a download folder's label (as copytree's copystat does) can
+    hide the packs from a containerised server."""
+    destination.mkdir()
+    for path in sorted(source.iterdir()):
+        target = destination / path.name
+        if path.is_dir():
+            copy_tree_plain(path, target)
+        else:
+            shutil.copyfile(path, target)
+            shutil.copymode(path, target)
 
 
 def manifest_of(pack: Path) -> dict:
@@ -142,8 +169,10 @@ class Installer:
                 shutil.move(str(self.world / "db"), str(self.backup / "old-terrain-db"))
         self.act(f"turn {self.world_name} into a void world (old terrain moves to the backup)", run)
 
-    def install_packs(self, bp: Path, rp: Path):
+    def install_packs(self, bp: Path, rp: Path | None):
         for source, folder in ((bp, "behavior_packs"), (rp, "resource_packs")):
+            if source is None:
+                continue
             target_dir = self.server / folder
             prefix = source.name.rsplit("-", 1)[0] + "-"
             for old in sorted(target_dir.glob(prefix + "*")) if target_dir.is_dir() else []:
@@ -156,11 +185,13 @@ class Installer:
                 target_dir.mkdir(exist_ok=True)
                 if destination.exists():
                     shutil.rmtree(destination)
-                shutil.copytree(source, destination)
+                copy_tree_plain(source, destination)
             self.act(f"install {source.name} into {folder}/", copy)
 
-    def bind(self, bp: Path, rp: Path):
+    def bind(self, bp: Path, rp: Path | None):
         for pack, file_name in ((bp, "world_behavior_packs.json"), (rp, "world_resource_packs.json")):
+            if pack is None:
+                continue
             header = manifest_of(pack)["header"]
             path = self.world / file_name
             try:
@@ -188,12 +219,16 @@ class Installer:
         self.act("set texturepack-required=true in server.properties", lambda: self.properties_path.write_text(updated, encoding="utf-8"))
 
     def run(self):
-        bp, rp = find_packs()
-        self.say(f"Installing {bp.name} and {rp.name} into {self.server} (world '{self.world_name}')")
+        packs = find_packs()
+        names = ", ".join(path.name for pair in packs for path in pair if path is not None)
+        self.say(f"Installing {names} into {self.server} (world '{self.world_name}')")
         self.back_up()
         self.make_void()
-        self.install_packs(bp, rp)
-        self.bind(bp, rp)
+        for bp, rp in packs:
+            self.install_packs(bp, rp)
+        # Bound in reverse so gumdum_skyblock_main ends up first in each binding file.
+        for bp, rp in reversed(packs):
+            self.bind(bp, rp)
         self.require_resource_pack()
         port = read_properties(self.properties_path).get("server-port", "19132")
         self.say("")

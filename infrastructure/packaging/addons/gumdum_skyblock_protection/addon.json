@@ -1,0 +1,6 @@
+{
+  "name": "gumdum_skyblock_protection",
+  "title": "Gumdum Skyblock Protection",
+  "entry": "presentation/composition/protection/main.js",
+  "version_file": "presentation/composition/protection/version.js"
+}

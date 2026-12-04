@@ -10,6 +10,7 @@ import {
   moduleLooksLoaded,
   normalizeModuleDescriptor,
 } from '../../application/ports/gumdum-shell-contract.js';
+import { isFromScript } from '../../application/ports/skyblock-companion-contract.js';
 
 export function createModuleRegistry({ system, version, log }) {
   const discovered = new Map();
@@ -42,8 +43,11 @@ export function createModuleRegistry({ system, version, log }) {
 
   // Handles a registration script event; returns true when it was one.
   function accept(event) {
-    if (event?.id !== MODULE_REGISTRATION_ROUTE || event.sourceEntity) {
+    if (event?.id !== MODULE_REGISTRATION_ROUTE) {
       return false;
+    }
+    if (!isFromScript(event)) {
+      return true;
     }
     try {
       const module = normalizeModuleDescriptor(JSON.parse(String(event.message ?? '')), system.currentTick);

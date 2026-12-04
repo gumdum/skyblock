@@ -1,0 +1,173 @@
+// Runs gumdum_skyblock_main and every companion add-on together against a fake Bedrock, the way a
+// server with the whole set installed would: protection, waypoints with the tracker switch, and
+// hardcore hearts, all talking over the companion contract.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+
+register('./test-support/fake-loader.mjs', import.meta.url);
+
+const fake = await import('@minecraft/server');
+const realLog = console.log;
+const realWarn = console.warn;
+const warnings = [];
+console.log = () => {};
+console.warn = (...args) => warnings.push(args.join(' '));
+await import('./main.js');
+await import('./protection/main.js');
+await import('./waypoints/main.js');
+await import('./hardcore-hearts/main.js');
+const { slotCenter } = await import('../../domain/island-grid/archipelago-slots.js');
+const { HEARTS_MARKER, HEARTS_OFF } = await import('../hud/hardcore-hearts-token.js');
+
+const commands = new Map();
+fake.system.beforeEvents.startup.fire({
+  customCommandRegistry: { registerCommand: (definition, callback) => commands.set(definition.name, callback) },
+});
+fake.world.afterEvents.worldLoad.fire({});
+
+async function until(predicate, limit = 3000) {
+  for (let tick = 0; tick < limit; tick += 1) {
+    if (predicate()) {
+      return;
+    }
+    await fake.advanceTicks(1);
+  }
+  throw new Error('condition not reached');
+}
+
+const plain = text => String(text ?? '').replace(/§./g, '');
+let pat;
+let sam;
+
+function openBook(player) {
+  const book = player.items.find(item => item?.typeId === 'gumdum:realm_book');
+  fake.world.afterEvents.itemUse.fire({ itemStack: book, source: player });
+}
+
+function blockEvent(player, location) {
+  return { player, block: { location, dimension: { id: 'minecraft:overworld' } }, cancel: false };
+}
+
+test('two players join and get archipelagos', async () => {
+  pat = fake.createPlayer('-1', 'Pat');
+  sam = fake.createPlayer('-2', 'Sam');
+  fake.players.push(pat, sam);
+  fake.formAnswers.push({ selection: 0 });
+  fake.world.afterEvents.playerSpawn.fire({ player: pat, initialSpawn: true });
+  await until(() => Math.hypot(pat.location.x, pat.location.z) > 500);
+  fake.formAnswers.push({ selection: 0 });
+  fake.world.afterEvents.playerSpawn.fire({ player: sam, initialSpawn: true });
+  await until(() => sam.messages.some(text => text.includes('Building your home island')));
+});
+
+test('the Realm Book lists the companion add-ons after Skyblock', async () => {
+  fake.formAnswers.push('close');
+  openBook(pat);
+  await until(() => fake.shownForms.some(form => form.title.includes('Gumdum Realm Book')));
+  const hub = fake.shownForms.findLast(form => form.title.includes('Gumdum Realm Book'));
+  const labels = hub.parts.filter(part => part.type === 'button').map(part => plain(part.args[0]).split('\n')[0]);
+  assert.deepEqual(labels, ['Skyblock', 'Island Protection', 'Waypoints', 'Help']);
+});
+
+test('only the owner can build on their islands until they trust someone', async () => {
+  const onPats = { x: pat.location.x + 3, y: 64, z: pat.location.z + 3 };
+  const stranger = blockEvent(sam, onPats);
+  fake.world.beforeEvents.playerBreakBlock.fire(stranger);
+  assert.equal(stranger.cancel, true);
+  const using = blockEvent(sam, onPats);
+  fake.world.beforeEvents.playerInteractWithBlock.fire(using);
+  assert.equal(using.cancel, true, 'chests and doors too');
+  await fake.advanceTicks(2);
+  assert.ok(sam.messages.some(text => plain(text).includes("This is Pat's island")));
+  const owner = blockEvent(pat, onPats);
+  fake.world.beforeEvents.playerBreakBlock.fire(owner);
+  assert.equal(owner.cancel, false);
+
+  // Pat: book -> Island Protection -> Trust a Player -> Sam -> (page again) close.
+  fake.formAnswers.push({ selection: 1 }, { selection: 0 }, { formValues: [undefined, 0] }, 'close');
+  openBook(pat);
+  await until(() => pat.messages.some(text => plain(text).includes('You now trust Sam')));
+  const trusted = blockEvent(sam, onPats);
+  fake.world.beforeEvents.playerBreakBlock.fire(trusted);
+  assert.equal(trusted.cancel, false);
+  assert.ok(sam.messages.some(text => plain(text).includes('Pat trusts you')));
+
+  const lobby = blockEvent(sam, { x: 20, y: 64, z: 20 });
+  fake.world.beforeEvents.playerInteractWithBlock.fire({ ...lobby, blockFace: 'Up', itemStack: { typeId: 'minecraft:dirt' } });
+  assert.equal(lobby.cancel, false, 'outside any island anyone may build');
+
+  // Sam stands outside Pat's square and places a block across its edge.
+  const edge = slotCenter(1).x - 512;
+  const across = { ...blockEvent(sam, { x: edge - 1, y: 64, z: slotCenter(1).z }), blockFace: 'East', itemStack: { typeId: 'minecraft:dirt' } };
+  const outsideOnly = { ...blockEvent(sam, { x: edge - 1, y: 64, z: slotCenter(1).z }), blockFace: 'West', itemStack: { typeId: 'minecraft:dirt' } };
+  fake.world.beforeEvents.playerInteractWithBlock.fire(outsideOnly);
+  assert.equal(outsideOnly.cancel, false, 'placing away from the border is fine');
+  const stranger2 = fake.createPlayer('-3', 'Kim');
+  const crossing = { ...across, player: stranger2, cancel: false };
+  fake.world.beforeEvents.playerInteractWithBlock.fire(crossing);
+  assert.equal(crossing.cancel, true, 'placing into the square from outside is stopped');
+  const elsewhere = { player: sam, target: { typeId: 'minecraft:cow', location: onPats, dimension: { id: 'minecraft:overworld' } }, cancel: false };
+  fake.world.beforeEvents.playerInteractWithEntity.fire(elsewhere);
+  assert.equal(elsewhere.cancel, false, 'trusted players may use animals too');
+  const unclaimed = blockEvent(pat, { ...slotCenter(40), y: 64 });
+  fake.world.beforeEvents.playerBreakBlock.fire(unclaimed);
+  assert.equal(unclaimed.cancel, false);
+});
+
+test('a saved waypoint shows on the display and the Realm Book switch hides it', async () => {
+  // Book -> Waypoints -> Save This Spot -> name it -> (page again) close.
+  fake.formAnswers.push({ selection: 2 }, { selection: 1 }, { formValues: [undefined, 'Iron Island'] }, 'close');
+  openBook(pat);
+  await until(() => pat.messages.some(text => plain(text).includes('Saved Iron Island')));
+  pat.location = { x: pat.location.x, y: pat.location.y, z: pat.location.z - 30 };
+  pat.rotation = { x: 0, y: 0 };
+  await until(() => plain(pat.actionBar).includes('⚑ Iron Island ↑ 30m'), 100);
+  assert.ok(plain(pat.actionBar).includes('XYZ'), 'the tracker joins the normal display line');
+
+  // Book -> Waypoints -> Tracker: On (turns it off) -> (page again: switch, save, Iron Island, Back) Back -> (hub) close.
+  fake.formAnswers.push({ selection: 2 }, { selection: 0 }, { selection: 3 }, 'close');
+  openBook(pat);
+  await until(() => pat.messages.some(text => plain(text).includes('Tracker off')));
+  await until(() => !plain(pat.actionBar).includes('⚑'), 200);
+  const waypointsPage = fake.shownForms.findLast(form => form.title.includes('Waypoints'));
+  assert.ok(plain(waypointsPage.parts.find(part => part.type === 'button').args[0]).startsWith('Tracker: Off'));
+  await until(() => fake.shownForms.at(-1).title.includes('Gumdum Realm Book'), 20);
+  assert.ok(!plain(sam.actionBar).includes('⚑'), 'waypoints are private');
+});
+
+test('Hardcore players get hardcore hearts, Survival players never do, and a death turns them off', async () => {
+  fake.formAnswers.push({ selection: 0 });
+  commands.get('skyblock:hardcore')({ sourceEntity: pat });
+  await until(() => pat.titles.some(title => title.text.startsWith(HEARTS_MARKER)));
+  assert.ok(pat.titles.at(-1).text.includes('h9n;'));
+  assert.equal(pat.titles.at(-1).options.fadeInDuration, 0);
+
+  pat.health.currentValue = 7;
+  pat.effects.add('poison');
+  await until(() => pat.titles.at(-1).text.includes('h3q;'), 20);
+  assert.ok(pat.titles.at(-1).text.includes('h0p;') && pat.titles.at(-1).text.includes('h4e;'));
+  pat.effects.add('absorption');
+  await until(() => pat.titles.at(-1).text === HEARTS_OFF, 20);
+  pat.effects.clear();
+  await until(() => pat.titles.at(-1).text.startsWith(HEARTS_MARKER), 20);
+
+  // A Hardcore death with an instant respawn still turns the hearts off.
+  fake.world.afterEvents.entityDie.fire({ deadEntity: pat, damageSource: { cause: 'void' } });
+  fake.world.afterEvents.playerSpawn.fire({ player: pat, initialSpawn: false });
+  await until(() => pat.titles.at(-1).text === HEARTS_OFF, 20);
+  assert.deepEqual(sam.titles, [], 'Survival players never get the hidden title');
+  const retiredIsland = blockEvent(sam, { x: pat.location.x, y: 64, z: pat.location.z });
+  fake.world.beforeEvents.playerBreakBlock.fire(retiredIsland);
+  assert.equal(retiredIsland.cancel, false, 'a retired archipelago is open to everyone');
+});
+
+test.after(() => {
+  console.log = realLog;
+  console.warn = realWarn;
+  // The build worker pausing Pat's retired archipelago after the Hardcore death is expected.
+  const unexpected = warnings.filter(text => !text.includes('archipelago retired'));
+  if (unexpected.length) {
+    realLog(`warnings during scenario:\n${unexpected.join('\n')}`);
+  }
+});

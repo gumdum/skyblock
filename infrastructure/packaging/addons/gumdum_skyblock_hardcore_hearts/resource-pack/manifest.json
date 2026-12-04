@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "gumdum_skyblock_hardcore_hearts RP",
+    "description": "HUD override that draws hardcore hearts for Gumdum Skyblock Hardcore players.",
+    "uuid": "f722ce5d-5ec0-4619-be92-0a1c008322ce",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      0
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "ae7e515c-933c-464c-aac3-dd51b4c5c315",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ]
+}

@@ -24,7 +24,8 @@ export function modeLabel(mode) {
 }
 
 // Builds the action-bar text for one player, or '' when there is nothing to show.
-export function hudText({ settings, location, dimensionId, status, buildProgress }) {
+// `extras` are lines handed over by companion add-ons (a waypoint tracker, for example).
+export function hudText({ settings, location, dimensionId, status, buildProgress, extras = [] }) {
   const colors = THEMES[settings.colorTheme] ?? THEMES.gold;
   const parts = [];
   if (buildProgress !== null && buildProgress !== undefined) {
@@ -43,6 +44,7 @@ export function hudText({ settings, location, dimensionId, status, buildProgress
   if (status?.active && status.mode === PlayMode.HARDCORE) {
     parts.push(`§c${HARDCORE_MARK} Hardcore §fDay ${status.hardcoreDays}§r`);
   }
+  parts.push(...extras.filter(Boolean));
   return parts.join(settings.style === 'stacked' ? '\n' : ' §8|§r ');
 }
 

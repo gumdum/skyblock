@@ -12,6 +12,8 @@ import { createWorldClock } from '../../infrastructure/bedrock/world/world-clock
 import { createPlayerGateway } from '../../infrastructure/bedrock/players/player-gateway.js';
 import { createRealmBookInventory } from '../../infrastructure/bedrock/players/realm-book-inventory.js';
 import { createConsoleReporter, createConsoleLog } from '../../infrastructure/server/report-line.js';
+import { createCompanionBus } from '../../infrastructure/bedrock/script-events/companion-bus.js';
+import { createFactFeed } from '../../application/use-cases/companion-facts/fact-feed.js';
 import { createPlayerJourney, ArrivalAction, LOBBY_RADIUS } from '../../application/use-cases/first-join/player-journey.js';
 import { createBuildWorker } from '../../application/use-cases/island-build/build-worker.js';
 import { createLobbyKeeper } from '../../application/use-cases/lobby/lobby-keeper.js';
@@ -26,6 +28,7 @@ import { ALL_ISLANDS_MILESTONE } from '../../domain/players/milestones.js';
 import { createFormRunner } from '../forms/form-runner.js';
 import { createRealmBookForms } from '../forms/realm-book-forms.js';
 import { createModuleRegistry } from '../realm-book/module-registry.js';
+import { createHudSegments } from '../hud/hud-segments.js';
 import { registerEvents } from '../events/register-events.js';
 import { registerCommands } from '../commands/register-commands.js';
 import { say, hudText, nameTagFor, deathAnnouncement, HARDCORE_MARK } from '../messages/texts.js';
@@ -63,6 +66,7 @@ function createRuntime() {
     players: createPlayerGateway({ world, overworld, log }),
     clock: createWorldClock({ world, system }),
     reporter: createConsoleReporter(),
+    companionBus: createCompanionBus({ system, log }),
     log,
   };
   // A build area left over from before a restart is dropped; the worker requests it again.
@@ -91,6 +95,9 @@ function createRuntime() {
   const milestones = createMilestoneTracker(ports);
   const registry = createModuleRegistry({ system, version: ADDON_VERSION, log });
   const formRunner = createFormRunner({ system, log });
+  // Companion add-ons (gumdum_skyblock_<name>) learn about players and islands from these facts.
+  const facts = createFactFeed(ports);
+  const hudSegments = createHudSegments();
 
   function sendHome(player, spawn, text) {
     gateway.teleport(player.id, spawn);
@@ -123,7 +130,9 @@ function createRuntime() {
 
   function onModeChosen(player, mode) {
     try {
-      journey.start({ playerId: player.id, name: player.name, mode });
+      const { archipelago } = journey.start({ playerId: player.id, name: player.name, mode });
+      facts.publishArchipelago(archipelago.slot);
+      facts.publishPlayer(player.id);
       toLobby(player);
       player.sendMessage(say(`${mode === PlayMode.HARDCORE ? `§c${HARDCORE_MARK} Hardcore§r` : '§aSurvival§r'} it is. Building your home island…`));
       if (mode === PlayMode.HARDCORE) {
@@ -137,6 +146,7 @@ function createRuntime() {
   function onHardcore(player) {
     try {
       modes.goHardcore(player.id);
+      facts.publishPlayer(player.id);
       player.sendMessage(say(`§c${HARDCORE_MARK} You are Hardcore now.§r One life. Make it count.`));
       world.sendMessage(say(`§c${HARDCORE_MARK} ${player.name}§r just went Hardcore!`));
     } catch (error) {
@@ -184,11 +194,13 @@ function createRuntime() {
       } else if (result.action === ArrivalAction.GO_HOME) {
         sendHome(player, result.spawn, initialSpawn ? 'Welcome back.' : 'Back home.');
       }
+      facts.publishPlayer(player.id);
     },
   };
 
   const deaths = {
     handle(player, damageSource) {
+      const slotBefore = journey.status(player.id).profile?.slot ?? null;
       const result = modes.died({
         playerId: player.id,
         name: player.name,
@@ -201,6 +213,10 @@ function createRuntime() {
         if (text) {
           world.sendMessage(text);
         }
+        if (slotBefore !== null) {
+          facts.publishArchipelago(slotBefore);
+        }
+        facts.publishPlayer(player.id);
       }
     },
   };
@@ -213,11 +229,13 @@ function createRuntime() {
         log.info(`status: ${archipelagos.all().length} archipelagos, ${unfinished.length} still building; job ${job ? `${job.islandId}@${job.slot} ${job.phase} ${job.index}/${job.total}` : 'none'}; paused=${paused}`);
       } else if (id === 'skyblock:debug-build') {
         const { archipelago } = journey.start({ playerId: `operator-test-${system.currentTick}`, name: 'Build Test', mode: PlayMode.SURVIVAL, announce: false });
+        facts.publishArchipelago(archipelago.slot);
         log.info(`debug-build: test archipelago in slot ${archipelago.slot}`);
       } else if (id === 'skyblock:debug-retire') {
         const archipelago = archipelagos.get(Number(message));
         if (archipelago && archipelago.ownerId.startsWith('operator-test-')) {
           archipelagos.save(retire(archipelago));
+          facts.publishArchipelago(archipelago.slot);
           log.info(`debug-retire: slot ${archipelago.slot} retired`);
         } else {
           log.warn(`debug-retire: slot ${message} is not an operator test archipelago`);
@@ -251,15 +269,22 @@ function createRuntime() {
   return {
     book, registry, forms, arrival, deaths, operator, journey, milestones, worker, gateway, log, lobby,
     goHome,
+    facts,
+    hudSegments,
+    publishAllFacts: () => facts.publishAll(world.getPlayers().map(player => player.id)),
     isPaused: () => paused,
     hudState,
-    forget: playerId => hudState.delete(playerId),
+    forget: playerId => {
+      hudState.delete(playerId);
+      hudSegments.forget(playerId);
+    },
   };
 }
 
 function startLoops(runtime) {
-  const { worker, journey, milestones, gateway, registry, hudState, log, lobby } = runtime;
+  const { worker, journey, milestones, gateway, registry, hudState, hudSegments, log, lobby } = runtime;
 
+  runtime.publishAllFacts();
   registry.requestDiscovery();
   registry.announce();
   system.runInterval(() => registry.announce(), 600);
@@ -298,7 +323,8 @@ function startLoops(runtime) {
         if (now - state.lastTick < updateIntervalTicks(settings) && buildProgress === null) {
           continue;
         }
-        const text = hudText({ settings, location: player.location, dimensionId: player.dimension.id, status, buildProgress });
+        const extras = hudSegments.textsFor(player.id, now);
+        const text = hudText({ settings, location: player.location, dimensionId: player.dimension.id, status, buildProgress, extras });
         if (text || state.lastText) {
           gateway.actionBar(player, text);
         }

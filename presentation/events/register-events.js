@@ -1,6 +1,7 @@
 // Bedrock events -> use cases. Handlers stay thin: they translate the event and defer the work.
 import { isProtectedLobbyBlock } from '../../domain/protection/lobby.js';
 import { SKYBLOCK_OPEN_ROUTE } from '../../application/ports/gumdum-shell-contract.js';
+import { BOOK_OPEN_ROUTE, FACTS_REQUEST_ROUTE, HUD_SEGMENT_ROUTE, isFromScript, parseHudSegment } from '../../application/ports/skyblock-companion-contract.js';
 import { say } from '../messages/texts.js';
 
 export function registerEvents({ world, system, runtime }) {
@@ -54,6 +55,23 @@ export function registerEvents({ world, system, runtime }) {
     }
     if (event.id === SKYBLOCK_OPEN_ROUTE && event.sourceEntity?.typeId === 'minecraft:player') {
       system.run(() => forms.openSkyblock(event.sourceEntity));
+      return;
+    }
+    if (event.id === BOOK_OPEN_ROUTE && event.sourceEntity?.typeId === 'minecraft:player') {
+      system.run(() => forms.openBook(event.sourceEntity));
+      return;
+    }
+    if (event.id === HUD_SEGMENT_ROUTE) {
+      const segment = isFromScript(event) ? parseHudSegment(event.message) : null;
+      if (segment) {
+        runtime.hudSegments.accept(segment, system.currentTick);
+      }
+      return;
+    }
+    if (event.id === FACTS_REQUEST_ROUTE) {
+      if (isFromScript(event)) {
+        system.run(() => runtime.publishAllFacts());
+      }
       return;
     }
     if (event.id.startsWith('skyblock:')) {

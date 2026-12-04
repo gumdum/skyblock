@@ -51,7 +51,7 @@ export function createRealmBookForms({ ui, forms, system, journey, modes, settin
         .body(`§fWelcome back, §6${player.name}§f.\n${status.active ? `${modeLabel(status.mode)} §8· §7Island Day §f${status.islandDay}` : '§7Your adventure starts here.'}`)
         .divider();
       for (const module of modules) {
-        const subtitle = module.id === registry.skyblock.id ? 'Island, mode & display' : `v${module.version}`;
+        const subtitle = module.id === registry.skyblock.id ? 'Island, mode & display' : (module.summary || `v${module.version}`);
         form.button(`§l${module.buttonLabel}§r\n§8${subtitle}`, module.icon ?? (module.id === registry.skyblock.id ? ICON.skyblock : ICON.module));
       }
       form.button('§lHelp§r\n§8What is this book?', ICON.help);

@@ -1,0 +1,125 @@
+// Composition root and pack entry point for gumdum_skyblock_protection: only an island's owner
+// and the players they trust may build, break, or use blocks around that archipelago. Who owns
+// which island comes from gumdum_skyblock_main's published facts.
+import { world, system } from '@minecraft/server';
+import { ActionFormData, ModalFormData, MessageFormData } from '@minecraft/server-ui';
+
+import { ADDON_VERSION } from './version.js';
+import { createJsonStore } from '../../../infrastructure/persistence/dynamic-properties/json-store.js';
+import { createClaimRepository, createTrustListRepository } from '../../../infrastructure/persistence/dynamic-properties/companion-repositories.js';
+import { createCompanionBus } from '../../../infrastructure/bedrock/script-events/companion-bus.js';
+import { createConsoleLog } from '../../../infrastructure/server/report-line.js';
+import { ARCHIPELAGO_FACT_ROUTE, FACTS_REQUEST_ROUTE, isFromScript, parseArchipelagoFact } from '../../../application/ports/skyblock-companion-contract.js';
+import { createIslandProtection } from '../../../application/use-cases/island-protection/island-protection.js';
+import { createFormRunner } from '../../forms/form-runner.js';
+import { createProtectionForms, sayProtection } from '../../forms/protection-forms.js';
+import { createCompanionModule } from '../../realm-book/companion-module.js';
+
+const WARNING_COOLDOWN_TICKS = 40;
+// Direction values from @minecraft/server.
+const FACE_OFFSETS = Object.freeze({ Up: [0, 1, 0], Down: [0, -1, 0], North: [0, 0, -1], South: [0, 0, 1], East: [1, 0, 0], West: [-1, 0, 0] });
+const log = createConsoleLog({ prefix: '[Gumdum Skyblock Protection]' });
+
+world.afterEvents.worldLoad.subscribe(() => {
+  try {
+    start();
+    log.info(`Gumdum Skyblock Protection ${ADDON_VERSION} ready.`);
+  } catch (error) {
+    log.warn(`Startup failed: ${error?.stack ?? error}`);
+  }
+});
+
+function start() {
+  const store = createJsonStore({ world, log });
+  const protection = createIslandProtection({
+    claims: createClaimRepository(store, log),
+    trustLists: createTrustListRepository(store, log),
+  });
+  const bus = createCompanionBus({ system, log });
+  const module = createCompanionModule({
+    system,
+    log,
+    descriptor: {
+      id: 'skyblock_protection',
+      module_id: 'gumdum:skyblock_protection',
+      addon_id: 'gumdum.skyblock_protection',
+      title: 'Island Protection',
+      buttonLabel: 'Island Protection',
+      version: ADDON_VERSION,
+      availability: 'loaded',
+      summary: 'Who can build on your islands',
+      icon: 'textures/ui/lock',
+      route: { scriptEventId: 'gumdum_skyblock:protection_open', message: 'open' },
+    },
+  });
+  const forms = createProtectionForms({
+    ui: { ActionFormData, ModalFormData, MessageFormData },
+    forms: createFormRunner({ system, log }),
+    system,
+    world,
+    protection,
+    module,
+  });
+
+  system.afterEvents.scriptEventReceive.subscribe(event => {
+    if (module.isDiscovery(event)) {
+      module.announce();
+      return;
+    }
+    if (event.id === ARCHIPELAGO_FACT_ROUTE && isFromScript(event)) {
+      const fact = parseArchipelagoFact(event.message);
+      if (fact) {
+        try {
+          protection.recordClaim(fact);
+        } catch (error) {
+          log.warn(`Could not record island ${fact.slot}: ${error}`);
+        }
+      }
+      return;
+    }
+    const player = module.openRequestFrom(event);
+    if (player) {
+      system.run(() => forms.open(player));
+    }
+  });
+  module.start();
+  bus.publish(FACTS_REQUEST_ROUTE, 'refresh');
+
+  const lastWarning = new Map();
+  function guard(event, player, target) {
+    if (!player || !target?.location || !target.dimension) {
+      return;
+    }
+    const result = protection.check({ actorId: player.id, position: target.location, dimensionId: target.dimension.id });
+    if (result.allowed) {
+      return;
+    }
+    event.cancel = true;
+    const now = system.currentTick;
+    if (now - (lastWarning.get(player.id) ?? -WARNING_COOLDOWN_TICKS) >= WARNING_COOLDOWN_TICKS) {
+      lastWarning.set(player.id, now);
+      const owner = result.ownerName || 'another player';
+      system.run(() => player.sendMessage(sayProtection(`§7This is §f${owner}§7's island. Ask them to trust you in their Realm Book.`)));
+    }
+  }
+
+  // Before-events are read-only: guard() only reads the in-memory claim and trust caches.
+  // Stable Bedrock has no before-event for placing a block; placing (and pouring a bucket) starts
+  // as an interaction with the clicked block, so the block in front of the clicked face is
+  // guarded too. That stops placing across a claim border from outside it.
+  world.beforeEvents.playerBreakBlock.subscribe(event => guard(event, event.player, event.block));
+  world.beforeEvents.playerInteractWithBlock.subscribe(event => {
+    guard(event, event.player, event.block);
+    const offset = FACE_OFFSETS[event.blockFace];
+    if (!event.cancel && event.itemStack && offset && event.block?.location) {
+      const { x, y, z } = event.block.location;
+      guard(event, event.player, { location: { x: x + offset[0], y: y + offset[1], z: z + offset[2] }, dimension: event.block.dimension });
+    }
+  });
+  world.beforeEvents.playerInteractWithEntity.subscribe(event => {
+    if (event.target?.typeId !== 'minecraft:player') {
+      guard(event, event.player, event.target);
+    }
+  });
+  world.afterEvents.playerLeave.subscribe(({ playerId }) => lastWarning.delete(playerId));
+}

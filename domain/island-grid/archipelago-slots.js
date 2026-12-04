@@ -36,6 +36,46 @@ export function spiralCoordinate(index) {
   return { x, z };
 }
 
+// Inverse of spiralCoordinate: the spiral step that lands on grid cell (gx, gz). Walks the spiral
+// one straight run at a time, so the cost grows with the distance from the origin, not its square.
+export function spiralIndex(gx, gz) {
+  const tx = Math.trunc(Number(gx));
+  const tz = Math.trunc(Number(gz));
+  if (!Number.isFinite(tx) || !Number.isFinite(tz)) {
+    throw new DomainError('invalid_cell', `Grid cell must be finite, got ${gx},${gz}`);
+  }
+  if (tx === 0 && tz === 0) {
+    return 0;
+  }
+  const directions = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const lastRun = 2 * Math.max(Math.abs(tx), Math.abs(tz)) + 2;
+  let x = 0;
+  let z = 0;
+  let step = 0;
+  let direction = 0;
+  for (let run = 1; run <= lastRun; run += 1) {
+    for (let repeat = 0; repeat < 2; repeat += 1) {
+      const [dx, dz] = directions[direction];
+      const along = dx !== 0 ? (tz === z ? (tx - x) * dx : 0) : (tx === x ? (tz - z) * dz : 0);
+      if (along >= 1 && along <= run) {
+        return step + along;
+      }
+      x += dx * run;
+      z += dz * run;
+      step += run;
+      direction = (direction + 1) % 4;
+    }
+  }
+  throw new DomainError('invalid_cell', `No spiral step reaches ${tx},${tz}`);
+}
+
+// The slot whose square of the world (SLOT_SPACING wide, centred on the slot) holds a position.
+// Slot 0 is the lobby's square.
+export function slotAt(position) {
+  const half = SLOT_SPACING / 2;
+  return spiralIndex(Math.floor((position.x + half) / SLOT_SPACING), Math.floor((position.z + half) / SLOT_SPACING));
+}
+
 // World centre of a player slot. Slot 0 is the lobby and can never hold an archipelago.
 export function slotCenter(slot) {
   if (slot === LOBBY_SLOT) {

@@ -11,6 +11,11 @@
 // clock          day() -> number (fractional in-game days);  tick() -> number
 // reporter       report(event)                      (writes a GUMDUM_SKYBLOCK_REPORT line)
 // log            info(text);  warn(text)
+// companionBus   publish(route, payload)            (script event to the companion add-ons)
+// claims         get(slot) -> archipelago fact | null;  save(fact)          (protection replica)
+// trustLists     get(ownerId) -> trust list | null;  save(list)
+// waypointBooks  get(playerId) -> waypoint book | null;  save(book)
+// playerFacts    get(playerId) -> player fact | null;  save(fact)           (hearts replica)
 
 export const PORT_METHODS = Object.freeze({
   profiles: ['get', 'save'],
@@ -22,6 +27,11 @@ export const PORT_METHODS = Object.freeze({
   clock: ['day', 'tick'],
   reporter: ['report'],
   log: ['info', 'warn'],
+  companionBus: ['publish'],
+  claims: ['get', 'save'],
+  trustLists: ['get', 'save'],
+  waypointBooks: ['get', 'save'],
+  playerFacts: ['get', 'save'],
 });
 
 export const WriteResult = Object.freeze({ OK: 'ok', SKIPPED: 'skipped', UNLOADED: 'unloaded' });

@@ -5,6 +5,19 @@
 Gumdum Skyblock needs Minecraft Bedrock **1.26.60 or newer** (tested on 1.26.66.1).
 It uses only stable script APIs, so no experimental toggles are needed.
 
+Gumdum Skyblock is a set of add-ons. Every feature is its own add-on, and they all
+share the one Realm Book:
+
+| Add-on | What it adds |
+|---|---|
+| `gumdum_skyblock_main` | The game mode: archipelagos, Survival and Hardcore, the Realm Book, milestones. Required by the others. |
+| `gumdum_skyblock_protection` | Island protection and trusted players |
+| `gumdum_skyblock_waypoints` | Private waypoints with an on-screen tracker |
+| `gumdum_skyblock_hardcore_hearts` | Hardcore hearts for Hardcore players |
+
+The downloads below carry the whole set. To leave a feature out, remove its packs
+from the world (see the manual steps).
+
 | Section | Pick this if | Needs |
 |---|---|---|
 | [Quick Install](#quick-install) | You want to start playing now, alone or on a new server | Nothing but the download |
@@ -15,12 +28,18 @@ It uses only stable script APIs, so no experimental toggles are needed.
 
 | File | What it is |
 |---|---|
-| `gumdum_skyblock_main-<version>.mcworld` | A ready void world with the add-on inside: **Quick Install** |
-| `gumdum_skyblock_main-<version>-server-kit.zip` | The installer, the void-world tool, and the packs: **Full Install** |
-| `gumdum_skyblock_main-<version>.mcaddon` | Just the two packs, for manual installs |
+| `gumdum_skyblock-<version>.mcworld` | A ready void world with every add-on inside: **Quick Install** |
+| `gumdum_skyblock-<version>-server-kit.zip` | The installer, the void-world tool, and every pack: **Full Install** |
+| `gumdum_skyblock-<version>.mcaddon` | Just the packs, for manual installs |
+| `gumdum_skyblock-<version>-SHA256SUMS.txt` | Checksums of the three files above |
 
-Download them from the [Releases](https://github.com/gumdum/skyblock/releases) page
-once a release is published, or build them yourself (see [Developers](#developers)).
+Get them from the [Releases](https://github.com/gumdum/skyblock/releases) page. The
+current version is **0.1.4**:
+[`.mcworld`](https://github.com/gumdum/skyblock/releases/download/v0.1.4/gumdum_skyblock-0.1.4.mcworld) ·
+[server kit](https://github.com/gumdum/skyblock/releases/download/v0.1.4/gumdum_skyblock-0.1.4-server-kit.zip) ·
+[`.mcaddon`](https://github.com/gumdum/skyblock/releases/download/v0.1.4/gumdum_skyblock-0.1.4.mcaddon) ·
+[checksums](https://github.com/gumdum/skyblock/releases/download/v0.1.4/gumdum_skyblock-0.1.4-SHA256SUMS.txt).
+You can also build them yourself (see [Developers](#developers)).
 
 ---
 
@@ -28,13 +47,13 @@ once a release is published, or build them yourself (see [Developers](#developer
 
 ### Single player
 
-1. Download `gumdum_skyblock_main-<version>.mcworld`.
+1. Download `gumdum_skyblock-<version>.mcworld`.
 2. Open it. Minecraft imports a world called **Gumdum Skyblock**, packs included.
 3. Play it from your worlds list.
 
 ### Bedrock Dedicated Server
 
-1. Download `gumdum_skyblock_main-<version>.mcworld`. It is a ZIP file: unzip it into
+1. Download `gumdum_skyblock-<version>.mcworld`. It is a ZIP file: unzip it into
    your server's `worlds` folder as `worlds/Gumdum Skyblock/`.
 2. In `server.properties`, set:
 
@@ -94,7 +113,7 @@ firewall.
 
 ### Seeing the add-on's log lines
 
-To see lines like `Gumdum Skyblock 0.1.3 ready.` in the server console, set
+To see lines like `Gumdum Skyblock 0.1.4 ready.` in the server console, set
 `content-log-console-output-enabled=true` in `server.properties`. The game works
 without it.
 
@@ -107,21 +126,23 @@ without it.
    `python3 void_world.py "worlds/<level-name>/level.dat"` from the server kit, then
    move the world's `db` folder somewhere safe. Or skip this by using the
    [Quick Install](#quick-install) world.
-2. Unzip the `.mcaddon`. Copy `gumdum_skyblock_main_bp-<version>` into
-   `behavior_packs/` and `gumdum_skyblock_main_rp-<version>` into `resource_packs/`.
-3. In `worlds/<level-name>/`, create `world_behavior_packs.json`:
+2. Unzip the `.mcaddon`. Copy every `*_bp-<version>` folder into `behavior_packs/`
+   and every `*_rp-<version>` folder into `resource_packs/`. Leave out the folders of
+   any feature you do not want, but always keep `gumdum_skyblock_main`.
+3. In `worlds/<level-name>/`, create `world_behavior_packs.json` with one entry per
+   behavior pack, `gumdum_skyblock_main` first:
 
    ```json
-   [{ "pack_id": "12e12705-ef9d-422c-be89-ed1a4e2fc0f0", "version": [0, 1, 3] }]
+   [{ "pack_id": "12e12705-ef9d-422c-be89-ed1a4e2fc0f0", "version": [0, 1, 4] }]
    ```
 
-   and `world_resource_packs.json`:
+   and `world_resource_packs.json` with one entry per resource pack:
 
    ```json
-   [{ "pack_id": "54f5becb-a85b-418d-b4af-8cd8cfdc5a54", "version": [0, 1, 3] }]
+   [{ "pack_id": "54f5becb-a85b-418d-b4af-8cd8cfdc5a54", "version": [0, 1, 4] }]
    ```
 
-   using the version from each pack's `manifest.json`.
+   taking each `pack_id` and `version` from the pack's `manifest.json` header.
 4. Set `texturepack-required=true` in `server.properties` and start the server.
 
 </details>

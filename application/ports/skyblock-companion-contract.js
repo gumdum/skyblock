@@ -1,0 +1,95 @@
+// The Gumdum Skyblock companion contract: how gumdum_skyblock_main and the companion add-ons
+// (gumdum_skyblock_<name>) talk. Bedrock keeps each pack's saved data private, so main publishes
+// a few public facts over script events and companions keep their own read-only copies.
+//
+//   main -> companions   PLAYER_FACT        { playerId, name, active, mode, slot }
+//   main -> companions   ARCHIPELAGO_FACT   { slot, ownerId, ownerName, retired }
+//   companion -> main    FACTS_REQUEST      'refresh'   (main republishes every fact)
+//   companion -> main    HUD_SEGMENT        { playerId, source, text }  (one line on main's
+//                                           on-screen display; dropped after HUD_SEGMENT_MAX_AGE_TICKS)
+//   player -> main       BOOK_OPEN          'open'      (a companion page's Back button)
+//
+// Facts and segments are only trusted from script (source type Server, no source entity), never
+// from a player running /scriptevent.
+
+export const COMPANION_CONTRACT_REVISION = '1.0.0';
+export const PLAYER_FACT_ROUTE = 'gumdum_skyblock:player_fact';
+export const ARCHIPELAGO_FACT_ROUTE = 'gumdum_skyblock:archipelago_fact';
+export const FACTS_REQUEST_ROUTE = 'gumdum_skyblock:facts_request';
+export const HUD_SEGMENT_ROUTE = 'gumdum_skyblock:hud_segment';
+export const BOOK_OPEN_ROUTE = 'gumdum_skyblock:book_open';
+export const HUD_SEGMENT_MAX_AGE_TICKS = 60;
+export const HUD_SEGMENT_MAX_LENGTH = 120;
+
+const MODES = new Set(['survival', 'hardcore']);
+
+// Players (/scriptevent), command blocks, and NPC dialogue all show up with a source; script and
+// the server console do not.
+const UNTRUSTED_SOURCES = new Set(['Entity', 'Block', 'NPCDialogue']);
+
+export function isFromScript(event) {
+  return Boolean(event) && !event.sourceEntity && !event.sourceBlock && !UNTRUSTED_SOURCES.has(event.sourceType);
+}
+
+function parse(message) {
+  try {
+    const value = JSON.parse(String(message ?? ''));
+    return value && typeof value === 'object' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function playerFactOf(profile) {
+  const active = profile?.state === 'active' && Number.isInteger(profile.slot);
+  return {
+    playerId: String(profile?.playerId ?? ''),
+    name: String(profile?.name ?? ''),
+    active,
+    mode: active ? profile.mode : null,
+    slot: active ? profile.slot : null,
+  };
+}
+
+export function archipelagoFactOf(archipelago) {
+  return { slot: archipelago.slot, ownerId: archipelago.ownerId, ownerName: archipelago.ownerName, retired: Boolean(archipelago.retired) };
+}
+
+export function parsePlayerFact(message) {
+  const fact = parse(message);
+  const playerId = String(fact?.playerId ?? '').trim();
+  if (!playerId) {
+    return null;
+  }
+  const active = fact.active === true && Number.isInteger(fact.slot);
+  return Object.freeze({
+    playerId,
+    name: String(fact.name ?? '').trim(),
+    active,
+    mode: active && MODES.has(fact.mode) ? fact.mode : null,
+    slot: active ? fact.slot : null,
+  });
+}
+
+export function parseArchipelagoFact(message) {
+  const fact = parse(message);
+  if (!fact || !Number.isInteger(fact.slot) || fact.slot < 1) {
+    return null;
+  }
+  return Object.freeze({
+    slot: fact.slot,
+    ownerId: String(fact.ownerId ?? '').trim(),
+    ownerName: String(fact.ownerName ?? '').trim(),
+    retired: fact.retired === true,
+  });
+}
+
+export function parseHudSegment(message) {
+  const segment = parse(message);
+  const playerId = String(segment?.playerId ?? '').trim();
+  const source = String(segment?.source ?? '').trim();
+  if (!playerId || !source) {
+    return null;
+  }
+  return Object.freeze({ playerId, source, text: String(segment.text ?? '').replace(/\n/g, ' ').slice(0, HUD_SEGMENT_MAX_LENGTH) });
+}

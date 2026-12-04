@@ -15,6 +15,7 @@ echo "== python tests"
 PYTHONDONTWRITEBYTECODE=1 python3 infrastructure/world/level-dat/test_void_world.py
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s infrastructure/server/herald -p 'test_*.py'
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s infrastructure/packaging -p 'test_*.py'
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s infrastructure/packaging/generators -p 'test_*.py'
 
 echo "== pack check"
 PYTHONDONTWRITEBYTECODE=1 python3 infrastructure/packaging/build_pack.py --check

@@ -146,17 +146,38 @@ export function createPlayer(id, name) {
     sendMessage(text) {
       this.messages.push(text);
     },
-    runCommand() {
+    // Players running /scriptevent reach every pack as an Entity-sourced script event.
+    runCommand(command) {
+      const found = /^scriptevent (\S+)\s*(.*)$/.exec(command);
+      if (found) {
+        system.afterEvents.scriptEventReceive.fire({ id: found[1], message: found[2], sourceType: 'Entity', sourceEntity: player });
+      }
       return { successCount: 1 };
     },
+    health: { currentValue: 20, effectiveMax: 20 },
+    effects: new Set(),
+    rotation: { x: 0, y: 0 },
+    getRotation() {
+      return this.rotation;
+    },
+    getEffect(id) {
+      return this.effects.has(String(id).replace('minecraft:', '')) ? { typeId: id, amplifier: 0 } : undefined;
+    },
     getComponent(component) {
+      if (component === 'minecraft:health') {
+        return player.health;
+      }
       return component === 'minecraft:inventory'
         ? { container: { size: 36, getItem: slot => items[slot], setItem: (slot, item) => { items[slot] = item; } } }
         : undefined;
     },
     items,
+    titles: [],
   };
-  player.onScreenDisplay = { setActionBar: text => { player.actionBar = text; } };
+  player.onScreenDisplay = {
+    setActionBar: text => { player.actionBar = text; },
+    setTitle: (text, options) => { player.titles.push({ text, options }); },
+  };
   return player;
 }
 
@@ -167,7 +188,9 @@ export const world = {
     worldLoad: signal(), playerSpawn: signal(), entityDie: signal(), playerLeave: signal(),
     itemUse: signal(), entitySpawn: signal(),
   },
-  beforeEvents: { playerBreakBlock: signal() },
+  beforeEvents: {
+    playerBreakBlock: signal(), playerInteractWithBlock: signal(), playerInteractWithEntity: signal(), playerPlaceBlock: signal(),
+  },
   getDimension: () => overworld,
   defaultSpawn: null,
   gameRules: { spawnRadius: 10 },
@@ -205,6 +228,7 @@ class FakeForm {
   header(text) { return this.add('header', text); }
   label(text) { return this.add('label', text); }
   toggle(text, options) { return this.add('toggle', text, options); }
+  textField(text, placeholder, options) { return this.add('textField', text, placeholder, options); }
   dropdown(text, items, options) { return this.add('dropdown', text, items, options); }
   submitButton(text) { return this.add('submit', text); }
   async show(player) {

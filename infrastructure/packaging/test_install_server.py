@@ -29,6 +29,16 @@ def level_dat(generator=1, layers='{"block_layers":[{"block_name":"minecraft:bed
     return vw.serialize_level_dat(10, "", root)
 
 
+WAYPOINTS_UUID = "0f2f6a59-1111-4222-8333-944455556666"
+
+
+def make_companion(base: Path, version: str):
+    folder = base / f"gumdum_skyblock_waypoints_bp-{version}"
+    folder.mkdir(parents=True)
+    parts = [int(part) for part in version.split(".")]
+    (folder / "manifest.json").write_text(json.dumps({"header": {"name": "gumdum_skyblock_waypoints BP", "uuid": WAYPOINTS_UUID, "version": parts}}))
+
+
 def make_packs(base: Path, version: str):
     for kind, uuid in (("bp", BP_UUID), ("rp", "54f5becb-a85b-418d-b4af-8cd8cfdc5a54")):
         folder = base / f"gumdum_skyblock_main_{kind}-{version}"
@@ -90,6 +100,16 @@ class InstallerTests(unittest.TestCase):
         self.assertIn("already a void world", self.output.getvalue())
         bindings = json.loads((self.world / "world_behavior_packs.json").read_text())
         self.assertEqual([entry for entry in bindings if entry["pack_id"] == BP_UUID], [{"pack_id": BP_UUID, "version": [0, 1, 3]}])
+
+    def test_companion_add_ons_are_installed_and_bound_after_main(self):
+        make_companion(self.kit, "0.1.0")
+        (self.kit / "gumdum_skyblock_main_bp-0.1.2.mcpack").write_bytes(b"not a folder")
+        self.installer().run()
+        self.assertTrue((self.server / "behavior_packs" / "gumdum_skyblock_waypoints_bp-0.1.0" / "manifest.json").is_file())
+        bindings = json.loads((self.world / "world_behavior_packs.json").read_text())
+        self.assertEqual([entry["pack_id"] for entry in bindings][:2], [BP_UUID, WAYPOINTS_UUID])
+        resources = json.loads((self.world / "world_resource_packs.json").read_text())
+        self.assertEqual(len(resources), 1, "a behavior-only add-on binds no resource pack")
 
     def test_saying_no_to_the_void_world_changes_nothing_but_the_backup(self):
         with self.assertRaises(install_server.InstallError):

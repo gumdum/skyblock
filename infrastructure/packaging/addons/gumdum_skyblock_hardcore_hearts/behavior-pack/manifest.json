@@ -1,0 +1,45 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "gumdum_skyblock_hardcore_hearts BP",
+    "description": "Gumdum Skyblock Hardcore Hearts: Hardcore players see hardcore hearts, Survival players see normal hearts. Needs gumdum_skyblock_main.",
+    "uuid": "113806c5-7457-48e2-bad0-c9ae73b265af",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      0
+    ]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "986daaea-35c0-4e14-9e52-a9ff1e721983",
+      "version": [
+        0,
+        1,
+        0
+      ],
+      "entry": "scripts/presentation/composition/hardcore-hearts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.8.0"
+    },
+    {
+      "uuid": "f722ce5d-5ec0-4619-be92-0a1c008322ce",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ]
+}

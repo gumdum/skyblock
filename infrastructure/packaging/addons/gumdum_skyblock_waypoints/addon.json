@@ -1,0 +1,6 @@
+{
+  "name": "gumdum_skyblock_waypoints",
+  "title": "Gumdum Skyblock Waypoints",
+  "entry": "presentation/composition/waypoints/main.js",
+  "version_file": "presentation/composition/waypoints/version.js"
+}

@@ -9,10 +9,14 @@ the layered source without shipping each other's code. Source files are never mo
 For each add-on the build writes, under infrastructure/packaging/out/ (git-ignored):
     <name>_bp-<version>/   <name>_rp-<version>/   pack folders for a server install
     <name>_bp-<version>.mcpack, <name>_rp-<version>.mcpack
-    <name>-<version>.mcaddon                      both packs; double-click to install
-    <name>-<version>.mcworld                      a ready void world with both packs inside
-                                                  (only when the add-on has a world-template/)
-    <name>-<version>-server-kit.zip               install.py, the void-world tool, and the packs
+    <name>-<version>.mcaddon                      that add-on's packs; double-click to install
+
+Every Skyblock feature is its own add-on, so the downloads people use carry the whole set. The
+add-on with a world-template/ (gumdum_skyblock_main) names the set and its version:
+    gumdum_skyblock-<version>.mcaddon             every add-on's packs
+    gumdum_skyblock-<version>.mcworld             a ready void world with every pack inside
+    gumdum_skyblock-<version>-server-kit.zip      install.py, the void-world tool, and every pack
+    gumdum_skyblock-<version>-SHA256SUMS.txt      checksums of the three files above
 
 Usage:
   build_pack.py                    build every add-on
@@ -163,11 +167,13 @@ def zip_files(target: Path, entries: list[tuple[Path, str]], extra: dict[str, st
     return hashlib.sha256(buffer.getvalue()).hexdigest()
 
 
-def binding(manifest: dict) -> str:
-    return json.dumps([{"pack_id": manifest["header"]["uuid"], "version": manifest["header"]["version"]}], indent=2) + "\n"
+def bindings(manifests: list[dict]) -> str:
+    return json.dumps([{"pack_id": manifest["header"]["uuid"], "version": manifest["header"]["version"]} for manifest in manifests], indent=2) + "\n"
 
 
 KIT_README = """Gumdum Skyblock server kit {version}
+
+Add-ons: {packs}
 
 1. Start your Bedrock Dedicated Server once so it creates its world, then stop it.
 2. Run:  python3 install.py /path/to/your/bedrock-server
@@ -177,6 +183,9 @@ KIT_README = """Gumdum Skyblock server kit {version}
 Run install.py again with a newer kit to upgrade. Add --dry-run to preview.
 Guides: https://github.com/gumdum/skyblock/tree/main/docs
 """
+
+
+SUITE = "gumdum_skyblock"
 
 
 def build_addon(folder: Path, result: dict) -> dict:
@@ -198,18 +207,42 @@ def build_addon(folder: Path, result: dict) -> dict:
     for pack_dir, _ in packs:
         summary[f"{pack_dir.name}.mcpack"] = zip_folders(OUT / f"{pack_dir.name}.mcpack", [(pack_dir, "")])
     summary[f"{name}-{version}.mcaddon"] = zip_folders(OUT / f"{name}-{version}.mcaddon", packs)
+    result["bp_dir"], result["rp_dir"] = bp_dir, (rp_dir if result["rp"] else None)
+    return summary
 
-    template = folder / "world-template"
-    if template.is_dir() and result["rp"]:
-        entries = files_under(template, "")
-        entries += files_under(bp_dir, f"behavior_packs/{bp_dir.name}/")
-        entries += files_under(rp_dir, f"resource_packs/{rp_dir.name}/")
-        extra = {"world_behavior_packs.json": binding(result["bp"]), "world_resource_packs.json": binding(result["rp"])}
-        summary[f"{name}-{version}.mcworld"] = zip_files(OUT / f"{name}-{version}.mcworld", entries, extra)
 
-        kit = [(PACKAGING / "install_server.py", "install.py"), (ROOT / "infrastructure/world/level-dat/void_world.py", "void_world.py")]
-        kit += files_under(bp_dir, f"packs/{bp_dir.name}/") + files_under(rp_dir, f"packs/{rp_dir.name}/")
-        summary[f"{name}-{version}-server-kit.zip"] = zip_files(OUT / f"{name}-{version}-server-kit.zip", kit, {"README.txt": KIT_README.format(version=version)})
+def build_suite(folders: list[Path], results: list[dict]) -> dict:
+    """The whole-set downloads, named after the add-on that carries the world template."""
+    hosts = [(folder, result) for folder, result in zip(folders, results) if (folder / "world-template").is_dir() and result["rp"]]
+    if len(hosts) != 1:
+        return {}
+    host_folder, host = hosts[0]
+    version = host["version"]
+    # The host add-on comes first in the world's pack lists; the rest follow by name.
+    ordered = [host] + [result for folder, result in zip(folders, results) if folder != host_folder]
+    bps = [(result["bp_dir"], result["bp"]) for result in ordered]
+    rps = [(result["rp_dir"], result["rp"]) for result in ordered if result["rp_dir"]]
+    stem = f"{SUITE}-{version}"
+    summary = {}
+    summary[f"{stem}.mcaddon"] = zip_folders(OUT / f"{stem}.mcaddon", [(path, f"{path.name}/") for path, _ in bps + rps])
+
+    entries = files_under(host_folder / "world-template", "")
+    for path, _ in bps:
+        entries += files_under(path, f"behavior_packs/{path.name}/")
+    for path, _ in rps:
+        entries += files_under(path, f"resource_packs/{path.name}/")
+    extra = {"world_behavior_packs.json": bindings([manifest for _, manifest in bps]),
+             "world_resource_packs.json": bindings([manifest for _, manifest in rps])}
+    summary[f"{stem}.mcworld"] = zip_files(OUT / f"{stem}.mcworld", entries, extra)
+
+    kit = [(PACKAGING / "install_server.py", "install.py"), (ROOT / "infrastructure/world/level-dat/void_world.py", "void_world.py")]
+    for path, _ in bps + rps:
+        kit += files_under(path, f"packs/{path.name}/")
+    names = ", ".join(path.name for path, _ in bps + rps)
+    summary[f"{stem}-server-kit.zip"] = zip_files(OUT / f"{stem}-server-kit.zip", kit, {"README.txt": KIT_README.format(version=version, packs=names)})
+
+    sums = "".join(f"{summary[name]}  {name}\n" for name in (f"{stem}.mcworld", f"{stem}-server-kit.zip", f"{stem}.mcaddon"))
+    (OUT / f"{stem}-SHA256SUMS.txt").write_text(sums, encoding="utf-8")
     return summary
 
 
@@ -228,6 +261,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         OUT.mkdir(exist_ok=True)
         report = {folder.name: build_addon(folder, result) for folder, result in zip(folders, results)}
+        if not args.addon:
+            report[SUITE] = build_suite(folders, results)
         print(json.dumps(report, indent=2))
         return 0
     except BuildError as error:
