@@ -154,7 +154,8 @@ Open the Realm Book → **Visit Islands**.
 
 Send a line to the online players on your team:
 
-- `/skyblock:teamchat "your message"` in chat (keep the quotes), or
+- `/skyblock:teamchat "your message"` (or the short `/teamchat "your message"`) in
+  chat. Keep the quotes when the message has more than one word, or
 - Realm Book → **Visit Islands → Team Chat → Message Team** (easier on consoles).
 
 If you are on several teams, Team Chat lets you pick which team your messages go
@@ -210,7 +211,7 @@ Hardcore players get normal hearts and the Realm Book shows without its picture.
 |---|---|
 | `/skyblock:book` | Gives you a new Realm Book and opens it |
 | `/skyblock:home` | Teleports you home (Survival only) |
-| `/skyblock:teamchat "message"` | Sends a message to your team |
+| `/skyblock:teamchat "message"` | Sends a message to your team (short form `/teamchat`) |
 | `/skyblock:hardcore` | Starts the switch to Hardcore (asks you to confirm) |
 
 ## The islands

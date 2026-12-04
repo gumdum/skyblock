@@ -123,10 +123,11 @@ add-on.
   co-owners, invites, `TEAM_FACT`) and `gumdum_skyblock_teams` 0.1.0 (Visit Islands,
   warps, open or closed islands, kick and ban, team chat), built 2026-12-04 with
   Gumdum's option A. See "Teams and visiting: design" below.
-- [ ] Teams on a throwaway server (the Bedrock questions in the design's Testing
-  list), then deployed with Gumdum's go-ahead, then Gumdum's two-player check in
-  game: invite and accept, build as a member, warp in, kick, ban, a closed island,
-  team chat, and Message Team from a console.
+- [x] Teams on a throwaway server and deployed (2026-12-04, Gumdum's "test then
+  live"): every add-on ready, a companion can register a `skyblock:` command,
+  quoted messages reach it, and `/teamchat` works as a short form.
+- [ ] Gumdum's two-player check in game: invite and accept, build as a member, warp
+  in, kick, ban, a closed island, team chat, and Message Team from a console.
 - [x] Ore generators, `gumdum_skyblock_generators` 0.1.0: built 2026-12-04 with
   Gumdum's option C (grindier). See
   [Ore generators: design](#ore-generators-design-gumdum-chose-option-c-2026-12-04).
@@ -517,5 +518,5 @@ Changes from the design while building:
   visitor back and is removed. Warm-ups, cooldowns, and arrival checks moved from
   the entry point into `application/use-cases/teams/warp-trips.js`.
 
-Still open: the throwaway-server checks, deployment, and Gumdum's two-player
-check (section 6).
+Tested on a throwaway server and deployed 2026-12-04. Still open: Gumdum's
+two-player check (section 6).
