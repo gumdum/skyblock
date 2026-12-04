@@ -9,7 +9,7 @@ echo "== node --check"
 find domain application infrastructure presentation -name '*.js' -print0 | xargs -0 -n1 node --check
 
 echo "== node --test"
-node --test 'domain/**/*.test.mjs' 'application/**/*.test.mjs' 'presentation/**/*.test.mjs'
+node --test 'domain/**/*.test.mjs' 'application/**/*.test.mjs' 'infrastructure/**/*.test.mjs' 'presentation/**/*.test.mjs'
 
 echo "== python tests"
 PYTHONDONTWRITEBYTECODE=1 python3 infrastructure/world/level-dat/test_void_world.py

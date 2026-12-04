@@ -2,6 +2,15 @@
 
 [← Back to the README](../README.md)
 
+## Joining Gumdum's server
+
+- **From your Friends list:** add **GumdumSkyBlock** as a friend on your Xbox /
+  Microsoft account. It accepts friend requests automatically. Then open
+  Minecraft's **Play → Friends** tab and join it. This is the easiest way on
+  consoles.
+- **By address:** **Play → Servers → Add Server**, address `skyblock.gumdum.com`,
+  port `19136`.
+
 ## Your first minutes
 
 1. You arrive on a small stone pad, the **lobby**, and the welcome screen asks how

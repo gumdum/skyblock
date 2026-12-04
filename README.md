@@ -17,8 +17,14 @@ Website: [gumdum.com](https://gumdum.com) · Discord: [discord.gumdum.com](https
 
 ## Play
 
-Join Gumdum's server from Minecraft (Bedrock Edition): **Servers → Add Server**,
-address `skyblock.gumdum.com`, port `19136`. See [How to play](docs/playing.md).
+Join Gumdum's server from Minecraft (Bedrock Edition) either way:
+
+- **Add a friend:** add **GumdumSkyBlock** as a friend (Xbox / Microsoft account),
+  then join it from the **Friends** tab. This works on consoles too.
+- **Add the server:** **Servers → Add Server**, address `skyblock.gumdum.com`,
+  port `19136`.
+
+See [How to play](docs/playing.md).
 
 ## Run it yourself
 

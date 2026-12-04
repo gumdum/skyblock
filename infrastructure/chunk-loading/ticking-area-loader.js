@@ -1,5 +1,8 @@
-// Loads one build area at a time with a temporary ticking area, and reports it ready only
-// when every chunk the island touches is loaded.
+// Loads one area with a named ticking area, and reports it ready only when every chunk it
+// touches is loaded.
+//
+// Bedrock applies `tickingarea remove` at the end of the tick, so an `add` with the same name in
+// the same tick can fail. A failed add is therefore retried on the next readiness check.
 
 export const BUILD_AREA_NAME = 'skyblock_build';
 const CHUNK = 16;
@@ -16,6 +19,9 @@ function chunkProbePoints(bounds) {
 }
 
 export function createTickingAreaLoader({ dimension, log, name = BUILD_AREA_NAME }) {
+  let pendingAdd = null;
+  let failedAdds = 0;
+
   function run(command) {
     try {
       return dimension.runCommand(command);
@@ -24,20 +30,36 @@ export function createTickingAreaLoader({ dimension, log, name = BUILD_AREA_NAME
     }
   }
 
+  function tryAdd() {
+    const { min, max } = pendingAdd;
+    const result = run(`tickingarea add ${min.x} ${min.y} ${min.z} ${max.x} ${max.y} ${max.z} ${name}`);
+    if (result?.successCount) {
+      pendingAdd = null;
+      failedAdds = 0;
+      return true;
+    }
+    failedAdds += 1;
+    if (failedAdds === 20) {
+      log?.warn(`Still cannot add ticking area ${name}: ${result?.error ?? 'no success'}`);
+    }
+    return false;
+  }
+
   function release() {
+    pendingAdd = null;
     run(`tickingarea remove ${name}`);
   }
 
   function request(bounds) {
     release();
-    const { min, max } = bounds;
-    const result = run(`tickingarea add ${min.x} ${min.y} ${min.z} ${max.x} ${max.y} ${max.z} ${name}`);
-    if (!result?.successCount) {
-      log?.warn(`Could not add ticking area ${name}: ${result?.error ?? 'no success'}`);
-    }
+    pendingAdd = bounds;
+    tryAdd();
   }
 
   function isReady(bounds) {
+    if (pendingAdd && !tryAdd()) {
+      return false;
+    }
     try {
       return chunkProbePoints(bounds).every(point => dimension.isChunkLoaded(point));
     } catch {

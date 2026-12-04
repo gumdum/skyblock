@@ -3,7 +3,7 @@
 import { LOBBY_AREA, lobbyPadSteps } from '../../../domain/protection/lobby.js';
 import { WriteResult } from '../../ports/ports.js';
 
-export const LOBBY_LOAD_TIMEOUT_TICKS = 1200;
+export const LOBBY_LOAD_TIMEOUT_TICKS = 400;
 
 export function createLobbyKeeper({ areaLoader, blockWriter, clock, log }) {
   let state = 'start';

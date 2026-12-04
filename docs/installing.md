@@ -66,7 +66,7 @@ With the server stopped:
 
    ```json
    [
-     { "pack_id": "12e12705-ef9d-422c-be89-ed1a4e2fc0f0", "version": [0, 1, 1] }
+     { "pack_id": "12e12705-ef9d-422c-be89-ed1a4e2fc0f0", "version": [0, 1, 2] }
    ]
    ```
 
@@ -74,7 +74,7 @@ With the server stopped:
 
    ```json
    [
-     { "pack_id": "54f5becb-a85b-418d-b4af-8cd8cfdc5a54", "version": [0, 1, 1] }
+     { "pack_id": "54f5becb-a85b-418d-b4af-8cd8cfdc5a54", "version": [0, 1, 2] }
    ]
    ```
 
