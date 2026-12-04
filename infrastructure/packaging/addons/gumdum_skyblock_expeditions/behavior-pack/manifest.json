@@ -1,0 +1,41 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "gumdum_skyblock_expeditions BP",
+    "description": "Gumdum Skyblock Expeditions: Expedition Island by the lobby, with gates to private dungeons, trial chambers, a stronghold, and more for each team, opened by challenges, in the Gumdum Realm Book. Needs gumdum_skyblock_main, gumdum_skyblock_challenges, and gumdum_skyblock_protection.",
+    "uuid": "59a714ac-f280-401b-8a09-21b81e67fa52",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      0
+    ]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "4c86fe5e-4e66-4e3c-bc1f-341c4bc49238",
+      "version": [
+        0,
+        1,
+        0
+      ],
+      "entry": "scripts/presentation/composition/expeditions/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.8.0"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": "2.1.0"
+    }
+  ]
+}

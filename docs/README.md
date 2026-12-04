@@ -8,7 +8,7 @@ Everything about Gumdum Skyblock, in one place. Pick the shelf that fits you.
 
 | | Guide | What's inside |
 |---|---|---|
-| 🏝️ | [How to play](playing.md) | Joining, Survival vs Hardcore, the Realm Book, teams, visiting, waypoints, commands, the islands |
+| 🏝️ | [How to play](playing.md) | Joining, Survival vs Hardcore, the Realm Book, teams, visiting, expeditions, waypoints, commands, the islands |
 | 🏆 | [Challenges](challenges.md) | All 31 challenges, every daily reward, and the starter kit |
 | ⛏️ | [Ore generators](generators.md) | Generator tiers, the odds of every ore, and upgrade costs |
 | 🎖️ | [Achievements](achievements.md) | All 29 milestones: islands, firsts, and Hardcore streaks |
@@ -46,6 +46,7 @@ Every feature is its own add-on, and they all share the Gumdum Realm Book.
 | ⛏️ | `gumdum_skyblock_generators` | Cobblestone generators that make ore, in five tiers | [Ore generators](generators.md) |
 | 🛡️ | `gumdum_skyblock_protection` | Only you and your team can build on your islands; invites and roles | [Your team](playing.md#your-team) |
 | 🧳 | `gumdum_skyblock_teams` | Warps to open islands, open or closed islands, kick and ban, team chat | [Visiting islands](playing.md#visiting-islands) |
+| 🗺️ | `gumdum_skyblock_expeditions` | Expedition Island and private instances of dungeons, trial chambers, the stronghold, and more, opened by challenges | [Expeditions](playing.md#expeditions) |
 | 🧭 | `gumdum_skyblock_waypoints` | 10 private waypoints with an on-screen arrow | [Waypoints](playing.md#waypoints) |
 | ❤️ | `gumdum_skyblock_hardcore_hearts` | Hardcore hearts for Hardcore players | [Hardcore hearts](playing.md#hardcore-hearts) |
 | 🌅 | `gumdum_skyblock_visuals` | Skyblock's own Vibrant Visuals look: golden sky, haze below the islands, brighter nights | [Vibrant Visuals](playing.md#vibrant-visuals) |

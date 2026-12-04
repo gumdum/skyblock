@@ -23,10 +23,17 @@
 // chatChoices    get(playerId) -> { playerId, ownerId } | null;  save(choice)        (teams)
 // waypointBooks  get(playerId) -> waypoint book | null;  save(book)
 // playerFacts    get(playerId) -> player fact | null;  save(fact)           (companion replica)
-// challengeRecords get(playerId) -> challenge record | null;  save(record)
+// challengeRecords get(playerId) -> challenge record | null;  save(record);  all() (optional:
+//                  publishAll uses it to answer FACTS_REQUEST with every CHALLENGE_FACT)
 // calendar       today() -> whole day number (daily-reward days)
 // inventories    counts(playerId, itemIds) -> {itemId: count};  give(playerId, [{item, count}])
 // surroundings   blockCounts(playerId, blockIds) -> {counts, position, dimensionId} | null
+// ticker         tick() -> number                   (server ticks; the expedition builder)
+// instances      get(index) -> instance | null;  save(instance);  all();  remove(index)   (expeditions)
+// returnPoints   get(playerId) -> return point | null;  save(point);  remove(playerId)   (expeditions)
+// challengeFacts get(playerId) -> challenge fact | null;  save(fact)     (companion replica)
+// islandState    get() -> signature | null;  save(signature)  (the Expedition Island last built)
+// builder        enqueue(job);  tick();  progressOf(key);  waitingAhead(key)   (instance builder)
 
 export const PORT_METHODS = Object.freeze({
   profiles: ['get', 'save'],
@@ -54,6 +61,12 @@ export const PORT_METHODS = Object.freeze({
   calendar: ['today'],
   inventories: ['counts', 'give'],
   surroundings: ['blockCounts'],
+  ticker: ['tick'],
+  instances: ['get', 'save', 'all', 'remove'],
+  returnPoints: ['get', 'save', 'remove'],
+  challengeFacts: ['get', 'save'],
+  islandState: ['get', 'save'],
+  builder: ['enqueue', 'tick', 'progressOf', 'waitingAhead'],
 });
 
 export const WriteResult = Object.freeze({ OK: 'ok', SKIPPED: 'skipped', UNLOADED: 'unloaded' });

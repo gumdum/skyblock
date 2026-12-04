@@ -34,5 +34,10 @@ export function createJsonStore({ world, log }) {
     }
   }
 
-  return Object.freeze({ read, write, keys });
+  // Setting a dynamic property to undefined deletes it.
+  function remove(key) {
+    world.setDynamicProperty(key, undefined);
+  }
+
+  return Object.freeze({ read, write, keys, remove });
 }

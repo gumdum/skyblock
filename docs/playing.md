@@ -161,6 +161,45 @@ Send a line to the online players on your team:
 If you are on several teams, Team Chat lets you pick which team your messages go
 to; it starts with your own. Team chat is never written to the server log.
 
+## Expeditions
+
+The void has no villages, dungeons, or strongholds, so Expeditions builds them for you.
+Each expedition is a private copy of a structure, built for you and your team, far
+from every island.
+
+- Realm Book → **Expeditions → Travel to Expedition Island**. The island sits just
+  north of the lobby, over a bridge. **Return** (same page) takes you back to exactly
+  where you left from, so the trip is never a free ride home.
+- Every structure has a gate round the island's walls. Stand on a gate's pad to see
+  what it leads to and whether it is open for you.
+- **Start a New** expedition and it is built for you in a minute or two; you are told
+  when it is ready. Step on the pad again and choose **Enter Your Expedition**.
+- Teammates who have opened the same gate can **Join** your expedition from it.
+- Stand on the lodestone pads inside to leave; you come out in front of the gate.
+- An expedition is cleared away once nobody has been inside for 5 minutes, so the
+  next one is fresh, with new loot. If you log out inside it, it waits for you for a
+  day. Owners can also end theirs early from the Realm Book.
+- Hardcore players can go on expeditions too. Dying inside is a real Hardcore death.
+- You have one expedition going at a time, and Expedition Island can't be built on.
+
+Gates open as you finish challenges on your current run (a Hardcore restart closes
+them again):
+
+| Gate | Opens when | What is there |
+|---|---|---|
+| Ruined Portal | the Settler challenges open | a broken Nether portal, some gold, and a chest |
+| Dungeon | the Settler challenges open | a mossy room buried in stone, with monsters and two chests: dig down from the mossy patch |
+| Amethyst Geode | the Settler challenges open | a real geode hidden in stone, under the amethyst marker |
+| Camp | the Settler challenges open | an abandoned camp in the spruce woods, with a chest and a barrel |
+| Trail Ruins | the Builder challenges open | real trail ruins under a hill: bring a brush for the suspicious gravel |
+| Trial Chamber | the Master challenges open | a real trial chamber deep in stone, with trial spawners and vaults |
+| Stronghold | 5 Master challenges are done | the End portal room and a library: bring 12 Eyes of Ender to open the End |
+
+More gates stand barred for later: village, pillager outpost, shipwreck and buried
+treasure, desert and jungle temples, mineshaft, ocean monument, woodland mansion, and
+ancient city. The real Nether already has its fortresses and bastions, and the End has
+its End cities and gateways, so those need no gate.
+
 ## Waypoints
 
 Save up to 10 private spots and follow an arrow back to them.

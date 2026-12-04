@@ -21,9 +21,14 @@ await import('./challenges/main.js');
 await import('./generators/main.js');
 await import('./hardcore-hearts/main.js');
 await import('./teams/main.js');
+await import('./expeditions/main.js');
 const { slotCenter } = await import('../../domain/island-grid/archipelago-slots.js');
 const { standingBlocks } = await import('../../domain/teams/island-warp.js');
 const { HEARTS_MARKER, HEARTS_OFF } = await import('../hud/hardcore-hearts-token.js');
+const { ISLAND_ARRIVAL, gateLayout } = await import('../../domain/expeditions/expedition-island.js');
+const { challengesIn } = await import('../../domain/challenges/challenge-catalog.js');
+const { blueprintFor } = await import('../../domain/expeditions/blueprints/index.js');
+const { instanceCentre, instanceIndexAt } = await import('../../domain/expeditions/instance-pool.js');
 
 const commands = new Map();
 fake.system.beforeEvents.startup.fire({
@@ -72,7 +77,7 @@ test('the Realm Book lists the companion add-ons after Skyblock', async () => {
   await until(() => fake.shownForms.some(form => form.title.includes('Gumdum Realm Book')));
   const hub = fake.shownForms.findLast(form => form.title.includes('Gumdum Realm Book'));
   const labels = hub.parts.filter(part => part.type === 'button').map(part => plain(part.args[0]).split('\n')[0]);
-  assert.deepEqual(labels, ['Skyblock', 'Challenges', 'Island Team', 'Ore Generator', 'Visit Islands', 'Waypoints', 'Help']);
+  assert.deepEqual(labels, ['Skyblock', 'Challenges', 'Expeditions', 'Island Team', 'Ore Generator', 'Visit Islands', 'Waypoints', 'Help']);
 });
 
 test('only the owner can build on their islands until they trust someone', async () => {
@@ -90,7 +95,7 @@ test('only the owner can build on their islands until they trust someone', async
   assert.equal(owner.cancel, false);
 
   // Pat: book -> Island Team -> Invite a Player -> Sam as member -> (page again) close.
-  fake.formAnswers.push({ selection: 2 }, { selection: 0 }, { formValues: [undefined, 0, 0] }, 'close');
+  fake.formAnswers.push({ selection: 3 }, { selection: 0 }, { formValues: [undefined, 0, 0] }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Invite sent: Sam')));
   const invited = blockEvent(sam, onPats);
@@ -98,7 +103,7 @@ test('only the owner can build on their islands until they trust someone', async
   assert.equal(invited.cancel, true, 'an invite alone gives no access');
   assert.ok(sam.messages.some(text => plain(text).includes('Pat invited you')));
   // Sam: book -> Island Team -> Invites -> Pat's Team -> Join -> (page again) close.
-  fake.formAnswers.push({ selection: 2 }, { selection: 0 }, { selection: 0 }, { selection: 0 }, 'close');
+  fake.formAnswers.push({ selection: 3 }, { selection: 0 }, { selection: 0 }, { selection: 0 }, 'close');
   openBook(sam);
   await until(() => sam.messages.some(text => plain(text).includes("You joined Pat's team")));
   assert.ok(pat.messages.some(text => plain(text).includes('Sam joined your team')));
@@ -142,12 +147,12 @@ test('visitors warp to an open island, get kicked and banned, and teams chat', a
   fake.blocks.set(`${spot.head.x},${spot.head.y},${spot.head.z}`, 'minecraft:air');
   const warpSpot = { ...pat.location };
   lee.isOnGround = true;
-  fake.formAnswers.push({ selection: 4 }, { selection: 0 }, { selection: 0 }, 'close');
+  fake.formAnswers.push({ selection: 5 }, { selection: 0 }, { selection: 0 }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Warp set')));
 
   // Lee: book -> Visit Islands -> (Your Island, then) Pat's Island, and stands still.
-  fake.formAnswers.push({ selection: 4 }, { selection: 1 });
+  fake.formAnswers.push({ selection: 5 }, { selection: 1 });
   openBook(lee);
   await until(() => lee.messages.some(text => plain(text).includes("Warping to Pat's island")));
   const visitPage = fake.shownForms.findLast(form => form.player === 'Lee' && form.title.includes('Visit Islands'));
@@ -162,13 +167,13 @@ test('visitors warp to an open island, get kicked and banned, and teams chat', a
   assert.equal(visiting.cancel, true, 'visitors cannot build');
 
   // Pat: book -> Visit Islands -> Your Island -> Visitors -> Lee -> Kick.
-  fake.formAnswers.push({ selection: 4 }, { selection: 0 }, { selection: 3 }, { selection: 0 }, { selection: 1 }, 'close');
+  fake.formAnswers.push({ selection: 5 }, { selection: 0 }, { selection: 3 }, { selection: 0 }, { selection: 1 }, 'close');
   openBook(pat);
   await until(() => plain(lee.messages.at(-1)).includes('sent you back to the lobby'));
   assert.deepEqual(lee.location, { x: 0.5, y: 64, z: 0.5 });
 
   // Pat: book -> Visit Islands -> Your Island -> Ban a Player -> Lee; then Lee bridges back in.
-  fake.formAnswers.push({ selection: 4 }, { selection: 0 }, { selection: 4 }, { formValues: [undefined, 0] }, 'close');
+  fake.formAnswers.push({ selection: 5 }, { selection: 0 }, { selection: 4 }, { formValues: [undefined, 0] }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes("Lee is banned from Pat's island")));
   lee.location = { ...warpSpot };
@@ -188,7 +193,7 @@ test('visitors warp to an open island, get kicked and banned, and teams chat', a
 
 test('a saved waypoint shows on the display and the Realm Book switch hides it', async () => {
   // Book -> Waypoints -> Save This Spot -> name it -> (page again) close.
-  fake.formAnswers.push({ selection: 5 }, { selection: 1 }, { formValues: [undefined, 'Iron Island'] }, 'close');
+  fake.formAnswers.push({ selection: 6 }, { selection: 1 }, { formValues: [undefined, 'Iron Island'] }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Saved Iron Island')));
   pat.location = { x: pat.location.x, y: pat.location.y, z: pat.location.z - 30 };
@@ -197,7 +202,7 @@ test('a saved waypoint shows on the display and the Realm Book switch hides it',
   assert.ok(plain(pat.actionBar).includes('XYZ'), 'the tracker joins the normal display line');
 
   // Book -> Waypoints -> Tracker: On (turns it off) -> (page again: switch, save, Iron Island, Back) Back -> (hub) close.
-  fake.formAnswers.push({ selection: 5 }, { selection: 0 }, { selection: 3 }, 'close');
+  fake.formAnswers.push({ selection: 6 }, { selection: 0 }, { selection: 3 }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Tracker off')));
   await until(() => !plain(pat.actionBar).includes('⚑'), 200);
@@ -278,7 +283,7 @@ test('a generator on your island sometimes makes ore, and upgrading takes the co
   pat.items[29] = new fake.ItemStack('minecraft:coal', 40);
   pat.items[30] = new fake.ItemStack('minecraft:iron_ingot', 16);
   // Book -> Ore Generator -> Upgrade -> confirm -> (page again) close.
-  fake.formAnswers.push({ selection: 3 }, { selection: 0 }, { selection: 0 }, 'close');
+  fake.formAnswers.push({ selection: 4 }, { selection: 0 }, { selection: 0 }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Your generator is now Tier 2 Copper')));
   assert.equal(carried(pat, 'minecraft:cobblestone'), 0);
@@ -320,6 +325,53 @@ test('a fresh run after a Hardcore death clears old waypoints and brings a new s
   await until(() => pat.messages.some(text => plain(text).includes('old waypoint went with your old islands')));
   await until(() => kits() === 2);
   await until(() => !plain(pat.actionBar).includes('⚑'), 40);
+});
+
+test('a player travels to Expedition Island, opens a gate with challenges, and runs a dungeon', async () => {
+  const on = cell => ({ x: cell.x + 0.5, y: cell.y + 1, z: cell.z + 0.5 });
+  const near = (a, b) => Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01 && Math.abs(a.z - b.z) < 0.01;
+  sam.isOnGround = true;
+  const home = { ...sam.location };
+  // Book -> Expeditions -> Travel to Expedition Island.
+  fake.formAnswers.push({ selection: 2 }, { selection: 0 });
+  openBook(sam);
+  await until(() => sam.messages.some(text => plain(text).includes('Welcome to Expedition Island')));
+  assert.ok(near(sam.location, ISLAND_ARRIVAL));
+  const island = fake.world.getDimension().getBlock({ x: 0, y: 63, z: -48 });
+  assert.equal(island?.typeId, 'minecraft:sea_lantern', 'the island was built at startup');
+
+  // The Dungeon gate is closed until the Settler challenges open.
+  const pad = gateLayout('dungeon').pad[0];
+  const gateForms = () => fake.shownForms.filter(form => form.player === 'Sam' && plain(form.title) === 'Dungeon');
+  fake.formAnswers.push('close');
+  sam.location = on(pad);
+  await until(() => gateForms().length === 1);
+  assert.match(plain(gateForms()[0].parts.find(part => part.type === 'body').args[0]), /closed for you/);
+  const broken = blockEvent(sam, { x: pad.x, y: pad.y, z: pad.z });
+  fake.world.beforeEvents.playerBreakBlock.fire(broken);
+  assert.equal(broken.cancel, true, 'the island is locked');
+
+  const sprout = challengesIn('sprout').slice(0, 5).map(entry => entry.id);
+  fake.system.sendScriptEvent('gumdum_skyblock:challenge_fact', JSON.stringify({ playerId: sam.id, run: 1, completed: sprout }));
+  sam.location = { ...ISLAND_ARRIVAL };
+  await fake.advanceTicks(12);
+  // Start a New Dungeon; when it is ready the gate asks again: Enter Your Expedition.
+  fake.formAnswers.push({ selection: 0 }, { selection: 0 });
+  sam.location = on(pad);
+  await until(() => sam.messages.some(text => plain(text).includes('Your Dungeon is ready')), 6000);
+  await until(() => instanceIndexAt(sam.location, 'minecraft:overworld') !== null);
+  const layout = blueprintFor('dungeon').layout(instanceCentre(instanceIndexAt(sam.location, 'minecraft:overworld')));
+  assert.ok(near(sam.location, layout.arrival));
+  assert.equal(fake.world.getDimension().getBlock(layout.exitPad[0])?.typeId, 'minecraft:lodestone');
+
+  // The exit pad asks; Leave puts Sam back in front of the gate, and Return takes Sam home.
+  fake.formAnswers.push({ selection: 0 });
+  sam.location = on(layout.exitPad[1]);
+  await until(() => near(sam.location, gateLayout('dungeon').returnSpot));
+  fake.formAnswers.push({ selection: 2 }, { selection: 0 });
+  openBook(sam);
+  await until(() => near(sam.location, home));
+  sam.isOnGround = false;
 });
 
 test.after(() => {

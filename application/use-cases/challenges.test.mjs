@@ -4,20 +4,22 @@ import assert from 'node:assert/strict';
 import { createChallenges } from './challenges/challenges.js';
 import { slotCenter } from '../../domain/island-grid/archipelago-slots.js';
 import { challengesIn, UNLOCK_AFTER } from '../../domain/challenges/challenge-catalog.js';
+import { CHALLENGE_FACT_ROUTE, parseChallengeFact } from '../ports/skyblock-companion-contract.js';
 
 const memory = keyOf => {
   const map = new Map();
-  return { get: key => map.get(key) ?? null, save: value => map.set(keyOf(value), value) };
+  return { get: key => map.get(key) ?? null, save: value => map.set(keyOf(value), value), all: () => [...map.values()] };
 };
 
 function setup() {
-  const state = { today: 1000, carried: {}, around: null, given: [] };
+  const state = { today: 1000, carried: {}, around: null, given: [], published: [] };
   const challenges = createChallenges({
     challengeRecords: memory(record => record.playerId),
     playerFacts: memory(fact => fact.playerId),
     calendar: { today: () => state.today },
     inventories: { counts: () => ({ ...state.carried }), give: (playerId, items) => state.given.push(...items.map(item => ({ playerId, ...item }))) },
     surroundings: { blockCounts: () => state.around },
+    companionBus: { publish: (route, payload) => state.published.push({ route, payload: JSON.parse(JSON.stringify(payload)) }) },
   });
   return { challenges, state };
 }
@@ -83,4 +85,28 @@ test('a Hardcore restart starts challenges over and gives a fresh kit', () => {
   assert.equal(challenges.giveStarterKitIfDue('p').length, 3, 'the new run gets its own kit');
   assert.equal(challenges.giveStarterKitIfDue('p'), null, 'only once');
   assert.equal(challenges.complete('p', 'cobblestone').challenge.id, 'cobblestone', 'it can be earned again on the new run');
+});
+
+test('challenge facts go out when a run starts, on each completion, and on request', () => {
+  const { challenges, state } = setup();
+  challenges.recordPlayer(fact(1, 4));
+  assert.deepEqual(state.published.at(-1), { route: CHALLENGE_FACT_ROUTE, payload: { playerId: 'p', run: 1, completed: [] } });
+  state.carried = { 'minecraft:oak_log': 16 };
+  challenges.complete('p', 'timber');
+  assert.deepEqual(state.published.at(-1).payload, { playerId: 'p', run: 1, completed: ['timber'] });
+  const before = state.published.length;
+  challenges.claimDaily('p');
+  assert.equal(state.published.length, before, 'a daily reward does not change the fact');
+  challenges.recordPlayer(fact(2, 7));
+  assert.deepEqual(state.published.at(-1).payload, { playerId: 'p', run: 2, completed: [] }, 'a Hardcore restart clears them');
+  state.published.length = 0;
+  challenges.publishAll();
+  assert.deepEqual(state.published.map(entry => entry.payload.playerId), ['p']);
+});
+
+test('challenge facts parse defensively', () => {
+  assert.equal(parseChallengeFact('nope'), null);
+  assert.equal(parseChallengeFact(JSON.stringify({ playerId: 'p' })), null);
+  const parsed = parseChallengeFact(JSON.stringify({ playerId: ' p ', run: 0, completed: ['timber', 'timber', 'Bad Id', 7, 'iron'] }));
+  assert.deepEqual({ ...parsed, completed: [...parsed.completed] }, { playerId: 'p', run: null, completed: ['timber', 'iron'] });
 });

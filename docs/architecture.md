@@ -35,6 +35,7 @@ infrastructure/packaging/addons/
   gumdum_skyblock_generators/        behavior pack only
   gumdum_skyblock_protection/        behavior pack only
   gumdum_skyblock_teams/             behavior pack only
+  gumdum_skyblock_expeditions/       behavior pack only
   gumdum_skyblock_waypoints/         behavior pack only
   gumdum_skyblock_hardcore_hearts/   behavior pack and a HUD resource pack
   gumdum_skyblock_visuals/           resource pack only (no script): Vibrant Visuals settings
@@ -66,7 +67,8 @@ read-only copies:
 | `gumdum_skyblock:player_fact` | main → companions | a player's id, name, whether they have a run, mode, slot, and run number (since contract 1.1.0) |
 | `gumdum_skyblock:archipelago_fact` | main → companions | an archipelago's slot, owner, and whether it is retired |
 | `gumdum_skyblock:team_fact` | protection → companions | an owner's team: each member's id, name, and role (member or co-owner), since contract 1.2.0 |
-| `gumdum_skyblock:facts_request` | companion → main and protection | "send everything again" (sent at companion start) |
+| `gumdum_skyblock:challenge_fact` | challenges → companions | the challenges a player finished on their current run, since contract 1.3.0 |
+| `gumdum_skyblock:facts_request` | companion → main, protection, and challenges | "send everything again" (sent at companion start) |
 | `gumdum_skyblock:hud_segment` | companion → main | one line for main's on-screen display, kept 3 seconds unless refreshed |
 | `gumdum_skyblock:book_open` | player → main | reopen the Realm Book hub (a companion page's Back button) |
 
@@ -82,6 +84,15 @@ decides who else may build; protection owns it and publishes every change as a
 `team_fact`. The teams add-on keeps its own rules in `domain/teams/`: who may stand
 where (open, closed, banned), warps and their warm-up, and team chat. Its
 once-a-second visitor check is arithmetic on positions, with no block reads.
+
+Expeditions (`domain/expeditions/`) builds private copies of structures in squares of
+their own along z = -200 000, 512 blocks apart, each 9 x 9 chunks so one ticking area
+(`skyblock_expedition`) loads it. Its blueprints are pure build steps like the
+islands', plus three more kinds: Bedrock jigsaw structures (trial chambers, trail
+ruins), loot tables for chests, and blocks with states. The application's instance
+builder writes them a tile at a time through the same never-write-unloaded rule, and
+clears a square in 48-block tiles once nobody has used it for 5 minutes. Gates open
+from the challenges add-on's `challenge_fact`, matched to the player's current run.
 
 Retired archipelagos are cleared after seven days (`domain/island-reset/`): the
 domain decides which chunks to clear (`purge-plan.js`, `touched-area.js`) and when

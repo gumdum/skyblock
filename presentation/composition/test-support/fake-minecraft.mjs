@@ -124,9 +124,15 @@ const overworld = {
     const type = blocks.get(key);
     return type ? {
       typeId: type, location, dimension: overworld, setType: next => blocks.set(key, String(next)),
+      setPermutation: permutation => blocks.set(key, permutation.typeId),
+      permutation: { getState: () => undefined },
       isAir: type === 'minecraft:air', isLiquid: /water|lava/.test(type),
     } : undefined;
   },
+};
+
+export const BlockPermutation = {
+  resolve: (id, states = {}) => ({ typeId: id, states, getState: name => states[name] }),
 };
 
 export class ItemStack {
@@ -251,11 +257,20 @@ export const world = {
   afterEvents: {
     worldLoad: signal(), playerSpawn: signal(), entityDie: signal(), playerLeave: signal(),
     itemUse: signal(), entitySpawn: signal(), playerBreakBlock: signal(), playerPlaceBlock: signal(), entityHurt: signal(),
+    playerInteractWithBlock: signal(),
   },
   beforeEvents: {
     playerBreakBlock: signal(), playerInteractWithBlock: signal(), playerInteractWithEntity: signal(), playerPlaceBlock: signal(),
   },
   getDimension: () => overworld,
+  // Bedrock jigsaw structures: the fake only records them.
+  structureManager: {
+    placed: [],
+    placeJigsawStructure(id, dimension, location) {
+      this.placed.push({ id, location });
+      return { min: { ...location }, max: { ...location } };
+    },
+  },
   defaultSpawn: null,
   gameRules: { spawnRadius: 10 },
   setDefaultSpawnLocation(location) {
@@ -265,7 +280,7 @@ export const world = {
   sendMessage: text => chat.push(text),
   getAbsoluteTime: () => 24000 * 2 + currentTick,
   getDynamicProperty: key => properties.get(key),
-  setDynamicProperty: (key, value) => properties.set(key, value),
+  setDynamicProperty: (key, value) => (value === undefined ? properties.delete(key) : properties.set(key, value)),
   getDynamicPropertyIds: () => [...properties.keys()],
 };
 

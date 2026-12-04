@@ -1,6 +1,7 @@
 // Challenge use cases: the Challenges page's view of a player's progress, completing a challenge,
 // claiming the daily reward, and handing out the starter kit once per run. Every reward needs an
-// active island, which comes from gumdum_skyblock_main's player facts.
+// active island, which comes from gumdum_skyblock_main's player facts. Whenever the challenges a
+// player finished on their run change, a CHALLENGE_FACT goes out to the other companion add-ons.
 import {
   emptyChallengeRecord, forRun, isDone, isTierOpen, doneIn, progressOf, completeChallenge, takeStarterKit,
 } from '../../../domain/challenges/challenge-record.js';
@@ -9,10 +10,21 @@ import { dailyStatus, claimDaily } from '../../../domain/challenges/daily-reward
 import { claimSlotAt } from '../../../domain/protection/island-claims.js';
 import { DomainError } from '../../../domain/shared/errors/domain-error.js';
 import { requirePorts } from '../../ports/ports.js';
+import { CHALLENGE_FACT_ROUTE, challengeFactOf } from '../../ports/skyblock-companion-contract.js';
 
 export function createChallenges(ports) {
   requirePorts(ports, ['challengeRecords', 'playerFacts', 'calendar', 'inventories', 'surroundings']);
   const { challengeRecords, playerFacts, calendar, inventories, surroundings } = ports;
+  const companionBus = ports.companionBus ?? null;
+
+  function publish(record) {
+    companionBus?.publish(CHALLENGE_FACT_ROUTE, challengeFactOf(record));
+  }
+
+  function save(record) {
+    challengeRecords.save(record);
+    publish(record);
+  }
 
   const activeFact = playerId => {
     const fact = playerFacts.get(playerId);
@@ -28,7 +40,7 @@ export function createChallenges(ports) {
     }
     const { record } = forRun(stored, { run: fact.run, slot: fact.slot });
     if (record !== stored) {
-      challengeRecords.save(record);
+      save(record);
     }
     return record;
   }
@@ -65,6 +77,13 @@ export function createChallenges(ports) {
     },
     hasIsland: playerId => Boolean(activeFact(playerId)),
 
+    // Every stored record's fact, for companions that ask (and at startup).
+    publishAll() {
+      for (const record of challengeRecords.all?.() ?? []) {
+        publish(record);
+      }
+    },
+
     overview(playerId) {
       const record = recordOf(playerId);
       return {
@@ -96,7 +115,7 @@ export function createChallenges(ports) {
       const challenge = findChallenge(challengeId);
       const evidence = evidenceFor(playerId, fact, challenge?.kind === ChallengeKind.BUILD);
       const result = completeChallenge(recordOf(playerId), challengeId, evidence);
-      challengeRecords.save(result.record);
+      save(result.record);
       return { challenge: result.challenge, rewards: deliver(playerId, result.rewards) };
     },
 

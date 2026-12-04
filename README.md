@@ -15,6 +15,9 @@ animals. Bridge out to them, gather what you need, and grow your corner of the s
 - **Your islands, protected.** Only you and your team can build on them.
 - **Teams and visiting.** Invite friends as members or co-owners, warp to other
   players' open islands, close yours to visitors, kick or ban, and chat with your team.
+- **Expeditions.** Gates on Expedition Island lead to private dungeons, trial
+  chambers, trail ruins, a stronghold with the End portal, and more, opened as you
+  finish challenges.
 - **Ore generators.** Your cobblestone generator sometimes makes ore; upgrade it
   through five tiers, all the way to diamonds.
 - **Challenges and daily rewards.** 31 challenges with rewards, a daily reward

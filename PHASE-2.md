@@ -178,6 +178,18 @@ add-on.
   Details: [docs/server-operations.md](docs/server-operations.md#how-retired-islands-are-cleared).
 - [ ] Gumdum checks Start Over in game: both confirmations, the emptied inventory
   and ender chest, the new islands, the old ones locked, and the once-a-day wait.
+- [x] Expeditions, `gumdum_skyblock_expeditions` 0.1.0 with challenges 0.1.3
+  (companion contract 1.3.0): built 2026-12-04 with Gumdum's four recommended
+  answers. See [Expeditions: design](#expeditions-design-gumdum-approved-2026-12-04).
+- [ ] Expeditions on a throwaway server with the built kit, then live once Gumdum
+  says so.
+- [ ] Gumdum checks expeditions in game: travel and Return, a closed gate, a gate
+  opening after the Settler challenges, building and entering, a teammate joining,
+  the exit pads, a Hardcore player inside, loot in the chests, and twelve Eyes of
+  Ender lighting the stronghold's portal into the End.
+- [ ] Expeditions 0.2.0: village, pillager outpost, and shipwreck with a treasure
+  map and buried treasure. 0.3.0: desert and jungle temples, mineshaft, ocean
+  monument. 0.4.0: woodland mansion and ancient city.
 - [ ] Gumdum checks the visuals in game with Vibrant Visuals on, on a PC and a
   phone (morning, noon, sunset, night, and looking down off an island edge), and
   once with it off to confirm nothing changes. Then tune the numbers.
@@ -520,3 +532,77 @@ Changes from the design while building:
 
 Tested on a throwaway server and deployed 2026-12-04. Still open: Gumdum's
 two-player check (section 6).
+
+---
+
+## Expeditions: design (Gumdum approved, 2026-12-04)
+
+Asked for: villages, ocean monuments, the End portal, trial chambers, a pillager
+outpost, a shipwreck with its map and a patch of land to dig the treasure up, and the
+rest of Minecraft's structures, as instances players enter, opened by achievements.
+
+Gumdum's answers (all recommended):
+
+1. Private per team: built fresh for the party, cleared after everyone leaves and a
+   cooldown passes.
+2. Expedition Island: one shared island by the lobby with a gate per structure; a
+   gate opens for a player once they have earned it; leaving brings you back to it.
+3. Hardcore players may go in, and deaths inside count.
+4. Our own builds for anything Bedrock cannot place itself.
+
+### What the throwaway test showed (2026-12-04, BDS 1.26.66.1, void world)
+
+- `placeJigsawStructure` places `minecraft:trial_chambers` (122 x 52 x 108, 18 trial
+  spawners, 12 vaults) and `minecraft:trail_ruins` (26 x 19 x 52; its suspicious
+  gravel falls without ground under it). Every other id is refused: villages,
+  pillager outposts, ancient cities, bastions, ruined portals, shipwrecks, buried
+  treasure, temples, mineshafts, monuments, mansions, fortresses, strongholds, End
+  cities, igloos, swamp huts, ocean ruins, and "abandoned camp" / "camp".
+- `placeFeature('minecraft:amethyst_geode_feature')` works; no dungeon, desert well,
+  ruined portal, or End gateway feature names exist.
+- End portal frames set by a script do not light a portal, but filling the 3 x 3 with
+  `end_portal` blocks does.
+- The void server's Nether has fortresses, bastions, and ruined portals, and its End
+  has the main island with its crystals and End cities. So Nether Fortress, Bastion,
+  End City, and End Gateway need no gate.
+- Guardians, elder guardians, pillagers, vindicators, the warden, blazes, wither
+  skeletons, and piglin brutes all spawn from a script (`minecraft:evoker` is not an
+  id; Bedrock's is `minecraft:evocation_illager`). Whether a spawned captain carries
+  the banner, and whether a script-built village counts as a village for jobs and
+  raids, needs a player and is not settled yet.
+- A behaviour-pack item (for the treasure map) loads.
+
+### How it is built (0.1.0)
+
+- Gates open with the challenge tiers on the current run (`domain/expeditions/expedition-unlocks.js`):
+  Ruined Portal, Dungeon, Amethyst Geode, and Camp when the Settler tier opens; Trail
+  Ruins when Builder opens; Trial Chamber when Master opens; Stronghold after 5
+  Master challenges. Later: Village, Mineshaft (Settler); Pillager Outpost,
+  Shipwreck, Desert and Jungle Temples (Builder); Monument, Mansion (Master); Ancient
+  City (every Master challenge).
+- The challenges add-on publishes a `challenge_fact` (contract 1.3.0) whenever a
+  player's finished challenges change, and answers `facts_request`.
+- Expedition Island is 45 x 45 at 0, 63, -48 with 16 gates on its walls and a bridge
+  to the lobby; nobody can break or build on it. Gates for later releases stand
+  barred with iron bars.
+- Instances sit in squares along z = -200 000, 512 apart, 144 x 144 (9 x 9 chunks).
+  One live expedition per owner, 16 at once. Cleared after 5 minutes empty, unless a
+  party member logged out inside within the last 24 hours.
+- Travel to Expedition Island remembers where you were; Return takes you back there.
+  Every trip needs solid ground under you.
+- The dungeon and stronghold get their monsters from a spawn rule while the party is
+  inside (a script cannot set what a spawner spawns).
+- The stronghold's 12 frames each start with an eye one time in ten; the add-on
+  lights the portal when all twelve hold one.
+
+Defaults Claude chose (change any): the add-on's name, the unlock table, the
+5-minute and 24-hour timers, 16 live expeditions, the camp being our own (Bedrock has
+no camp structure), and every structure but the trial chamber, trail ruins, and geode
+being our own build.
+
+### Build status (built 2026-12-04)
+
+Built and tested locally (157 Node tests, including a fake-world run of travel,
+a closed gate, unlocking, building, entering, leaving, and Return). Not on the server
+yet; needs a throwaway run of the built kit (loot-table command, chamber placement in
+the full hill, build times) and then Gumdum's go-ahead.

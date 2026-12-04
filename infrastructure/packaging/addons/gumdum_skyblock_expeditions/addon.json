@@ -1,0 +1,6 @@
+{
+  "name": "gumdum_skyblock_expeditions",
+  "title": "Gumdum Skyblock Expeditions",
+  "entry": "presentation/composition/expeditions/main.js",
+  "version_file": "presentation/composition/expeditions/version.js"
+}

@@ -37,14 +37,15 @@ world.afterEvents.worldLoad.subscribe(() => {
 
 function start() {
   const store = createJsonStore({ world, log });
+  const bus = createCompanionBus({ system, log });
   const challenges = createChallenges({
     challengeRecords: createChallengeRecordRepository(store, log),
     playerFacts: createMemoryRepository(fact => fact.playerId),
     calendar: createCalendar(),
     inventories: createInventories({ world, ItemStack, log }),
     surroundings: createSurroundings({ world }),
+    companionBus: bus,
   });
-  const bus = createCompanionBus({ system, log });
   const module = createCompanionModule({
     system,
     log,
@@ -86,6 +87,10 @@ function start() {
       }
       return;
     }
+    if (event.id === FACTS_REQUEST_ROUTE && isFromScript(event)) {
+      challenges.publishAll();
+      return;
+    }
     const player = module.openRequestFrom(event);
     if (player) {
       system.run(() => forms.open(player));
@@ -93,6 +98,7 @@ function start() {
   });
   module.start();
   bus.publish(FACTS_REQUEST_ROUTE, 'refresh');
+  challenges.publishAll();
 
   // The starter kit as soon as a player's run has an island, and the daily reward reminder once
   // per session: after arrival has settled, in chat with a chime and on the on-screen display.

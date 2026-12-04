@@ -34,8 +34,13 @@
 - Teams (owner, co-owner, and member, with invites) in `gumdum_skyblock_protection`
   0.2.0, and `gumdum_skyblock_teams`: island warps, open or closed islands, kick and
   ban, and team chat (see [Your team](playing.md#your-team) and
-  [Visiting islands](playing.md#visiting-islands)). Being tested before it goes on
-  Gumdum's server.
+  [Visiting islands](playing.md#visiting-islands)). On Gumdum's server since
+  2026-12-04.
+- `gumdum_skyblock_expeditions` 0.1.0: Expedition Island by the lobby and private
+  instances of a ruined portal, dungeon, amethyst geode, camp, trail ruins, trial
+  chamber, and stronghold (with the End portal), opened by challenges (see
+  [Expeditions](playing.md#expeditions)). Being tested before it goes on Gumdum's
+  server.
 
 ## Planned
 
@@ -51,3 +56,6 @@ its own `gumdum_skyblock_<name>` add-on.
 - `gumdum_skyblock_achievements`: achievements across Gumdum servers.
 - `gumdum_skyblock_economy`: island coins, a shop, player trading, and an auction house.
 - A Skyblock-style Nether.
+- More expeditions: village, pillager outpost, shipwreck with a treasure map and
+  buried treasure, desert and jungle temples, mineshaft, ocean monument, woodland
+  mansion, and ancient city.
