@@ -159,6 +159,11 @@ add-on.
   fragment, soul sand, quartz, glowstone) in a slot of the Nether, built the way
   the overworld islands are. Bedrock may not let an add-on make the Nether void;
   this needs a feasibility test first.
+- [ ] Skyblock visuals, `gumdum_skyblock_visuals`: our own Vibrant Visuals look
+  (sky, light, water, and colour), sent to every player by the server. Gumdum
+  chose to build our own rather than reuse Prizma (2026-12-04). Design waiting
+  for approval: see
+  [Skyblock visuals: design](#skyblock-visuals-design-for-approval-2026-12-04).
 
 ## 7. Server housekeeping
 
@@ -166,6 +171,13 @@ add-on.
   bridge health check, and the website's server status (owned outside this
   repository).
 - [ ] Watch the first real Discord posts and tune the wording if needed.
+- [ ] Decide whether players may use their own packs here. The server sets
+  `texturepack-required=true` so everyone gets the Realm Book icon and Hardcore
+  hearts. A Mojang bug report (MCPE-136868) says a world that requires its packs
+  ignores the player's Global Resources, which is the likely reason Gumdum's
+  Prizma and Zephyr (Marketplace packs) do not show here. Setting it to `false`
+  would let them work, but a player who declines our packs would lose the book
+  icon, the hearts, and the Skyblock visuals. Not tested on our server yet.
 
 ---
 
@@ -232,3 +244,92 @@ cobblestone generator and a lava-above stone generator each re-formed their bloc
 23 to 30 ticks after it was removed, the lava source stayed lava, and swapping the
 formed block for `minecraft:diamond_ore` worked. The "lucky drops" fallback was
 not needed.
+
+---
+
+## Skyblock visuals: design for approval (2026-12-04)
+
+**Why:** Skyblock is islands floating in an endless sky, and the vanilla Vibrant
+Visuals look was tuned for ground worlds. Below every island there is only void,
+which reads as a dark pit instead of open sky. Gumdum asked for a Prizma-like look.
+Prizma is "all rights reserved" and Marketplace-only, so it cannot be bundled or
+adapted; shader packs such as Mirai replace the game's shader files and need every
+player to install a patch tool, so a server cannot send them. A resource pack made
+with Mojang's documented Vibrant Visuals settings is the one kind the server can
+send to everyone.
+
+### What players get
+
+- The look arrives with the other Skyblock packs on join. Nothing to install.
+- It only shows for players who switch on **Settings → Video → Graphics Mode →
+  Vibrant Visuals**, on devices that support it. Everyone else sees the normal look.
+- It changes nothing about gameplay: no blocks, items, or rules.
+- Overworld only. The Nether and the End keep vanilla's look.
+
+### What changes
+
+| Part | Plan |
+|---|---|
+| ☁️ Sky and horizon | The horizon fades into soft haze below the islands, so the void reads as open sky rather than a black pit. Warmer sunrise and sunset colours, changing through the day. |
+| ☀️ Sun and moon | Sun and moon colour and strength tuned for islands lit from every side. Nights a little easier to read than vanilla, so Hardcore players can see a cliff edge (see decision 2). |
+| 🎨 Colour | A gentle lift in saturation and contrast. Uses a cheaper tone-mapping mode (Reinhard), not the filmic ones Mojang says cost more, so phones keep their frame rate. |
+| 💧 Water | Clearer, bluer water with caustics (light patterns) and gentle waves, so a cobblestone generator still looks calm. |
+| 🌫️ Fog | Distant islands fade into light haze instead of a hard cut-off, plus soft light shafts at sunrise. |
+| 📖 Realm Book | The book item gets shine and a soft glow (our only custom texture). |
+
+Not in it: no copies of vanilla block textures (vanilla already has Vibrant Visuals
+materials, and copying Mojang's art into a public repo is a licensing risk), no
+shader replacement, no new point lights (Mojang calls them "considerably more
+resource-intensive"), and no per-island looks. Scripts cannot change biomes, so
+the whole overworld is plains and gets one Skyblock look.
+
+### How it is built
+
+- A new **resource-pack-only** add-on, `gumdum_skyblock_visuals` 0.1.0, so it can
+  be removed without touching anything else, like Hardcore hearts. The build
+  script today requires a behavior pack with a script; it gets a small change to
+  accept an add-on that is only a resource pack.
+- Manifest: `"capabilities": ["pbr"]` and `min_engine_version` 1.21.120 or higher,
+  as Mojang requires (both of our current resource packs already have this).
+- Files, all documented on Microsoft Learn's Vibrant Visuals pages:
+  `atmospherics/atmospherics.json`, `lighting/global.json`,
+  `color_grading/color_grading.json`, `water/water.json`,
+  `fogs/` (the plains fog with volumetric settings), and a texture set for the
+  Realm Book. Values that change with the time of day use Mojang's keyframe format.
+- Since 1.21.90, vanilla's per-biome settings win over a pack's global files. The
+  vanilla plains biome points at the default (global) settings, so our global files
+  should apply. If the test shows they do not, the pack also ships
+  `biomes/plains.client_biome.json` pointing plains at our own settings.
+- DDD assessment: NOT APPLICABLE. Art and settings files plus a packaging change;
+  no gameplay rule.
+- It ships in the `.mcworld`, the server kit, and the `.mcaddon` like the others,
+  and goes onto production with the usual backup-and-bind procedure.
+
+### Testing
+
+1. On a throwaway BDS: confirm the server sends the pack, Vibrant Visuals stays
+   available, and our sky, light, and water settings actually take effect (not
+   vanilla's).
+2. Gumdum looks at it on a PC and on a phone with Vibrant Visuals on (morning,
+   noon, sunset, and night, standing on an island edge looking down), and once
+   with it off to confirm nothing changes.
+3. Tune numbers from Gumdum's screenshots before deploying.
+
+### Risks
+
+- Mojang changes the Vibrant Visuals formats often (the point-light file was
+  renamed in 1.21.120). A future update may need the files adjusted.
+- If we ever ship the plains biome file, it replaces vanilla's whole plains entry
+  (fog, water colour, ambient sounds), so it must be re-checked after updates.
+- Players' own Prizma does not stack on top while the server requires its packs
+  (see section 7).
+
+### Decisions for Gumdum
+
+1. **Mood.** A: **Golden sky islands** (warm, dreamy sunsets, soft haze;
+   recommended, closest to the Prizma feel and fits "islands in the sky").
+   B: **Crisp and clear** (close to vanilla, cleaner long views). C: **Moody**
+   (darker nights and heavier fog, more dramatic, harder in Hardcore).
+2. **Nights.** Slightly brighter than vanilla (recommended) or vanilla-dark.
+3. **Packaging.** Its own add-on (recommended, removable on its own) or folded into
+   the main resource pack.
