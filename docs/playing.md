@@ -123,7 +123,8 @@ both get them.
 Hardcore players see hardcore hearts (the ones with eyes); Survival players see
 normal hearts. Poison and wither show as their hardcore versions. While you have
 absorption hearts (from a golden apple, say) or extra maximum health, the normal
-hearts come back so the count stays right.
+hearts come back so the count stays right. Hardcore hearts come with the server's
+packs, so accept the download when you join.
 
 ## Vibrant Visuals
 
@@ -137,12 +138,13 @@ you join (not every device supports it). With it off, everything looks like norm
 Minecraft. It is only a look; it changes nothing about how the game plays. The
 Nether and the End keep their usual look.
 
-**Your own packs (Global Resources).** Gumdum's server requires its own packs, so
-everyone gets the Realm Book, hardcore hearts, and this look. While a server
-requires its packs, Minecraft ignores your **Global Resources**, so packs you
-turned on there (Marketplace texture packs such as Prizma, or sound packs such
-as Zephyr) work in your single-player worlds but not here. That is expected, not
-a fault in your packs.
+**Accept the server's packs, and keep your own.** When you join, Minecraft asks
+whether to download the server's packs: say **yes**. They carry the Realm Book's
+picture, hardcore hearts, and this look. Your own **Global Resources** packs
+(Marketplace texture packs such as Prizma, or sound packs such as Zephyr) work
+here too, on top of ours. A sky pack like Prizma replaces this look with its own;
+hearts and the Realm Book keep working. If you say no, the game still works, but
+Hardcore players get normal hearts and the Realm Book shows without its picture.
 
 ## Commands
 

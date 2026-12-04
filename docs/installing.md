@@ -149,8 +149,11 @@ without it.
 
    taking each `pack_id` and `version` from the pack's `manifest.json` header.
 4. Set `texturepack-required=true` in `server.properties` and start the server.
-   With it on, players get every resource pack, but Minecraft ignores their own
-   Global Resources packs while they play here.
+   With it on, every player gets the resource packs, but Minecraft ignores their
+   own Global Resources packs on your server. With `false`, players choose: those
+   who accept get everything and can keep their own packs; those who decline get
+   normal hearts and a Realm Book without its picture. Gumdum's server uses
+   `false`.
 
 </details>
 

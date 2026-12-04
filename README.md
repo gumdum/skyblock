@@ -36,6 +36,10 @@ Join Gumdum's server from Minecraft (Bedrock Edition) either way:
 - **Add the server:** **Servers → Add Server**, address `skyblock.gumdum.com`,
   port `19136`.
 
+When Minecraft asks to download the server's packs, say **yes**: they carry
+hardcore hearts, the Realm Book's picture, and Skyblock's Vibrant Visuals look.
+Your own packs (Global Resources) keep working on top.
+
 See [How to play](docs/playing.md).
 
 ## Run it yourself

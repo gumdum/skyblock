@@ -222,13 +222,13 @@ test('Hardcore players get hardcore hearts, Survival players never do, and a dea
   fake.formAnswers.push({ selection: 0 });
   commands.get('skyblock:hardcore')({ sourceEntity: pat });
   await until(() => pat.titles.some(title => title.text.startsWith(HEARTS_MARKER)));
-  assert.ok(pat.titles.at(-1).text.includes('h9n;'));
+  assert.ok(pat.titles.at(-1).text.includes('§9§n'));
   assert.equal(pat.titles.at(-1).options.fadeInDuration, 0);
 
   pat.health.currentValue = 7;
   pat.effects.add('poison');
-  await until(() => pat.titles.at(-1).text.includes('h3q;'), 20);
-  assert.ok(pat.titles.at(-1).text.includes('h0p;') && pat.titles.at(-1).text.includes('h4e;'));
+  await until(() => pat.titles.at(-1).text.includes('§3§q'), 20);
+  assert.ok(pat.titles.at(-1).text.includes('§0§p') && pat.titles.at(-1).text.includes('§4§e'));
   pat.effects.add('absorption');
   await until(() => pat.titles.at(-1).text === HEARTS_OFF, 20);
   pat.effects.clear();

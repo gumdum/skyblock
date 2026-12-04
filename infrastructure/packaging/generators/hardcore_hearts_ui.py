@@ -2,13 +2,13 @@
 """Generate the gumdum_skyblock_hardcore_hearts resource-pack UI.
 
 Bedrock only draws hardcore hearts for a whole hardcore world, so the pack draws its own row.
-The script sends each Hardcore player a hidden title (see
-presentation/hud/hardcore-hearts-token.js); this UI:
+The script sends each Hardcore player a hidden title made only of formatting codes, so it draws
+nothing even without this pack (see presentation/hud/hardcore-hearts-token.js); this UI:
 
   * hides any title that carries the Skyblock marker, so the token is never seen;
   * hides vanilla's heart renderer while the hearts token is present;
   * draws ten hearts from vanilla's own textures/ui/hardcore/* textures, one image per heart
-    and fill, each shown only while the token holds that heart's fragment (h<slot><code>;).
+    and fill, each shown only while the token holds that heart's fragment (§<slot>§<code>).
 
 The output is committed so the pack can be read and reviewed; test_hardcore_hearts_ui.py fails
 when it drifts from this generator.
@@ -62,7 +62,7 @@ def visible_when(expression: str) -> dict:
 
 
 def fragment(slot: int, code: str) -> str:
-    return f"h{slot}{code};"
+    return f"§{slot}§{code}"
 
 
 def hearts_file() -> dict:

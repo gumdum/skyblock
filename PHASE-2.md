@@ -188,13 +188,14 @@ add-on.
   bridge health check, and the website's server status (owned outside this
   repository).
 - [ ] Watch the first real Discord posts and tune the wording if needed.
-- [ ] Decide whether players may use their own packs here. The server sets
-  `texturepack-required=true` so everyone gets the Realm Book icon and Hardcore
-  hearts. A Mojang bug report (MCPE-136868) says a world that requires its packs
-  ignores the player's Global Resources, which is the likely reason Gumdum's
-  Prizma and Zephyr (Marketplace packs) do not show here. Setting it to `false`
-  would let them work, but a player who declines our packs would lose the book
-  icon, the hearts, and the Skyblock visuals. Not tested on our server yet.
+- [x] Players may use their own packs: Gumdum turned `texturepack-required` off on
+  2026-12-04 after testing on his Xbox. Accepting our packs with Prizma and Zephyr
+  on, hardcore hearts, the Realm Book, and Zephyr's sounds all worked; Prizma's
+  sky replaces ours. Declining showed the hearts title as raw text, so
+  `gumdum_skyblock_hardcore_hearts` 0.1.4 builds the title from formatting codes
+  only, which Minecraft never draws.
+- [ ] Gumdum checks hearts 0.1.4 on his Xbox: decline the packs as a Hardcore
+  player and see no text (normal hearts), then accept and see hardcore hearts.
 
 ---
 

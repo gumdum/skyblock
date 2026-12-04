@@ -40,6 +40,20 @@ test('every heart kind and fill shows exactly the matching vanilla hardcore text
   }
 });
 
+test('the title draws nothing without the pack: only formatting codes, never obfuscated', () => {
+  const titles = [encodeHeartRow(null)];
+  for (const kind of Object.keys(FILL_CODES)) {
+    for (const health of [0, 1, 7, 20]) {
+      const vitals = { health, maxHealth: 20, poisoned: kind === 'poison', withered: kind === 'wither', absorbing: false };
+      titles.push(encodeHeartRow(heartRow({ mode: 'hardcore', vitals })));
+    }
+  }
+  for (const title of titles) {
+    assert.equal(title.replace(/§./gu, ''), '', `${title} has visible text`);
+    assert.ok(!title.includes('§k'), `${title} would obfuscate`);
+  }
+});
+
 test('the pack hides titles and vanilla hearts on exactly the script markers', () => {
   const marker = /'([^']+)'/;
   assert.equal(marker.exec(hud['hud_title_text/title_frame'].bindings[1].source_property_name)[1], TITLE_MARKER);
