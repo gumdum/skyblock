@@ -1,0 +1,385 @@
+// Turns one island (theme + placement + seed) into ordered, absolute build steps. Pure data:
+// the application layer hands these steps to whatever writes blocks into the world.
+//
+// Step shapes:
+//   { op: 'fill', from: {x,y,z}, to: {x,y,z}, block }
+//   { op: 'block', at: {x,y,z}, block }
+//   { op: 'feature', at: {x,y,z}, name, fallbackBlock }
+//   { op: 'entity', at: {x,y,z}, type }
+import { islandColumns } from './island-shape.js';
+import { treeBlocks, TREE_FOOTPRINT } from './tree-shapes.js';
+import { themeById } from './biome-themes.js';
+import { createRandom, deriveSeed } from '../shared/value-objects/seeded-random.js';
+import { DomainError } from '../shared/errors/domain-error.js';
+
+const AIR = 'minecraft:air';
+const WATER = 'minecraft:water';
+const PLANTABLE_FOR_CANE = new Set(['minecraft:sand', 'minecraft:red_sand', 'minecraft:dirt', 'minecraft:grass_block', 'minecraft:mud']);
+const SUBSURFACE_DEPTH = 3;
+
+const key = (x, z) => `${x},${z}`;
+const NEIGHBOURS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+function chooseSurface(theme, random) {
+  return theme.surfaceMix ? random.weighted(theme.surfaceMix).block : theme.surface;
+}
+
+function coreBlockAt(theme, y) {
+  if (theme.coreBands?.length) {
+    const bands = theme.coreBands;
+    return bands[((y % bands.length) + bands.length) % bands.length];
+  }
+  return theme.core;
+}
+
+export function buildIslandBlueprint({ archipelagoCenter, island }) {
+  const theme = themeById(island.themeId);
+  if (!theme) {
+    throw new DomainError('unknown_theme', `No theme named ${island.themeId}`);
+  }
+  const random = createRandom(deriveSeed(island.seed, 'blueprint'));
+  const cx = archipelagoCenter.x + island.offset.dx;
+  const cy = archipelagoCenter.y + island.offset.dy;
+  const cz = archipelagoCenter.z + island.offset.dz;
+
+  // Column model, in absolute coordinates, editable while we plan.
+  const columns = new Map();
+  for (const column of islandColumns({ seed: island.seed, radius: island.radius, depth: theme.depth })) {
+    let top = column.top;
+    if (theme.peak && column.edge < 0.6) {
+      top += Math.round(random.int(theme.peak.height[0], theme.peak.height[1]) * (1 - column.edge / 0.6) * 0.8);
+    }
+    columns.set(key(cx + column.dx, cz + column.dz), {
+      x: cx + column.dx,
+      z: cz + column.dz,
+      top: cy + top,
+      bottom: cy + column.bottom,
+      edge: column.edge,
+      surface: chooseSurface(theme, random),
+    });
+  }
+
+  const steps = [];
+  const occupied = new Set();      // surface cells with something standing on them
+  const poolCells = new Set();     // cells holding liquid
+  const nearLiquid = new Set();    // cells next to liquid (keep flammables and trees away)
+  const replacements = [];         // single-block overrides applied after terrain
+  const interior = [...columns.values()].filter(column => column.edge < 0.7);
+
+  // Pools: carve into the surface, never above a missing block, rim the edge.
+  for (const pool of theme.pools ?? []) {
+    const size = random.int(pool.size[0], pool.size[1]);
+    let plan = null;
+    for (const start of random.shuffle(interior.filter(c => c.edge < 0.45 && !poolCells.has(key(c.x, c.z)))).slice(0, 25)) {
+      plan = planPool(start, size, columns, poolCells, random);
+      if (plan) {
+        break;
+      }
+    }
+    if (!plan) {
+      continue;
+    }
+    const { cells, ring, level } = plan;
+    for (const cell of cells) {
+      cell.pool = { level, liquid: pool.liquid };
+      poolCells.add(key(cell.x, cell.z));
+      occupied.add(key(cell.x, cell.z));
+    }
+    // Banks are flattened to the water line so the pool is sealed and cane can grow beside it.
+    for (const neighbour of ring) {
+      neighbour.top = level;
+      nearLiquid.add(key(neighbour.x, neighbour.z));
+      if (pool.rim) {
+        neighbour.surface = pool.rim;
+      }
+    }
+    // Lava ignites flammables up to two blocks away; keep plants clear of it.
+    if (pool.liquid === 'minecraft:lava') {
+      for (const cell of cells) {
+        for (let dx = -2; dx <= 2; dx += 1) {
+          for (let dz = -2; dz <= 2; dz += 1) {
+            nearLiquid.add(key(cell.x + dx, cell.z + dz));
+          }
+        }
+      }
+    }
+    if (pool.lily) {
+      for (const cell of cells) {
+        if (random.chance(0.4)) {
+          replacements.push({ op: 'block', at: { x: cell.x, y: level + 1, z: cell.z }, block: 'minecraft:waterlily' });
+        }
+      }
+    }
+  }
+
+  // Patches swap the surface block on a few random cells (ice, clay, gravel, snow).
+  for (const patch of theme.patches ?? []) {
+    const count = random.int(patch.count[0], patch.count[1]);
+    for (const cell of random.shuffle(interior.filter(c => !poolCells.has(key(c.x, c.z)))).slice(0, count)) {
+      cell.surface = patch.block;
+    }
+  }
+
+  // Terrain: one fill per run of identical blocks in each column.
+  for (const column of columns.values()) {
+    const top = column.pool ? column.pool.level : column.top;
+    const runs = [];
+    for (let y = column.bottom; y <= top; y += 1) {
+      let block;
+      if (y === top) {
+        block = column.pool ? column.pool.liquid : column.surface;
+      } else if (y >= top - SUBSURFACE_DEPTH) {
+        block = theme.subsurface;
+      } else {
+        block = coreBlockAt(theme, y);
+      }
+      const last = runs[runs.length - 1];
+      if (last && last.block === block && last.to === y - 1) {
+        last.to = y;
+      } else {
+        runs.push({ block, from: y, to: y });
+      }
+    }
+    for (const run of runs) {
+      steps.push({ op: 'fill', from: { x: column.x, y: run.from, z: column.z }, to: { x: column.x, y: run.to, z: column.z }, block: run.block });
+    }
+    if (column.pool && column.top > column.pool.level) {
+      steps.push({ op: 'fill', from: { x: column.x, y: column.pool.level + 1, z: column.z }, to: { x: column.x, y: column.top, z: column.z }, block: AIR });
+    }
+  }
+
+  // Ores: hidden in the core, a few exposed on top so a bare start can reach them.
+  for (const ore of theme.ores ?? []) {
+    const count = random.int(ore.count[0], ore.count[1]);
+    const exposed = Math.min(count, ore.exposed ?? 0);
+    const solid = random.shuffle(interior.filter(c => !poolCells.has(key(c.x, c.z)) && !c.pool));
+    for (let index = 0; index < count && index < solid.length; index += 1) {
+      const column = solid[index];
+      if (index < exposed) {
+        column.surface = ore.block;
+        steps.push({ op: 'block', at: { x: column.x, y: column.top, z: column.z }, block: ore.block });
+      } else if (column.top - column.bottom >= 4) {
+        const y = random.int(column.bottom + 1, column.top - SUBSURFACE_DEPTH - 1);
+        steps.push({ op: 'block', at: { x: column.x, y, z: column.z }, block: ore.block });
+      }
+    }
+  }
+
+  // Spikes (ice spikes): tall pillars with a shorter collar.
+  if (theme.spikes) {
+    const count = random.int(theme.spikes.count[0], theme.spikes.count[1]);
+    for (const column of random.shuffle(interior.filter(c => c.edge < 0.55)).slice(0, count)) {
+      const height = random.int(theme.spikes.height[0], theme.spikes.height[1]);
+      steps.push({ op: 'fill', from: { x: column.x, y: column.top + 1, z: column.z }, to: { x: column.x, y: column.top + height, z: column.z }, block: theme.spikes.block });
+      occupied.add(key(column.x, column.z));
+      for (const [dx, dz] of NEIGHBOURS) {
+        const side = columns.get(key(column.x + dx, column.z + dz));
+        if (side && !occupied.has(key(side.x, side.z))) {
+          steps.push({ op: 'fill', from: { x: side.x, y: side.top + 1, z: side.z }, to: { x: side.x, y: side.top + Math.max(1, Math.floor(height / 3)), z: side.z }, block: theme.spikes.block });
+          occupied.add(key(side.x, side.z));
+        }
+      }
+    }
+  }
+
+  // Trees keep their footprint inside the island and away from liquid and each other.
+  const trees = [];
+  for (const tree of theme.trees ?? []) {
+    const count = random.int(tree.count[0], tree.count[1]);
+    const footprint = TREE_FOOTPRINT[tree.kind] ?? 2;
+    const maxEdge = Math.max(0.2, 0.75 - footprint / Math.max(island.radius, 1));
+    const free = c => !occupied.has(key(c.x, c.z)) && !nearLiquid.has(key(c.x, c.z));
+    // Home is small: its one tree goes just off centre so the player spawns beside it, not
+    // inside it. Everywhere else trees keep their canopy over the island.
+    const options = island.id === 'home'
+      ? [...columns.values()].filter(c => free(c) && Math.hypot(c.x - cx, c.z - cz) >= 2 && Math.hypot(c.x - cx, c.z - cz) <= 2.9)
+      : interior.filter(c => free(c) && c.edge <= maxEdge);
+    let planted = 0;
+    for (const column of random.shuffle(options)) {
+      if (planted >= count) {
+        break;
+      }
+      if (trees.some(other => Math.hypot(other.x - column.x, other.z - column.z) < footprint + other.footprint + 1)) {
+        continue;
+      }
+      trees.push({ x: column.x, z: column.z, footprint });
+      occupied.add(key(column.x, column.z));
+      planted += 1;
+      for (const block of treeBlocks(tree.kind, random.fork(`tree-${column.x}-${column.z}`))) {
+        steps.push({ op: 'block', at: { x: column.x + block.dx, y: column.top + block.dy, z: column.z + block.dz }, block: block.block });
+        if (block.dy === 1) {
+          occupied.add(key(column.x + block.dx, column.z + block.dz));
+        }
+      }
+    }
+  }
+
+  const freeSurface = () => random.shuffle(interior.filter(c => !occupied.has(key(c.x, c.z)) && !poolCells.has(key(c.x, c.z))));
+
+  // Single standing blocks (bee nest, melons).
+  for (const item of theme.blocks ?? []) {
+    const count = random.int(item.count[0], item.count[1]);
+    for (const column of freeSurface().slice(0, count)) {
+      steps.push({ op: 'block', at: { x: column.x, y: column.top + 1, z: column.z }, block: item.block });
+      occupied.add(key(column.x, column.z));
+    }
+  }
+
+  // Vanilla features (bamboo) with a plain block fallback if the feature cannot be placed.
+  for (const feature of theme.features ?? []) {
+    const count = random.int(feature.count[0], feature.count[1]);
+    for (const column of freeSurface().slice(0, count)) {
+      steps.push({ op: 'feature', at: { x: column.x, y: column.top + 1, z: column.z }, name: feature.name, fallbackBlock: feature.fallbackBlock });
+      occupied.add(key(column.x, column.z));
+    }
+  }
+
+  // Sugar cane on plantable ground directly beside water.
+  if (theme.sugarCane) {
+    let canes = 0;
+    for (const column of freeSurface()) {
+      if (canes >= 4) {
+        break;
+      }
+      const besideWater = NEIGHBOURS.some(([dx, dz]) => {
+        const neighbour = columns.get(key(column.x + dx, column.z + dz));
+        return neighbour?.pool?.liquid === WATER && neighbour.pool.level === column.top;
+      });
+      if (!besideWater || !PLANTABLE_FOR_CANE.has(column.surface)) {
+        continue;
+      }
+      const height = random.int(1, 3);
+      steps.push({ op: 'fill', from: { x: column.x, y: column.top + 1, z: column.z }, to: { x: column.x, y: column.top + height, z: column.z }, block: 'minecraft:sugar_cane' });
+      occupied.add(key(column.x, column.z));
+      canes += 1;
+    }
+  }
+
+  // Scatter: grass, flowers, cactus (spaced), dead bushes, carpets.
+  for (const scatter of theme.scatter ?? []) {
+    for (const column of interior) {
+      const cell = key(column.x, column.z);
+      if (occupied.has(cell) || poolCells.has(cell) || nearLiquid.has(cell) || !random.chance(scatter.density)) {
+        continue;
+      }
+      if (scatter.spaced && NEIGHBOURS.some(([dx, dz]) => occupied.has(key(column.x + dx, column.z + dz)))) {
+        continue;
+      }
+      steps.push({ op: 'block', at: { x: column.x, y: column.top + 1, z: column.z }, block: random.pick(scatter.blocks) });
+      occupied.add(cell);
+    }
+  }
+
+  // Snow cover goes on every remaining open surface cell.
+  if (theme.cover) {
+    for (const column of columns.values()) {
+      const cell = key(column.x, column.z);
+      if (!occupied.has(cell) && !poolCells.has(cell)) {
+        steps.push({ op: 'block', at: { x: column.x, y: column.top + 1, z: column.z }, block: theme.cover });
+      }
+    }
+  }
+
+  steps.push(...replacements);
+
+  // Signature animals last, standing on open ground (or in the pool for aquatic ones).
+  for (const mob of theme.mobs ?? []) {
+    const count = random.int(mob.count[0], mob.count[1]);
+    const places = mob.inPool
+      ? random.shuffle([...columns.values()].filter(c => c.pool?.liquid === WATER))
+      : freeSurface();
+    for (const column of places.slice(0, count)) {
+      const y = mob.inPool ? column.pool.level : column.top + 1;
+      steps.push({ op: 'entity', at: { x: column.x + 0.5, y, z: column.z + 0.5 }, type: mob.type });
+    }
+  }
+
+  const spawn = findSpawn(steps, columns, cx, cy, cz);
+
+  return Object.freeze({
+    islandId: island.id,
+    themeId: theme.id,
+    centre: { x: cx, y: cy, z: cz },
+    spawn,
+    bounds: boundsOf(steps),
+    steps,
+  });
+}
+
+// The open spot nearest the centre with solid ground below and two free blocks above.
+function findSpawn(steps, columns, cx, cy, cz) {
+  const filled = new Set();
+  for (const step of steps) {
+    if (step.op === 'block' && step.block !== AIR) {
+      filled.add(`${step.at.x},${step.at.y},${step.at.z}`);
+    } else if (step.op === 'fill' && step.block !== AIR) {
+      for (let y = step.from.y; y <= step.to.y; y += 1) {
+        filled.add(`${step.from.x},${y},${step.from.z}`);
+      }
+    }
+  }
+  const candidates = [...columns.values()]
+    .filter(column => !column.pool)
+    .sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz));
+  for (const column of candidates) {
+    const feet = `${column.x},${column.top + 1},${column.z}`;
+    const head = `${column.x},${column.top + 2},${column.z}`;
+    if (!filled.has(feet) && !filled.has(head)) {
+      return { x: column.x + 0.5, y: column.top + 1, z: column.z + 0.5 };
+    }
+  }
+  return { x: cx + 0.5, y: cy + 1, z: cz + 0.5 };
+}
+
+// Grows a pool from `start` and checks it is sealed: every pool cell has solid ground below the
+// water and every bank cell (4-neighbour) exists with solid ground at the water level.
+function planPool(start, size, columns, takenPools, random) {
+  const cells = [start];
+  const chosen = new Set([key(start.x, start.z)]);
+  for (let guard = 0; cells.length < size && guard < 40; guard += 1) {
+    const base = random.pick(cells);
+    const [dx, dz] = random.pick(NEIGHBOURS);
+    const next = columns.get(key(base.x + dx, base.z + dz));
+    if (next && !chosen.has(key(next.x, next.z)) && !takenPools.has(key(next.x, next.z)) && next.edge < 0.6) {
+      cells.push(next);
+      chosen.add(key(next.x, next.z));
+    }
+  }
+  const ring = new Map();
+  for (const cell of cells) {
+    for (const [dx, dz] of NEIGHBOURS) {
+      const neighbourKey = key(cell.x + dx, cell.z + dz);
+      if (chosen.has(neighbourKey)) {
+        continue;
+      }
+      const neighbour = columns.get(neighbourKey);
+      if (!neighbour || takenPools.has(neighbourKey)) {
+        return null;
+      }
+      ring.set(neighbourKey, neighbour);
+    }
+  }
+  const banks = [...ring.values()];
+  const level = Math.min(...cells.map(c => c.top), ...banks.map(c => c.top));
+  if (!cells.every(c => c.bottom < level) || !banks.every(c => c.bottom < level)) {
+    return null;
+  }
+  return { cells, ring: banks, level };
+}
+
+function boundsOf(steps) {
+  const min = { x: Infinity, y: Infinity, z: Infinity };
+  const max = { x: -Infinity, y: -Infinity, z: -Infinity };
+  for (const step of steps) {
+    for (const point of [step.at, step.from, step.to]) {
+      if (!point) {
+        continue;
+      }
+      for (const axis of ['x', 'y', 'z']) {
+        min[axis] = Math.min(min[axis], Math.floor(point[axis]));
+        max[axis] = Math.max(max[axis], Math.floor(point[axis]));
+      }
+    }
+  }
+  return { min, max };
+}

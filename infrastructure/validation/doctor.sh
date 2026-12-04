@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Skyblock doctor: syntax-checks every runtime module, runs all tests, and validates the pack.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$ROOT"
+
+echo "== node --check"
+find domain application infrastructure presentation -name '*.js' -print0 | xargs -0 -n1 node --check
+
+echo "== node --test"
+node --test 'domain/**/*.test.mjs' 'application/**/*.test.mjs' 'presentation/**/*.test.mjs'
+
+echo "== python tests"
+PYTHONDONTWRITEBYTECODE=1 python3 infrastructure/world/level-dat/test_void_world.py
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s infrastructure/server/herald -p 'test_*.py'
+
+echo "== pack check"
+PYTHONDONTWRITEBYTECODE=1 python3 infrastructure/packaging/build_pack.py --check
+
+echo "doctor: PASS"

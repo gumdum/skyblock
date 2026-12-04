@@ -1,0 +1,58 @@
+// Player-facing text and the on-screen display line. Formatting only; no game rules here.
+import { PlayMode } from '../../domain/players/play-mode.js';
+
+export const BRAND = '§6[Skyblock]§r';
+export const HARDCORE_MARK = '☠';
+
+export const say = text => `${BRAND} ${text}`;
+
+const THEMES = Object.freeze({
+  gold: { label: '§6', value: '§f' },
+  aqua: { label: '§b', value: '§f' },
+  white: { label: '§f', value: '§7' },
+});
+
+const DIMENSIONS = Object.freeze({ overworld: 'Overworld', nether: 'Nether', the_end: 'The End' });
+
+export function dimensionLabel(dimensionId) {
+  const id = String(dimensionId ?? '').replace('minecraft:', '');
+  return DIMENSIONS[id] ?? (id || 'Unknown');
+}
+
+export function modeLabel(mode) {
+  return mode === PlayMode.HARDCORE ? `§c${HARDCORE_MARK} Hardcore§r` : '§aSurvival§r';
+}
+
+// Builds the action-bar text for one player, or '' when there is nothing to show.
+export function hudText({ settings, location, dimensionId, status, buildProgress }) {
+  const colors = THEMES[settings.colorTheme] ?? THEMES.gold;
+  const parts = [];
+  if (buildProgress !== null && buildProgress !== undefined) {
+    parts.push(`§eBuilding your island… ${buildProgress}%§r`);
+  }
+  if (settings.showCoordinates && location) {
+    parts.push(`${colors.label}XYZ ${colors.value}${Math.floor(location.x)}, ${Math.floor(location.y)}, ${Math.floor(location.z)}§r`);
+  }
+  if (settings.showIslandDay && status?.active) {
+    parts.push(`${colors.label}Island Day ${colors.value}${status.islandDay}§r`);
+  }
+  if (settings.showDimension) {
+    parts.push(`${colors.label}World ${colors.value}${dimensionLabel(dimensionId)}§r`);
+  }
+  // Hardcore is always shown: it is the badge players earned.
+  if (status?.active && status.mode === PlayMode.HARDCORE) {
+    parts.push(`§c${HARDCORE_MARK} Hardcore §fDay ${status.hardcoreDays}§r`);
+  }
+  return parts.join(settings.style === 'stacked' ? '\n' : ' §8|§r ');
+}
+
+export function nameTagFor(name, mode) {
+  return mode === PlayMode.HARDCORE ? `§c${HARDCORE_MARK}§r ${name}` : name;
+}
+
+export function deathAnnouncement({ name, outcome, hardcoreDays }) {
+  if (outcome === 'retire_and_restart') {
+    return say(`§c${HARDCORE_MARK} ${name}'s Hardcore run ended on day ${hardcoreDays}.§r A new archipelago awaits.`);
+  }
+  return null;
+}

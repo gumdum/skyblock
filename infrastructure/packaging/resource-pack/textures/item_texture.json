@@ -1,0 +1,9 @@
+{
+  "resource_pack_name": "gumdum_skyblock_main RP",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "gumdum_realm_book": {
+      "textures": "textures/items/gumdum_realm_book"
+    }
+  }
+}

@@ -1,0 +1,81 @@
+// Writes blueprint steps into the overworld. Refuses (and reports) unloaded chunks instead of
+// writing into them; logs each unknown block or feature once and carries on.
+import { WriteResult } from '../../../application/ports/ports.js';
+
+function isUnloadedError(error) {
+  const text = `${error?.name ?? ''} ${error?.message ?? error ?? ''}`;
+  return /unloaded/i.test(text);
+}
+
+export function createBlockWriter({ dimension, BlockVolume, log }) {
+  const warned = new Set();
+
+  function warnOnce(id, text) {
+    if (!warned.has(id)) {
+      warned.add(id);
+      log?.warn(text);
+    }
+  }
+
+  function loaded(location) {
+    try {
+      return dimension.isChunkLoaded(location);
+    } catch {
+      return false;
+    }
+  }
+
+  function guard(location, action, what) {
+    if (!loaded(location)) {
+      return WriteResult.UNLOADED;
+    }
+    try {
+      action();
+      return WriteResult.OK;
+    } catch (error) {
+      if (isUnloadedError(error)) {
+        return WriteResult.UNLOADED;
+      }
+      warnOnce(what, `Skipped ${what}: ${error}`);
+      return WriteResult.SKIPPED;
+    }
+  }
+
+  function apply(step) {
+    switch (step.op) {
+      case 'fill': {
+        if (!loaded(step.to)) {
+          return WriteResult.UNLOADED;
+        }
+        const single = step.from.x === step.to.x && step.from.y === step.to.y && step.from.z === step.to.z;
+        return guard(step.from, () => (single
+          ? dimension.setBlockType(step.from, step.block)
+          : dimension.fillBlocks(new BlockVolume(step.from, step.to), step.block)), step.block);
+      }
+      case 'block':
+        return guard(step.at, () => dimension.setBlockType(step.at, step.block), step.block);
+      case 'feature':
+        return guard(step.at, () => {
+          let placed = false;
+          try {
+            placed = dimension.placeFeature(step.name, step.at, false);
+          } catch (error) {
+            if (isUnloadedError(error)) {
+              throw error;
+            }
+            warnOnce(step.name, `Feature ${step.name} unavailable, using fallback: ${error}`);
+          }
+          if (!placed && step.fallbackBlock) {
+            dimension.setBlockType(step.at, step.fallbackBlock);
+          }
+        }, step.name);
+      case 'entity':
+        return guard(step.at, () => dimension.spawnEntity(step.type, step.at), step.type);
+      default:
+        warnOnce(`op:${step.op}`, `Unknown build step ${step.op}`);
+        return WriteResult.SKIPPED;
+    }
+  }
+
+  return Object.freeze({ apply });
+}

@@ -1,0 +1,126 @@
+// Runs the real composition root against a fake Bedrock and plays a player's whole journey:
+// join, Realm Book, mode choice, home build and teleport, settings, Hardcore, death, restart.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+
+register('./test-support/fake-loader.mjs', import.meta.url);
+
+const fake = await import('@minecraft/server');
+const reportLines = [];
+const realLog = console.log;
+const realWarn = console.warn;
+const warnings = [];
+console.log = (...args) => {
+  const line = args.join(' ');
+  if (line.startsWith('GUMDUM_SKYBLOCK_REPORT')) {
+    reportLines.push(JSON.parse(line.slice(line.indexOf('{'))));
+  }
+};
+console.warn = (...args) => warnings.push(args.join(' '));
+await import('./main.js');
+
+const registeredCommands = new Map();
+fake.system.beforeEvents.startup.fire({
+  customCommandRegistry: { registerCommand: (definition, callback) => registeredCommands.set(definition.name, callback) },
+});
+fake.world.afterEvents.worldLoad.fire({});
+
+async function until(predicate, limit = 3000) {
+  for (let tick = 0; tick < limit; tick += 1) {
+    if (predicate()) {
+      return;
+    }
+    await fake.advanceTicks(1);
+  }
+  throw new Error('condition not reached');
+}
+
+const distanceFromLobby = player => Math.hypot(player.location.x, player.location.z);
+
+test('a first join ends with the player home on a finished archipelago', async () => {
+  const player = fake.createPlayer('-111', 'Pat');
+  fake.players.push(player);
+  fake.formAnswers.push({ selection: 0 }); // welcome: Survival
+  fake.world.afterEvents.playerSpawn.fire({ player, initialSpawn: true });
+
+  await until(() => player.items.some(item => item?.typeId === 'gumdum:realm_book'));
+  await until(() => distanceFromLobby(player) > 500);
+  assert.ok(fake.shownForms.some(form => form.title.includes('Welcome to Gumdum Skyblock')));
+  assert.ok(player.messages.some(text => text.includes('Welcome home')));
+  assert.ok(player.spawnPoint && Math.hypot(player.spawnPoint.x, player.spawnPoint.z) > 500, 'spawn point moved home');
+  assert.deepEqual(reportLines[0], { event: 'run_start', name: 'Pat', mode: 'survival', run: 1 });
+
+  await until(() => player.messages.some(text => text.includes('biome islands are ready')), 6000);
+  const placed = new Set(fake.blocks.values());
+  for (const block of ['minecraft:lava', 'minecraft:water', 'minecraft:iron_ore', 'minecraft:sugar_cane', 'minecraft:cherry_leaves']) {
+    assert.ok(placed.has(block), `${block} was placed`);
+  }
+  assert.ok(fake.entities.some(entity => entity.type === 'minecraft:mooshroom'));
+  assert.ok(fake.commands.some(command => command.startsWith('tickingarea add')));
+  assert.equal(fake.commands.at(-1), 'tickingarea remove skyblock_build', 'build area released at the end');
+  assert.ok(player.actionBar.includes('XYZ') && player.actionBar.includes('Island Day'), player.actionBar);
+});
+
+test('the Realm Book opens Skyblock and saves display settings', async () => {
+  const player = fake.players[0];
+  const book = player.items.find(item => item?.typeId === 'gumdum:realm_book');
+  fake.formAnswers.push({ selection: 0 }, { selection: 0 }, { formValues: [undefined, undefined, false, true, true, undefined, 1, 1, 0] }, 'close');
+  fake.world.afterEvents.itemUse.fire({ itemStack: book, source: player });
+  await until(() => player.messages.some(text => text.includes('Display settings saved')));
+  const hub = fake.shownForms.find(form => form.title.includes('Gumdum Realm Book'));
+  assert.ok(hub.parts.some(part => part.type === 'button' && part.args[0].includes('Skyblock')));
+  await fake.advanceTicks(25);
+  const plain = player.actionBar.replace(/§./g, '');
+  assert.ok(!plain.includes('XYZ'), plain);
+  assert.ok(plain.includes('Island Day 1') && plain.includes('World Overworld'), plain);
+  assert.ok(plain.includes('\n'), 'stacked layout');
+  assert.ok(player.actionBar.startsWith('§b'), 'aqua colour theme');
+});
+
+test('going Hardcore is one-way, marked, and a Hardcore death sends the player to a new run', async () => {
+  const player = fake.players[0];
+  fake.formAnswers.push({ selection: 0 });
+  registeredCommands.get('skyblock:hardcore')({ sourceEntity: player });
+  await until(() => fake.world.getPlayers()[0].nameTag.includes('☠'));
+  assert.ok(reportLines.some(event => event.event === 'mode' && event.mode === 'hardcore'));
+
+  registeredCommands.get('skyblock:home')({ sourceEntity: player });
+  await fake.advanceTicks(2);
+  assert.ok(player.messages.at(-1).includes('find their own way home'));
+
+  fake.world.afterEvents.entityDie.fire({ deadEntity: player, damageSource: { cause: 'void' } });
+  await fake.advanceTicks(2);
+  const death = reportLines.find(event => event.event === 'death');
+  assert.equal(death.outcome, 'retire_and_restart');
+  assert.equal(death.cause, 'void');
+  assert.ok(fake.chat.some(text => text.includes("Hardcore run ended")));
+  assert.ok(Math.hypot(player.spawnPoint.x, player.spawnPoint.z) < 2, 'respawns in the lobby');
+
+  player.location = { x: 0.5, y: 64, z: 0.5 };
+  fake.formAnswers.push({ selection: 0 });
+  fake.world.afterEvents.playerSpawn.fire({ player, initialSpawn: false });
+  await until(() => reportLines.filter(event => event.event === 'run_start').length === 2);
+  assert.equal(reportLines.filter(event => event.event === 'run_start')[1].run, 2);
+  await until(() => distanceFromLobby(player) > 500);
+  assert.ok(!player.nameTag.includes('☠'), 'survival again on the new run');
+});
+
+test('the lobby pad cannot be broken and operator events ignore players', async () => {
+  const player = fake.players[0];
+  const event = { block: { dimension: { id: 'minecraft:overworld' }, location: { x: 1, y: 63, z: -1 } }, player, cancel: false };
+  fake.world.beforeEvents.playerBreakBlock.fire(event);
+  assert.equal(event.cancel, true);
+  fake.system.afterEvents.scriptEventReceive.fire({ id: 'skyblock:debug-build', message: '', sourceType: 'Entity', sourceEntity: player });
+  await fake.advanceTicks(2);
+  assert.ok(warnings.some(text => text.includes('Ignored skyblock:debug-build from Entity')));
+});
+
+test.after(() => {
+  console.log = realLog;
+  console.warn = realWarn;
+  const unexpected = warnings.filter(text => !text.includes('Ignored skyblock:debug-build'));
+  if (unexpected.length) {
+    realLog(`warnings during scenario:\n${unexpected.join('\n')}`);
+  }
+});

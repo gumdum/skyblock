@@ -1,0 +1,211 @@
+// A small fake of @minecraft/server and @minecraft/server-ui, enough to run the real composition
+// root under Node: events, scheduling, dynamic properties, a block map, players, and scripted forms.
+
+function signal() {
+  const handlers = [];
+  return {
+    handlers,
+    subscribe(handler) {
+      handlers.push(handler);
+      return handler;
+    },
+    unsubscribe() {},
+    fire(event) {
+      for (const handler of handlers) {
+        handler(event);
+      }
+    },
+  };
+}
+
+const scheduled = [];
+let currentTick = 0;
+let nextId = 1;
+
+export const system = {
+  get currentTick() {
+    return currentTick;
+  },
+  run(fn) {
+    return this.runTimeout(fn, 0);
+  },
+  runTimeout(fn, delay = 0) {
+    const id = nextId++;
+    scheduled.push({ id, at: currentTick + Math.max(0, delay), fn, interval: 0 });
+    return id;
+  },
+  runInterval(fn, interval = 1) {
+    const id = nextId++;
+    scheduled.push({ id, at: currentTick + interval, fn, interval: Math.max(1, interval) });
+    return id;
+  },
+  clearRun(id) {
+    const index = scheduled.findIndex(job => job.id === id);
+    if (index >= 0) {
+      scheduled.splice(index, 1);
+    }
+  },
+  sendScriptEvent(id, message) {
+    system.afterEvents.scriptEventReceive.fire({ id, message, sourceType: 'Server' });
+  },
+  afterEvents: { scriptEventReceive: signal() },
+  beforeEvents: { startup: signal() },
+};
+
+export async function advanceTicks(count) {
+  for (let step = 0; step < count; step += 1) {
+    currentTick += 1;
+    const due = scheduled.filter(job => job.at <= currentTick);
+    for (const job of due) {
+      if (job.interval) {
+        job.at = currentTick + job.interval;
+      } else {
+        scheduled.splice(scheduled.indexOf(job), 1);
+      }
+      job.fn();
+    }
+    // Let pending form promises settle between ticks.
+    await new Promise(resolve => setImmediate(resolve));
+  }
+}
+
+export const blocks = new Map();
+export const entities = [];
+export const commands = [];
+export const chat = [];
+const properties = new Map();
+
+export class BlockVolume {
+  constructor(from, to) {
+    this.from = from;
+    this.to = to;
+  }
+}
+
+const overworld = {
+  id: 'minecraft:overworld',
+  runCommand(command) {
+    commands.push(command);
+    return { successCount: 1 };
+  },
+  isChunkLoaded: () => true,
+  setBlockType(location, block) {
+    blocks.set(`${Math.floor(location.x)},${Math.floor(location.y)},${Math.floor(location.z)}`, String(block));
+  },
+  fillBlocks(volume, block) {
+    for (let y = volume.from.y; y <= volume.to.y; y += 1) {
+      blocks.set(`${volume.from.x},${y},${volume.from.z}`, String(block));
+    }
+  },
+  placeFeature: () => false,
+  spawnEntity(type, location) {
+    entities.push({ type, location });
+  },
+};
+
+export class ItemStack {
+  constructor(typeId, amount = 1) {
+    this.typeId = typeId;
+    this.amount = amount;
+    this.lore = [];
+  }
+  setLore(lore) {
+    this.lore = lore;
+  }
+}
+
+export const ItemLockMode = { none: 'none', inventory: 'inventory', slot: 'slot' };
+export const CommandPermissionLevel = { Any: 0 };
+export const CustomCommandStatus = { Success: 0, Failure: 1 };
+
+export function createPlayer(id, name) {
+  const items = new Array(36).fill(undefined);
+  const player = {
+    id,
+    name,
+    typeId: 'minecraft:player',
+    nameTag: name,
+    isValid: true,
+    dimension: overworld,
+    location: { x: 0.5, y: 64, z: 0.5 },
+    spawnPoint: null,
+    messages: [],
+    actionBar: '',
+    teleport(location) {
+      this.location = { ...location };
+    },
+    setSpawnPoint(point) {
+      this.spawnPoint = point;
+    },
+    sendMessage(text) {
+      this.messages.push(text);
+    },
+    runCommand() {
+      return { successCount: 1 };
+    },
+    getComponent(component) {
+      return component === 'minecraft:inventory'
+        ? { container: { size: 36, getItem: slot => items[slot], setItem: (slot, item) => { items[slot] = item; } } }
+        : undefined;
+    },
+    items,
+  };
+  player.onScreenDisplay = { setActionBar: text => { player.actionBar = text; } };
+  return player;
+}
+
+export const players = [];
+
+export const world = {
+  afterEvents: {
+    worldLoad: signal(), playerSpawn: signal(), entityDie: signal(), playerLeave: signal(),
+    itemUse: signal(), entitySpawn: signal(),
+  },
+  beforeEvents: { playerBreakBlock: signal() },
+  getDimension: () => overworld,
+  getPlayers: () => players.filter(player => player.isValid),
+  sendMessage: text => chat.push(text),
+  getAbsoluteTime: () => 24000 * 2 + currentTick,
+  getDynamicProperty: key => properties.get(key),
+  setDynamicProperty: (key, value) => properties.set(key, value),
+  getDynamicPropertyIds: () => [...properties.keys()],
+};
+
+// ---- @minecraft/server-ui -----------------------------------------------------------------
+// Tests push answers; each shown form takes the next one: { selection } or { formValues } or 'close'.
+export const formAnswers = [];
+export const shownForms = [];
+
+class FakeForm {
+  constructor(kind) {
+    this.kind = kind;
+    this.parts = [];
+  }
+  add(type, ...args) {
+    this.parts.push({ type, args });
+    return this;
+  }
+  title(text) { this.titleText = text; return this; }
+  body(text) { return this.add('body', text); }
+  button(text, icon) { return this.add('button', text, icon); }
+  button1(text) { return this.add('button1', text); }
+  button2(text) { return this.add('button2', text); }
+  divider() { return this.add('divider'); }
+  header(text) { return this.add('header', text); }
+  label(text) { return this.add('label', text); }
+  toggle(text, options) { return this.add('toggle', text, options); }
+  dropdown(text, items, options) { return this.add('dropdown', text, items, options); }
+  submitButton(text) { return this.add('submit', text); }
+  async show(player) {
+    shownForms.push({ player: player.name, kind: this.kind, title: this.titleText, parts: this.parts });
+    const answer = formAnswers.shift();
+    if (!answer || answer === 'close') {
+      return { canceled: true, cancelationReason: 'UserClosed' };
+    }
+    return { canceled: false, ...answer };
+  }
+}
+
+export class ActionFormData extends FakeForm { constructor() { super('action'); } }
+export class ModalFormData extends FakeForm { constructor() { super('modal'); } }
+export class MessageFormData extends FakeForm { constructor() { super('message'); } }

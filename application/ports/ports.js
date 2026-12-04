@@ -1,0 +1,40 @@
+// Port contracts the application layer depends on. Infrastructure supplies the real adapters;
+// tests supply fakes. Each port is a plain object with these methods.
+//
+// profiles       get(playerId) -> profile | null;  save(profile)
+// archipelagos   get(slot) -> archipelago | null;  save(archipelago);  listUnfinished() -> archipelago[]
+// slots          allocate() -> slot                 (monotonic; never returns a used slot)
+// areaLoader     request(bounds);  isReady(bounds) -> boolean;  release()
+// blockWriter    apply(step) -> 'ok' | 'skipped' | 'unloaded'
+// players        isOnline(playerId) -> boolean;  teleport(playerId, location);
+//                setSpawnPoint(playerId, location);  notify(playerId, text)
+// clock          day() -> number (fractional in-game days);  tick() -> number
+// reporter       report(event)                      (writes a GUMDUM_SKYBLOCK_REPORT line)
+// log            info(text);  warn(text)
+
+export const PORT_METHODS = Object.freeze({
+  profiles: ['get', 'save'],
+  archipelagos: ['get', 'save', 'listUnfinished'],
+  slots: ['allocate'],
+  areaLoader: ['request', 'isReady', 'release'],
+  blockWriter: ['apply'],
+  players: ['isOnline', 'teleport', 'setSpawnPoint', 'notify'],
+  clock: ['day', 'tick'],
+  reporter: ['report'],
+  log: ['info', 'warn'],
+});
+
+export const WriteResult = Object.freeze({ OK: 'ok', SKIPPED: 'skipped', UNLOADED: 'unloaded' });
+
+// Fails fast at wiring time if an adapter is missing a method.
+export function requirePorts(ports, names) {
+  for (const name of names) {
+    const port = ports[name];
+    for (const method of PORT_METHODS[name] ?? []) {
+      if (typeof port?.[method] !== 'function') {
+        throw new Error(`Port ${name} is missing ${method}()`);
+      }
+    }
+  }
+  return ports;
+}
