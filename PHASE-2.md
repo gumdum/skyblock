@@ -369,7 +369,7 @@ the whole overworld is plains and gets one Skyblock look.
 3. **Packaging.** Its own add-on (recommended, removable on its own) or folded into
    the main resource pack.
 
-## Teams and visiting: design (waiting for Gumdum's approval)
+## Teams and visiting: design (Gumdum approved option A, 2026-12-04)
 
 Written 2026-12-04 after Gumdum chose teams as the next add-on. Nothing is built
 yet. The answers marked "recommended" under Decisions are what gets built if
@@ -493,3 +493,56 @@ composition root), so no refactor comes first.
    protection (no new add-on, but one add-on doing two jobs).
 4. **Invites.** A: **Must be accepted** (recommended; nobody ends up on a team, or
    in its chat, without saying yes). B: Instant, like trust today.
+
+### Build status (work in progress, stopped 2026-12-04)
+
+Gumdum approved the design with all four recommended answers (Hardcore players
+cannot warp; no shared Hardcore life; the team lives in protection and visiting is
+the new teams add-on; invites must be accepted). The build stopped part-way when
+the session ran out of time. Nothing is packaged or deployed.
+
+Done (source written, `node --check` passes on every file):
+
+- `domain/protection/team-roster.js` (replaces `trust-list.js`, reads the old saved
+  shape) and `domain/protection/team-invites.js`.
+- `TEAM_FACT` in `application/ports/skyblock-companion-contract.js` (revision
+  1.2.0); `rosters`, `islandSettings`, and `chatChoices` ports in `ports.js`.
+- `application/use-cases/island-protection/island-protection.js` rewritten for
+  teams; `presentation/forms/protection-forms.js` is now the Island Team page;
+  the protection composition root publishes `TEAM_FACT`s and answers refresh
+  requests. Protection bumped to 0.2.0 (manifest and `version.js`).
+- `domain/teams/` (`island-visits.js`, `island-warp.js`, `team-chat.js`),
+  `application/use-cases/teams/island-visits.js`,
+  `infrastructure/persistence/dynamic-properties/teams-repositories.js`,
+  `infrastructure/bedrock/players/teams-gateways.js`,
+  `presentation/forms/teams-forms.js`, `presentation/composition/teams/`, and the
+  add-on folder `infrastructure/packaging/addons/gumdum_skyblock_teams/` (0.1.0,
+  new UUIDs, pack icon).
+- The fake Bedrock in `presentation/composition/test-support/fake-minecraft.mjs`
+  knows `entityHurt`, `addEffect`, `CustomCommandParamType`, and air or liquid
+  blocks.
+- `domain/protection/protection.test.mjs` rewritten for teams: passes (7 tests).
+
+Left to do, in order:
+
+1. `application/use-cases/companions.test.mjs`: the two protection tests still
+   use the old `trustLists` port and `trust`/`untrust`; switch them to `rosters`,
+   a `companionBus`, and invite/accept, and add a `TEAM_FACT` round-trip test.
+2. New `domain/teams/teams.test.mjs` (entry decisions, bans, warp checks and
+   `standingBlocks`, visit list order, warm-up, chat cleaning and team choice) and
+   a use-case test for `application/use-cases/teams/island-visits.js`.
+3. `presentation/composition/companions.test.mjs`: import `./teams/main.js`; the
+   Realm Book label list now includes Island Team and Visit Islands; replace the
+   trust flow with invite and accept (the form order changed, which also broke
+   the starter-kit test that follows); add a scenario for warp, kick, ban, closed
+   island, and `/skyblock:teamchat`.
+4. Run `bash infrastructure/validation/doctor.sh` until it passes, then
+   `python3 infrastructure/packaging/build_pack.py`.
+5. Review the new code once more (a second read found nothing yet; not done).
+6. Docs: README, `docs/playing.md`, `docs/installing.md` (new add-on row),
+   `docs/architecture.md` (TEAM_FACT), `docs/README.md`, `docs/roadmap.md`; tick
+   the two section 6 items here.
+7. Throwaway-server checks from the Testing list above, then Gumdum's
+   go-ahead for production (backup-and-bind for protection 0.2.0 and the new
+   teams pack), then his two-player in-game check.
+8. CEPLS: record the build and evidence in the island-game-mode Book.

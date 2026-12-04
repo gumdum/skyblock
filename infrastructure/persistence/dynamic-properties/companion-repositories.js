@@ -1,10 +1,11 @@
 // Repositories for the companion add-ons, cached in memory so before-event handlers and tick-rate
 // loops never touch world storage. Each companion is its own pack, so Bedrock keeps these keys
 // apart from main's anyway; the prefixes keep them apart in tests too.
-import { normalizeTrustList } from '../../../domain/protection/trust-list.js';
+import { normalizeRoster } from '../../../domain/protection/team-roster.js';
 
 const CLAIM_PREFIX = 'gsb_protection:claim:';
-const TRUST_PREFIX = 'gsb_protection:trust:';
+// Team rosters keep the key trust lists had, so protection 0.1.x trust carries over as members.
+const ROSTER_PREFIX = 'gsb_protection:trust:';
 
 export function keyedRepository(store, prefix, keyOf, normalize, log) {
   const cache = new Map();
@@ -36,7 +37,7 @@ function normalizeClaim(source) {
 }
 
 export const createClaimRepository = (store, log) => keyedRepository(store, CLAIM_PREFIX, claim => claim.slot, normalizeClaim, log);
-export const createTrustListRepository = (store, log) => keyedRepository(store, TRUST_PREFIX, list => list.ownerId, normalizeTrustList, log);
+export const createRosterRepository = (store, log) => keyedRepository(store, ROSTER_PREFIX, roster => roster.ownerId, normalizeRoster, log);
 
 // Facts that main republishes on request do not need saving; a Map is enough.
 export function createMemoryRepository(keyOf) {

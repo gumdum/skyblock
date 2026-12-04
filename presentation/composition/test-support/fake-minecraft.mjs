@@ -122,7 +122,10 @@ const overworld = {
   getBlock(location) {
     const key = `${Math.floor(location.x)},${Math.floor(location.y)},${Math.floor(location.z)}`;
     const type = blocks.get(key);
-    return type ? { typeId: type, location, dimension: overworld, setType: next => blocks.set(key, String(next)) } : undefined;
+    return type ? {
+      typeId: type, location, dimension: overworld, setType: next => blocks.set(key, String(next)),
+      isAir: type === 'minecraft:air', isLiquid: /water|lava/.test(type),
+    } : undefined;
   },
 };
 
@@ -144,6 +147,7 @@ export class ItemStack {
 export const ItemLockMode = { none: 'none', inventory: 'inventory', slot: 'slot' };
 export const CommandPermissionLevel = { Any: 0 };
 export const CustomCommandStatus = { Success: 0, Failure: 1 };
+export const CustomCommandParamType = { String: 'String' };
 
 // Like Container.addItem: tops up matching stacks, then fills empty slots; returns what did not fit.
 function addItem(items, item) {
@@ -213,6 +217,10 @@ export function createPlayer(id, name) {
     getRotation() {
       return this.rotation;
     },
+    addEffect(id, duration) {
+      this.effects.add(String(id).replace('minecraft:', ''));
+      this.lastEffect = { id, duration };
+    },
     getEffect(id) {
       return this.effects.has(String(id).replace('minecraft:', '')) ? { typeId: id, amplifier: 0 } : undefined;
     },
@@ -242,7 +250,7 @@ export const players = [];
 export const world = {
   afterEvents: {
     worldLoad: signal(), playerSpawn: signal(), entityDie: signal(), playerLeave: signal(),
-    itemUse: signal(), entitySpawn: signal(), playerBreakBlock: signal(), playerPlaceBlock: signal(),
+    itemUse: signal(), entitySpawn: signal(), playerBreakBlock: signal(), playerPlaceBlock: signal(), entityHurt: signal(),
   },
   beforeEvents: {
     playerBreakBlock: signal(), playerInteractWithBlock: signal(), playerInteractWithEntity: signal(), playerPlaceBlock: signal(),

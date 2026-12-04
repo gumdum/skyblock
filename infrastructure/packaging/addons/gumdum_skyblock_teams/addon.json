@@ -1,0 +1,6 @@
+{
+  "name": "gumdum_skyblock_teams",
+  "title": "Gumdum Skyblock Teams",
+  "entry": "presentation/composition/teams/main.js",
+  "version_file": "presentation/composition/teams/version.js"
+}

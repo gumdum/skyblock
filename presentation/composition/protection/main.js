@@ -1,12 +1,13 @@
 // Composition root and pack entry point for gumdum_skyblock_protection: only an island's owner
-// and the players they trust may build, break, or use blocks around that archipelago. Who owns
-// which island comes from gumdum_skyblock_main's published facts.
+// and their team (members and co-owners) may build, break, or use blocks around that archipelago.
+// Who owns which island comes from gumdum_skyblock_main's published facts; every team change is
+// published as a TEAM_FACT for the other companions.
 import { world, system } from '@minecraft/server';
 import { ActionFormData, ModalFormData, MessageFormData } from '@minecraft/server-ui';
 
 import { ADDON_VERSION } from './version.js';
 import { createJsonStore } from '../../../infrastructure/persistence/dynamic-properties/json-store.js';
-import { createClaimRepository, createTrustListRepository } from '../../../infrastructure/persistence/dynamic-properties/companion-repositories.js';
+import { createClaimRepository, createRosterRepository } from '../../../infrastructure/persistence/dynamic-properties/companion-repositories.js';
 import { createCompanionBus } from '../../../infrastructure/bedrock/script-events/companion-bus.js';
 import { createConsoleLog } from '../../../infrastructure/server/report-line.js';
 import { ARCHIPELAGO_FACT_ROUTE, FACTS_REQUEST_ROUTE, isFromScript, parseArchipelagoFact } from '../../../application/ports/skyblock-companion-contract.js';
@@ -32,11 +33,12 @@ world.afterEvents.worldLoad.subscribe(() => {
 
 function start() {
   const store = createJsonStore({ world, log });
+  const bus = createCompanionBus({ system, log });
   const protection = createIslandProtection({
     claims: createClaimRepository(store, log),
-    trustLists: createTrustListRepository(store, log),
+    rosters: createRosterRepository(store, log),
+    companionBus: bus,
   });
-  const bus = createCompanionBus({ system, log });
   const module = createCompanionModule({
     system,
     log,
@@ -44,11 +46,11 @@ function start() {
       id: 'skyblock_protection',
       module_id: 'gumdum:skyblock_protection',
       addon_id: 'gumdum.skyblock_protection',
-      title: 'Island Protection',
-      buttonLabel: 'Island Protection',
+      title: 'Island Team',
+      buttonLabel: 'Island Team',
       version: ADDON_VERSION,
       availability: 'loaded',
-      summary: 'Who can build on your islands',
+      summary: 'Your team, invites, and roles',
       icon: 'textures/ui/lock',
       route: { scriptEventId: 'gumdum_skyblock:protection_open', message: 'open' },
     },
@@ -78,6 +80,10 @@ function start() {
       }
       return;
     }
+    if (event.id === FACTS_REQUEST_ROUTE && isFromScript(event)) {
+      protection.publishAll();
+      return;
+    }
     const player = module.openRequestFrom(event);
     if (player) {
       system.run(() => forms.open(player));
@@ -85,6 +91,7 @@ function start() {
   });
   module.start();
   bus.publish(FACTS_REQUEST_ROUTE, 'refresh');
+  protection.publishAll();
 
   const lastWarning = new Map();
   function guard(event, player, target) {
@@ -102,7 +109,7 @@ function start() {
       const owner = result.ownerName || 'another player';
       const text = result.decision === ClaimDecision.LOCKED
         ? '§7These islands are retired and locked. They will be cleared away soon.'
-        : `§7This is §f${owner}§7's island. Ask them to trust you in their Realm Book.`;
+        : `§7This is §f${owner}§7's island. Ask them to invite you to their team.`;
       system.run(() => player.sendMessage(sayProtection(text)));
     }
   }
@@ -125,5 +132,8 @@ function start() {
       guard(event, event.player, event.target);
     }
   });
-  world.afterEvents.playerLeave.subscribe(({ playerId }) => lastWarning.delete(playerId));
+  world.afterEvents.playerLeave.subscribe(({ playerId }) => {
+    lastWarning.delete(playerId);
+    protection.dropInvitesOf(playerId);
+  });
 }

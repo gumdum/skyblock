@@ -5,7 +5,10 @@
 //   main -> companions   PLAYER_FACT        { playerId, name, active, mode, slot, run }
 //                                           (run: the player's run number, 1 for their first; since 1.1.0)
 //   main -> companions   ARCHIPELAGO_FACT   { slot, ownerId, ownerName, retired }
-//   companion -> main    FACTS_REQUEST      'refresh'   (main republishes every fact)
+//   protection -> others TEAM_FACT          { ownerId, ownerName, members: [{ playerId, name, role }] }
+//                                           (role 'member' or 'co_owner'; since 1.2.0)
+//   companion -> main    FACTS_REQUEST      'refresh'   (main republishes every fact, and
+//                                           protection every team with anyone on it)
 //   companion -> main    HUD_SEGMENT        { playerId, source, text }  (one line on main's
 //                                           on-screen display; dropped after HUD_SEGMENT_MAX_AGE_TICKS)
 //   player -> main       BOOK_OPEN          'open'      (a companion page's Back button)
@@ -13,9 +16,10 @@
 // Facts and segments are only trusted from script (source type Server, no source entity), never
 // from a player running /scriptevent.
 
-export const COMPANION_CONTRACT_REVISION = '1.1.0';
+export const COMPANION_CONTRACT_REVISION = '1.2.0';
 export const PLAYER_FACT_ROUTE = 'gumdum_skyblock:player_fact';
 export const ARCHIPELAGO_FACT_ROUTE = 'gumdum_skyblock:archipelago_fact';
+export const TEAM_FACT_ROUTE = 'gumdum_skyblock:team_fact';
 export const FACTS_REQUEST_ROUTE = 'gumdum_skyblock:facts_request';
 export const HUD_SEGMENT_ROUTE = 'gumdum_skyblock:hud_segment';
 export const BOOK_OPEN_ROUTE = 'gumdum_skyblock:book_open';
@@ -23,6 +27,7 @@ export const HUD_SEGMENT_MAX_AGE_TICKS = 60;
 export const HUD_SEGMENT_MAX_LENGTH = 120;
 
 const MODES = new Set(['survival', 'hardcore']);
+const TEAM_ROLES = new Set(['member', 'co_owner']);
 
 // Players (/scriptevent), command blocks, and NPC dialogue all show up with a source; script and
 // the server console do not.
@@ -96,4 +101,25 @@ export function parseHudSegment(message) {
     return null;
   }
   return Object.freeze({ playerId, source, text: String(segment.text ?? '').replace(/\n/g, ' ').slice(0, HUD_SEGMENT_MAX_LENGTH) });
+}
+
+export function teamFactOf(roster) {
+  return {
+    ownerId: roster.ownerId,
+    ownerName: roster.ownerName,
+    members: roster.members.map(({ playerId, name, role }) => ({ playerId, name, role })),
+  };
+}
+
+export function parseTeamFact(message) {
+  const fact = parse(message);
+  const ownerId = String(fact?.ownerId ?? '').trim();
+  if (!ownerId || !Array.isArray(fact.members)) {
+    return null;
+  }
+  const members = fact.members
+    .map(entry => ({ playerId: String(entry?.playerId ?? '').trim(), name: String(entry?.name ?? '').trim(), role: entry?.role }))
+    .filter(entry => entry.playerId && entry.playerId !== ownerId && TEAM_ROLES.has(entry.role))
+    .map(entry => Object.freeze(entry));
+  return Object.freeze({ ownerId, ownerName: String(fact.ownerName ?? '').trim(), members: Object.freeze(members) });
 }

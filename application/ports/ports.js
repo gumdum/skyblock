@@ -17,8 +17,10 @@
 // reporter       report(event)                      (writes a GUMDUM_SKYBLOCK_REPORT line)
 // log            info(text);  warn(text)
 // companionBus   publish(route, payload)            (script event to the companion add-ons)
-// claims         get(slot) -> archipelago fact | null;  save(fact)          (protection replica)
-// trustLists     get(ownerId) -> trust list | null;  save(list)
+// claims         get(slot) -> archipelago fact | null;  save(fact);  all()  (protection replica)
+// rosters        get(ownerId) -> team roster | null;  save(roster);  all()
+// islandSettings get(ownerId) -> island settings | null;  save(settings);  all()   (teams)
+// chatChoices    get(playerId) -> { playerId, ownerId } | null;  save(choice)        (teams)
 // waypointBooks  get(playerId) -> waypoint book | null;  save(book)
 // playerFacts    get(playerId) -> player fact | null;  save(fact)           (companion replica)
 // challengeRecords get(playerId) -> challenge record | null;  save(record)
@@ -42,8 +44,10 @@ export const PORT_METHODS = Object.freeze({
   reporter: ['report'],
   log: ['info', 'warn'],
   companionBus: ['publish'],
-  claims: ['get', 'save'],
-  trustLists: ['get', 'save'],
+  claims: ['get', 'save', 'all'],
+  rosters: ['get', 'save', 'all'],
+  islandSettings: ['get', 'save', 'all'],
+  chatChoices: ['get', 'save'],
   waypointBooks: ['get', 'save'],
   playerFacts: ['get', 'save'],
   challengeRecords: ['get', 'save'],
