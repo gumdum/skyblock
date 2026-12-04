@@ -21,7 +21,7 @@ import { blueprintOf } from '../../application/services/archipelago-geometry.js'
 import { isComplete, retire } from '../../domain/ownership/archipelago.js';
 import { normalizeSettings, updateIntervalTicks } from '../../domain/players/player-settings.js';
 import { DeathOutcome, PlayMode } from '../../domain/players/play-mode.js';
-import { LOBBY_SPAWN } from '../../domain/protection/lobby.js';
+import { LOBBY_SPAWN, LOBBY_SPAWN_RADIUS } from '../../domain/protection/lobby.js';
 import { ALL_ISLANDS_MILESTONE } from '../../domain/players/milestones.js';
 import { createFormRunner } from '../forms/form-runner.js';
 import { createRealmBookForms } from '../forms/realm-book-forms.js';
@@ -75,6 +75,10 @@ function createRuntime() {
   });
   try {
     world.setDefaultSpawnLocation({ x: 0, y: 64, z: 0 });
+    if (world.gameRules.spawnRadius !== LOBBY_SPAWN_RADIUS) {
+      world.gameRules.spawnRadius = LOBBY_SPAWN_RADIUS;
+      log.info(`Set the spawnradius game rule to ${LOBBY_SPAWN_RADIUS} so new players land on the lobby pad.`);
+    }
   } catch (error) {
     log.warn(`Could not set the world spawn: ${error}`);
   }

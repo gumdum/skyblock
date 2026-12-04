@@ -28,8 +28,11 @@ See [How to play](docs/playing.md).
 
 ## Run it yourself
 
-The add-on is `gumdum_skyblock_main`, a behavior pack plus a resource pack for a
-Bedrock Dedicated Server running in a void world. See [Installing](docs/installing.md).
+- **[Quick Install](docs/installing.md#quick-install):** open the `.mcworld` and play,
+  or drop it into a dedicated server's `worlds/` folder. No code.
+- **[Full Install](docs/installing.md#full-install):** add Skyblock to an existing
+  server, or upgrade, with one installer command.
+- **[Developers](docs/installing.md#developers):** build and test from source.
 
 ## Documentation
 

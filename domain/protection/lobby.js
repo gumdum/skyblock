@@ -5,6 +5,9 @@ export const LOBBY_SPAWN = Object.freeze({ x: 0.5, y: 64, z: 0.5 });
 export const LOBBY_PROTECTED_RADIUS = 6;
 export const LOBBY_PROTECTED_HEIGHT = [60, 72];
 
+// Bedrock scatters first spawns by the spawnradius game rule; over a void anything but 0 can
+// drop a new player off the 7x7 pad.
+export const LOBBY_SPAWN_RADIUS = 0;
 export const LOBBY_PAD_Y = 63;
 export const LOBBY_PAD_HALF = 3;
 // The lobby's chunks stay loaded so arriving players always land on a solid pad.

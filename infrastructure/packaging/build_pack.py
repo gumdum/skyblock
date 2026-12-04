@@ -10,6 +10,9 @@ For each add-on the build writes, under infrastructure/packaging/out/ (git-ignor
     <name>_bp-<version>/   <name>_rp-<version>/   pack folders for a server install
     <name>_bp-<version>.mcpack, <name>_rp-<version>.mcpack
     <name>-<version>.mcaddon                      both packs; double-click to install
+    <name>-<version>.mcworld                      a ready void world with both packs inside
+                                                  (only when the add-on has a world-template/)
+    <name>-<version>-server-kit.zip               install.py, the void-world tool, and the packs
 
 Usage:
   build_pack.py                    build every add-on
@@ -143,6 +146,39 @@ def zip_folders(target: Path, folders: list[tuple[Path, str]]) -> str:
     return hashlib.sha256(buffer.getvalue()).hexdigest()
 
 
+def files_under(folder: Path, prefix: str) -> list[tuple[Path, str]]:
+    return [(path, f"{prefix}{path.relative_to(folder).as_posix()}") for path in sorted(folder.rglob("*")) if path.is_file()]
+
+
+def zip_files(target: Path, entries: list[tuple[Path, str]], extra: dict[str, str] | None = None) -> str:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        items = [(name, source.read_bytes()) for source, name in entries]
+        items += [(name, text.encode("utf-8")) for name, text in (extra or {}).items()]
+        for name, data in sorted(items):
+            info = zipfile.ZipInfo(name, date_time=FIXED_TIME)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, data)
+    target.write_bytes(buffer.getvalue())
+    return hashlib.sha256(buffer.getvalue()).hexdigest()
+
+
+def binding(manifest: dict) -> str:
+    return json.dumps([{"pack_id": manifest["header"]["uuid"], "version": manifest["header"]["version"]}], indent=2) + "\n"
+
+
+KIT_README = """Gumdum Skyblock server kit {version}
+
+1. Start your Bedrock Dedicated Server once so it creates its world, then stop it.
+2. Run:  python3 install.py /path/to/your/bedrock-server
+   (Windows: py install.py C:\\path\\to\\bedrock-server)
+3. Start the server and join.
+
+Run install.py again with a newer kit to upgrade. Add --dry-run to preview.
+Guides: https://github.com/gumdum/skyblock/tree/main/docs
+"""
+
+
 def build_addon(folder: Path, result: dict) -> dict:
     name, version = folder.name, result["version"]
     bp_dir, rp_dir = OUT / f"{name}_bp-{version}", OUT / f"{name}_rp-{version}"
@@ -162,6 +198,18 @@ def build_addon(folder: Path, result: dict) -> dict:
     for pack_dir, _ in packs:
         summary[f"{pack_dir.name}.mcpack"] = zip_folders(OUT / f"{pack_dir.name}.mcpack", [(pack_dir, "")])
     summary[f"{name}-{version}.mcaddon"] = zip_folders(OUT / f"{name}-{version}.mcaddon", packs)
+
+    template = folder / "world-template"
+    if template.is_dir() and result["rp"]:
+        entries = files_under(template, "")
+        entries += files_under(bp_dir, f"behavior_packs/{bp_dir.name}/")
+        entries += files_under(rp_dir, f"resource_packs/{rp_dir.name}/")
+        extra = {"world_behavior_packs.json": binding(result["bp"]), "world_resource_packs.json": binding(result["rp"])}
+        summary[f"{name}-{version}.mcworld"] = zip_files(OUT / f"{name}-{version}.mcworld", entries, extra)
+
+        kit = [(PACKAGING / "install_server.py", "install.py"), (ROOT / "infrastructure/world/level-dat/void_world.py", "void_world.py")]
+        kit += files_under(bp_dir, f"packs/{bp_dir.name}/") + files_under(rp_dir, f"packs/{rp_dir.name}/")
+        summary[f"{name}-{version}-server-kit.zip"] = zip_files(OUT / f"{name}-{version}-server-kit.zip", kit, {"README.txt": KIT_README.format(version=version)})
     return summary
 
 

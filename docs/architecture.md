@@ -29,7 +29,12 @@ infrastructure/packaging/addons/
     addon.json          name, title, script entry, version file
     behavior-pack/      manifest, items, icon (scripts are added by the build)
     resource-pack/      manifest, textures
+    world-template/     void level.dat and levelname.txt for the .mcworld (optional)
 ```
+
+The build turns each add-on into packs, an `.mcaddon`, and (with a world template)
+a `.mcworld` and a server kit. The server kit carries
+`infrastructure/packaging/install_server.py` as `install.py`.
 
 The build follows the imports from each add-on's entry point and ships exactly
 those modules, so several add-ons can share the layered source. A future
@@ -65,7 +70,7 @@ The doctor syntax-checks every module and runs:
   restart without respawning animals, and recovering when a chunk unloads mid-build;
 - **a full-runtime scenario:** the real composition root against a fake Bedrock,
   from first join through Hardcore death and restart;
-- **the Python tests** for the void-world tool and the herald;
+- **the Python tests** for the void-world tool, the herald, and the installer;
 - **the pack check:** versions, UUIDs, entry points, and imports.
 
 ## Building

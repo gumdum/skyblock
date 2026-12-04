@@ -44,6 +44,7 @@ test('startup builds the lobby pad, keeps it loaded, and sets the world spawn', 
   assert.equal(fake.blocks.get('-3,63,3'), 'minecraft:stone');
   assert.ok(fake.commands.includes('tickingarea add -16 0 -16 15 0 15 skyblock_spawn'));
   assert.deepEqual(fake.world.defaultSpawn, { x: 0, y: 64, z: 0 });
+  assert.equal(fake.world.gameRules.spawnRadius, 0, 'first spawns land on the pad');
 });
 
 test('a first join ends with the player home on a finished archipelago', async () => {

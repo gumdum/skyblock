@@ -170,6 +170,7 @@ export const world = {
   beforeEvents: { playerBreakBlock: signal() },
   getDimension: () => overworld,
   defaultSpawn: null,
+  gameRules: { spawnRadius: 10 },
   setDefaultSpawnLocation(location) {
     this.defaultSpawn = location;
   },
