@@ -144,14 +144,13 @@ add-on.
     has no crafting event); build challenges count placed blocks within 8 blocks of
     the player, on their own archipelago only.
   - Challenges belong to the run, like milestones: a Hardcore restart starts them
-    over. The daily streak and the starter kit belong to the player.
+    over. The daily streak belongs to the player.
   - Daily reward: one claim per day, days turn over at midnight US Eastern Standard
     Time (05:00 UTC), a missed day resets the streak, and day 7 onwards pays the
     top reward. Rewards are items only; no ores, coins, or diamonds.
   - Starter kit (6 bread, a bucket, 4 torches) is given automatically when a
-    player's first island is ready. Main 0.1.5 now shares each player's run
-    number so a Hardcore restart gets no second kit; players already past their
-    first run when this ships get none.
+    player's home island is ready, once per run: Gumdum chose a kit on every
+    fresh start after testing on 2026-12-04 (challenges 0.1.1).
   - Finishing a Master challenge is announced in chat.
 - [ ] Gumdum checks challenges in game: a reward lands in the inventory, a build
   challenge counts what you placed, and the daily reminder shows once per join.

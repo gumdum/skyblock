@@ -22,6 +22,6 @@ export function registerCommands({ system, CommandPermissionLevel, CustomCommand
       runtime.forms.openBook(player);
     });
     command('skyblock:home', 'Teleport to your home island (Survival only)', (runtime, player) => runtime.goHome(player));
-    command('skyblock:hardcore', 'Go Hardcore: one life per archipelago, no way back', (runtime, player) => runtime.forms.confirmHardcore(player, false));
+    command('skyblock:hardcore', 'Go Hardcore: one life per run, no way back', (runtime, player) => runtime.forms.confirmHardcore(player, false));
   });
 }

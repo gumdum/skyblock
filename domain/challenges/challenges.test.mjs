@@ -48,14 +48,14 @@ test('a tier opens after five of the tier before it, and build challenges need y
   assert.equal(completeChallenge(record, 'farmland', { ...farm, onOwnIsland: true }).record.completed.at(-1), 'farmland');
 });
 
-test('a new run starts the challenges over but keeps the streak and the kit', () => {
+test('a new run starts the challenges over but keeps the streak and the kit record', () => {
   const start = forRun(emptyChallengeRecord('p'), { run: 1, slot: 4 }).record;
   const played = normalizeChallengeRecord({ ...start, completed: ['timber'], kitGiven: true, daily: { lastDay: 100, streak: 3 } });
   assert.equal(forRun(played, { run: 1, slot: 4 }).record, played, 'nothing changed, same record');
   const next = forRun(played, { run: 2, slot: 9 });
   assert.equal(next.restarted, true);
   assert.deepEqual(next.record.completed, []);
-  assert.equal(next.record.kitGiven, true);
+  assert.equal(next.record.kitRun, 1, 'kitGiven from 0.1.0 reads as the kit for run 1');
   assert.equal(next.record.daily.streak, 3);
   // Before main shared run numbers, a new archipelago meant a new run.
   const legacy = normalizeChallengeRecord({ playerId: 'p', slot: 4, completed: ['timber'] });
@@ -63,13 +63,19 @@ test('a new run starts the challenges over but keeps the streak and the kit', ()
   assert.deepEqual(forRun(legacy, { run: null, slot: 7 }).record.completed, []);
 });
 
-test('the starter kit comes once, only on a first run', () => {
+test('the starter kit comes once per run, including every fresh start', () => {
   const record = emptyChallengeRecord('p');
   const first = takeStarterKit(record, { run: 1 });
   assert.deepEqual(first.items, STARTER_KIT);
-  assert.equal(takeStarterKit(first.record, { run: 1 }), null);
-  assert.equal(takeStarterKit(record, { run: 2 }), null, 'a later run gets no kit');
-  assert.equal(takeStarterKit(record, { run: null }), null);
+  assert.equal(first.record.kitRun, 1);
+  assert.equal(takeStarterKit(first.record, { run: 1 }), null, 'never twice in one run');
+  const second = takeStarterKit(first.record, { run: 2 });
+  assert.deepEqual(second.items, STARTER_KIT, 'a fresh run after a Hardcore death gets a kit');
+  assert.equal(takeStarterKit(second.record, { run: 2 }), null);
+  assert.equal(takeStarterKit(second.record, { run: 1 }), null, 'an older run number never pays again');
+  assert.equal(takeStarterKit(record, { run: null }), null, 'no kit without a known run');
+  assert.deepEqual(takeStarterKit(record, { run: 3 }).items, STARTER_KIT, 'a player past run 1 who never had one gets it now');
+  assert.equal(takeStarterKit(normalizeChallengeRecord({ playerId: 'p', kitGiven: true }), { run: 1 }), null, '0.1.0 records keep their first kit');
 });
 
 test('the daily reward grows with a streak, caps at day 7, and a missed day starts over', () => {

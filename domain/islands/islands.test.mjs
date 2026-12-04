@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { layoutArchipelago, minimumGap, MIN_EDGE_GAP, ESSENTIAL_DISTANCE, SCATTER_DISTANCE } from './archipelago-layout.js';
-import { buildIslandBlueprint } from './island-blueprint.js';
+import { buildIslandBlueprint, FALLING_BLOCKS } from './island-blueprint.js';
 import { BIOME_THEMES, HOME_THEME } from './biome-themes.js';
 import { missingResources, EARLY_RESOURCES } from './resource-guarantees.js';
 import { maxExtent } from './island-shape.js';
@@ -119,6 +119,26 @@ test('signature mobs are spawned on every theme that lists them', () => {
     for (const mob of theme.mobs ?? []) {
       if (mob.count[0] > 0) {
         assert.ok(spawned.has(mob.type), `${island.id} is missing ${mob.type}`);
+      }
+    }
+  }
+});
+
+test('sand and gravel never hang over the void: every falling block rests on a solid block', () => {
+  for (let seed = 1; seed <= 60; seed += 1) {
+    for (const island of layoutArchipelago(seed * 104729)) {
+      const world = voxels(buildIslandBlueprint({ archipelagoCenter: CENTRE, island }));
+      // A stack of falling blocks is only safe if its bottom block is not one of them.
+      for (const [at, block] of world) {
+        if (!FALLING_BLOCKS.has(block)) {
+          continue;
+        }
+        let [x, y, z] = at.split(',').map(Number);
+        while (FALLING_BLOCKS.has(world.get(`${x},${y - 1},${z}`))) {
+          y -= 1;
+        }
+        const base = world.get(`${x},${y - 1},${z}`);
+        assert.ok(base && !NON_SOLID.has(base), `${island.id} seed ${seed}: ${block} column above ${x},${y},${z} has no solid base`);
       }
     }
   }

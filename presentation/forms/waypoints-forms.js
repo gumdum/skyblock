@@ -6,7 +6,8 @@ import { horizontalDistance } from '../../domain/waypoints/navigation.js';
 import { dimensionLabel } from '../messages/texts.js';
 
 export const WAYPOINT_BRAND = '§b[Waypoints]§r';
-const say = text => `${WAYPOINT_BRAND} ${text}`;
+export const sayWaypoints = text => `${WAYPOINT_BRAND} ${text}`;
+const say = sayWaypoints;
 
 const ICON = Object.freeze({
   on: 'textures/items/compass_item',

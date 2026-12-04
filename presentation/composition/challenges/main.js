@@ -1,5 +1,5 @@
 // Composition root and pack entry point for gumdum_skyblock_challenges: 31 one-time challenges in
-// four tiers, a daily reward with a streak, and a starter kit on a player's first run, in their
+// four tiers, a daily reward with a streak, and a starter kit on every run, in their
 // own page of the Gumdum Realm Book. Who has an island, and which run they are on, comes from
 // gumdum_skyblock_main's published facts.
 import { world, system, ItemStack } from '@minecraft/server';
@@ -13,13 +13,17 @@ import { createCompanionBus } from '../../../infrastructure/bedrock/script-event
 import { createInventories, createSurroundings } from '../../../infrastructure/bedrock/players/challenge-gateways.js';
 import { createCalendar } from '../../../infrastructure/bedrock/world/calendar.js';
 import { createConsoleLog } from '../../../infrastructure/server/report-line.js';
-import { PLAYER_FACT_ROUTE, FACTS_REQUEST_ROUTE, isFromScript, parsePlayerFact } from '../../../application/ports/skyblock-companion-contract.js';
+import { PLAYER_FACT_ROUTE, FACTS_REQUEST_ROUTE, HUD_SEGMENT_ROUTE, isFromScript, parsePlayerFact } from '../../../application/ports/skyblock-companion-contract.js';
 import { createChallenges } from '../../../application/use-cases/challenges/challenges.js';
 import { createFormRunner } from '../../forms/form-runner.js';
 import { createChallengesForms, rewardText, sayChallenges } from '../../forms/challenges-forms.js';
 import { createCompanionModule } from '../../realm-book/companion-module.js';
+import { createDailyReminder } from '../../hud/daily-reminder.js';
 
 const CHECK_INTERVAL_TICKS = 40;
+const SEGMENT_SOURCE = 'challenges';
+const DAILY_LINE = '§eDaily reward ready§7: Realm Book > Challenges';
+const DAILY_SOUND = 'random.orb';
 const log = createConsoleLog({ prefix: '[Gumdum Skyblock Challenges]' });
 
 world.afterEvents.worldLoad.subscribe(() => {
@@ -90,24 +94,39 @@ function start() {
   module.start();
   bus.publish(FACTS_REQUEST_ROUTE, 'refresh');
 
-  // The starter kit as soon as a first-run player has an island, and one reminder per session
-  // when today's daily reward is waiting.
-  const reminded = new Set();
+  // The starter kit as soon as a player's run has an island, and the daily reward reminder once
+  // per session: after arrival has settled, in chat with a chime and on the on-screen display.
+  const reminder = createDailyReminder();
   system.runInterval(() => {
     for (const player of world.getPlayers()) {
       try {
         const kit = challenges.giveStarterKitIfDue(player.id);
         if (kit) {
-          player.sendMessage(sayChallenges(`§aWelcome! Here is your starter kit: §f${rewardText(kit)}§a. Challenges are in your Realm Book.`));
+          player.sendMessage(sayChallenges(`§aHere is your starter kit: §f${rewardText(kit)}§a. Challenges are in your Realm Book.`));
+          log.info(`Starter kit given to ${player.name}.`);
         }
-        if (!reminded.has(player.id) && challenges.dailyAvailable(player.id)) {
-          reminded.add(player.id);
+        const step = reminder.check(player.id, system.currentTick, {
+          hasIsland: challenges.hasIsland(player.id),
+          dailyAvailable: challenges.dailyAvailable(player.id),
+        });
+        if (step.announce) {
           player.sendMessage(sayChallenges('§eYour daily reward is ready. Open the Realm Book, then Challenges.'));
+          try {
+            player.playSound?.(DAILY_SOUND);
+          } catch {
+            // A missing sound never blocks the reminder.
+          }
+          log.info(`Daily reward reminder shown to ${player.name}.`);
+        }
+        if (step.hud) {
+          bus.publish(HUD_SEGMENT_ROUTE, { playerId: player.id, source: SEGMENT_SOURCE, text: DAILY_LINE });
+        } else if (step.clear) {
+          bus.publish(HUD_SEGMENT_ROUTE, { playerId: player.id, source: SEGMENT_SOURCE, text: '' });
         }
       } catch (error) {
         log.warn(`Challenge check failed for ${player.name}: ${error}`);
       }
     }
   }, CHECK_INTERVAL_TICKS);
-  world.afterEvents.playerLeave.subscribe(({ playerId }) => reminded.delete(playerId));
+  world.afterEvents.playerLeave.subscribe(({ playerId }) => reminder.forget(playerId));
 }

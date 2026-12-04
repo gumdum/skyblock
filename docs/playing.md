@@ -26,14 +26,14 @@ there: bridge to it.
 
 | | Survival | Hardcore ☠ |
 |---|---|---|
-| When you die | You respawn on your home island | That archipelago is gone; you start a brand-new one |
+| When you die | You respawn on your home island | Your islands are gone; you start on brand-new ones |
 | Go Home teleport | Yes (`/skyblock:home`) | No |
 | Marker | None | ☠ before your name, a ☠ day streak on screen, and hardcore hearts |
 | Can switch | Up to Hardcore, any time | Never back to Survival |
 
 Going Hardcore asks you to confirm, because it cannot be undone for that island.
-A Hardcore death retires the archipelago where it stands. Nobody else gets it,
-and nothing in it is cleared. You choose your mode again on your next one.
+A Hardcore death retires your islands where they stand. Nobody else gets them,
+and nothing on them is cleared. You choose your mode again on your next set.
 
 ## The Gumdum Realm Book
 
@@ -59,8 +59,9 @@ and **Waypoints** (below).
 
 The **Challenges** page has 31 one-time challenges in four tiers (Sprout, Settler,
 Builder, Master), each with a reward, plus a **daily reward** that grows with your
-streak. New players also get a small **starter kit** (bread, a bucket, and torches)
-as soon as their first island is ready. Every challenge, reward, and streak day is
+streak; a chime and a line above your hotbar tell you when it is waiting. Every
+fresh start also brings a small **starter kit** (bread, a bucket, and torches) as
+soon as your home island is ready. Every challenge, reward, and streak day is
 listed in [🏆 Challenges](challenges.md).
 
 ## Ore generators
@@ -74,13 +75,13 @@ Every tier, odd, and cost is in [⛏️ Ore generators](generators.md).
 
 Your islands are yours. Only you and the players you trust can build, break, or use
 blocks (chests, doors, furnaces, buttons…) or interact with animals anywhere around
-your archipelago. Everyone else gets a polite note instead.
+your islands. Everyone else gets a polite note instead.
 
 - Open the Realm Book → **Island Protection** → **Trust a Player** and pick a friend
-  who is online. Trust covers all your islands, and it carries over to a fresh
-  archipelago after a Hardcore death. You can trust up to 16 players.
+  who is online. Trust covers all your islands, and it carries over to fresh
+  islands after a Hardcore death. You can trust up to 16 players.
 - Remove someone from the same page at any time.
-- The lobby, the Nether, the End, and archipelagos retired after a Hardcore death
+- The lobby, the Nether, the End, and islands retired after a Hardcore death
   are not protected. Hitting animals and arrows are not blocked yet.
 
 ## Waypoints
@@ -134,7 +135,7 @@ out, 70 to 190 blocks away. Every gap is at least 25 blocks: you have to bridge 
 | Lush Caves, Dripstone Caves | Moss, azalea, dripleaf, axolotls; dripstone, copper, iron, lava |
 
 Every sapling type, water, lava, ice, sand, iron, and sugar cane is guaranteed
-somewhere in every archipelago.
+somewhere in every player's islands.
 
 > The islands look and play like their biomes, but Bedrock add-ons cannot change
 > the real biome underneath, so grass colour, weather, and natural mob spawning
@@ -142,8 +143,8 @@ somewhere in every archipelago.
 
 ## Milestones
 
-Milestones are Skyblock's achievements. They are earned automatically, and each
-archipelago starts a fresh set (every one is listed in
+Milestones are Skyblock's achievements. They are earned automatically, and every
+fresh start brings a fresh set (every one is listed in
 [🎖️ Achievements](achievements.md)):
 
 - **Reaching each biome island**, plus one for reaching all 21.

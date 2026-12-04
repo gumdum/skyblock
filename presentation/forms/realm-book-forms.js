@@ -183,7 +183,7 @@ export function createRealmBookForms({ ui, forms, system, journey, modes, settin
       .body([
         `§c${HARDCORE_MARK} Hardcore is forever.§r`,
         '',
-        '§f• §7One life. Die, and this archipelago is lost for good:',
+        '§f• §7One life. Die, and these islands are lost for good:',
         '§7  you start over on a brand-new one.',
         '§f• §7No Go Home teleport.',
         `§f• §7Your name carries the §c${HARDCORE_MARK}§7 and your streak shows on screen.`,
@@ -211,7 +211,7 @@ export function createRealmBookForms({ ui, forms, system, journey, modes, settin
       .body([
         `§fYou have been Hardcore for §c${status.hardcoreDays}§f day${status.hardcoreDays === 1 ? '' : 's'}.`,
         '',
-        '§7One life on this archipelago. There is no way back to Survival.',
+        '§7One life on these islands. There is no way back to Survival.',
         '§7That is the point.',
       ].join('\n'))
       .button('Back'));
@@ -234,7 +234,7 @@ export function createRealmBookForms({ ui, forms, system, journey, modes, settin
       ].join('\n'))
       .divider()
       .button('§l§2Survival§r\n§8Die and respawn at home', ICON.survival)
-      .button(`§l§c${HARDCORE_MARK} Hardcore§r\n§8One life per archipelago`, ICON.hardcore));
+      .button(`§l§c${HARDCORE_MARK} Hardcore§r\n§8One life per run`, ICON.hardcore));
     if (!response || response.canceled) {
       // A player cannot leave the lobby without choosing, so ask again shortly.
       system.runTimeout(() => {

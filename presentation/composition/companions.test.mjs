@@ -146,13 +146,15 @@ test('first-run players get a starter kit, a daily reward, and challenge rewards
   assert.equal(carried(pat, 'minecraft:bread'), 6);
   assert.equal(carried(pat, 'minecraft:torch'), 4);
   assert.ok(pat.messages.some(text => plain(text).includes('starter kit')));
-  assert.ok(pat.messages.some(text => plain(text).includes('daily reward is ready')));
+  await until(() => pat.messages.some(text => plain(text).includes('daily reward is ready')), 400);
+  await until(() => plain(pat.actionBar).includes('Daily reward ready'), 100);
 
   // Book -> Challenges -> Daily Reward -> (page again) close.
   fake.formAnswers.push({ selection: 1 }, { selection: 0 }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Day 1 reward: Bread ×4')));
   assert.equal(carried(pat, 'minecraft:bread'), 10);
+  await until(() => !plain(pat.actionBar).includes('Daily reward ready'), 200);
   const buttonsOf = form => form.parts.filter(part => part.type === 'button').map(part => plain(part.args[0]));
   await until(() => fake.shownForms.filter(form => form.title.includes('Challenges')).length === 2, 20);
   const overview = fake.shownForms.at(-1);
@@ -240,6 +242,16 @@ test('Hardcore players get hardcore hearts, Survival players never do, and a dea
   const retiredIsland = blockEvent(sam, { x: pat.location.x, y: 64, z: pat.location.z });
   fake.world.beforeEvents.playerBreakBlock.fire(retiredIsland);
   assert.equal(retiredIsland.cancel, false, 'a retired archipelago is open to everyone');
+});
+
+test('a fresh run after a Hardcore death clears old waypoints and brings a new starter kit', async () => {
+  const kits = () => pat.messages.filter(text => plain(text).includes('starter kit')).length;
+  assert.equal(kits(), 1);
+  fake.formAnswers.push({ selection: 0 });
+  fake.world.afterEvents.playerSpawn.fire({ player: pat, initialSpawn: false });
+  await until(() => pat.messages.some(text => plain(text).includes('old waypoint went with your old islands')));
+  await until(() => kits() === 2);
+  await until(() => !plain(pat.actionBar).includes('⚑'), 40);
 });
 
 test.after(() => {

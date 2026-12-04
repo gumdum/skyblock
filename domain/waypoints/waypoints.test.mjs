@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   emptyWaypointBook, addWaypoint, removeWaypoint, renameWaypoint, trackWaypoint, stopTracking, setTrackerEnabled, trackedWaypoint,
-  normalizeWaypointBook, cleanWaypointName, MAX_WAYPOINTS,
+  normalizeWaypointBook, cleanWaypointName, MAX_WAYPOINTS, forRun,
 } from './waypoint-book.js';
 import { trackerReading, arrowFor, relativeBearing } from './navigation.js';
 
@@ -68,4 +68,26 @@ test('readings report distance, arrival, height, and other dimensions', () => {
   assert.equal(trackerReading({ position: { x: 29, y: 80, z: 1 }, yaw: 0, dimension: 'minecraft:overworld', waypoint }).arrived, true);
   assert.equal(trackerReading({ position: here, yaw: 0, dimension: 'minecraft:nether', waypoint }).sameDimension, false);
   assert.equal(trackerReading({ position: here, yaw: 0, dimension: 'minecraft:overworld', waypoint: null }), null);
+});
+
+test('a fresh run starts with an empty book but keeps the tracker switch', () => {
+  const legacy = addWaypoint(emptyWaypointBook('p'), { name: 'Old home', position: here, dimension: 'minecraft:overworld' }).book;
+  assert.equal(legacy.run, null);
+  const adopted = forRun(legacy, 2);
+  assert.equal(adopted.cleared, 0, 'a book from before runs keeps its waypoints');
+  assert.equal(adopted.book.run, 2);
+  assert.equal(adopted.book.waypoints.length, 1);
+  assert.equal(forRun(adopted.book, 2).book, adopted.book, 'same run, same book');
+  assert.equal(forRun(adopted.book, null).book, adopted.book);
+  assert.equal(forRun(adopted.book, 1).book, adopted.book, 'an older run never clears');
+
+  const switchedOff = setTrackerEnabled(adopted.book, false);
+  const fresh = forRun(switchedOff, 3);
+  assert.equal(fresh.cleared, 1);
+  assert.deepEqual(fresh.book.waypoints, []);
+  assert.equal(fresh.book.trackedId, null);
+  assert.equal(fresh.book.run, 3);
+  assert.equal(fresh.book.trackerEnabled, false);
+  assert.ok(fresh.book.nextId > switchedOff.waypoints[0].id, 'ids are still never reused');
+  assert.deepEqual(normalizeWaypointBook(JSON.parse(JSON.stringify(fresh.book))), fresh.book);
 });

@@ -7,13 +7,13 @@
 - Each player run gets a **slot** on a square spiral around the lobby, 1,024 blocks
   apart. Slot 0 is the lobby. Slots are never reused.
 - A background worker builds one island at a time: home islands first (someone is
-  waiting in the lobby), then each archipelago outward from home.
+  waiting in the lobby), then each player's islands outward from home.
 - Before writing, the worker loads the island's area with a temporary ticking area
   named `skyblock_build`. It writes only once every chunk is loaded, and pauses if
   a chunk unloads. It never writes into an unloaded chunk.
 - Progress is saved as it goes. After a restart, building resumes where it
   stopped, and animals are never spawned twice.
-- A whole archipelago takes about a minute on a quiet server.
+- A player's whole set of islands takes about a minute on a quiet server.
 
 ## Ticking areas
 
@@ -31,12 +31,12 @@ is ignored):
 
 | Command | What it does |
 |---|---|
-| `scriptevent skyblock:status` | Logs how many archipelagos exist, how many are still building, and the current job |
+| `scriptevent skyblock:status` | Logs how many island sets exist, how many are still building, and the current job |
 | `scriptevent skyblock:islands <slot>` | Logs every island in a slot with its status, spawn point, and bounds |
 | `scriptevent skyblock:pause` | Pauses island building (progress is saved) |
 | `scriptevent skyblock:resume` | Resumes island building |
-| `scriptevent skyblock:debug-build` | Builds a test archipelago in the next free slot, owned by "Build Test"; never announced |
-| `scriptevent skyblock:debug-retire <slot>` | Retires a test archipelago (only test slots) |
+| `scriptevent skyblock:debug-build` | Builds a test set of islands in the next free slot, owned by "Build Test"; never announced |
+| `scriptevent skyblock:debug-retire <slot>` | Retires a test set of islands (only test slots) |
 
 To look at an island from the console without a player nearby, load it first:
 
@@ -67,7 +67,7 @@ the [Skyblock Herald](herald.md), reads them from the log.
 ## Saved data
 
 Everything is stored in the world's dynamic properties: one record per player
-(`skyblock:player:<id>`), one per archipelago (`skyblock:arch:<slot>`), and the
+(`skyblock:player:<id>`), one per player's island set (`skyblock:arch:<slot>`), and the
 slot counter (`skyblock:next_slot`). Back up the world folder and you have
 backed up everything.
 

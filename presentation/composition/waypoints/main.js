@@ -6,13 +6,13 @@ import { ActionFormData, ModalFormData, MessageFormData } from '@minecraft/serve
 
 import { ADDON_VERSION } from './version.js';
 import { createJsonStore } from '../../../infrastructure/persistence/dynamic-properties/json-store.js';
-import { createWaypointBookRepository } from '../../../infrastructure/persistence/dynamic-properties/companion-repositories.js';
+import { createWaypointBookRepository } from '../../../infrastructure/persistence/dynamic-properties/waypoint-repository.js';
 import { createCompanionBus } from '../../../infrastructure/bedrock/script-events/companion-bus.js';
 import { createConsoleLog } from '../../../infrastructure/server/report-line.js';
-import { HUD_SEGMENT_ROUTE } from '../../../application/ports/skyblock-companion-contract.js';
+import { HUD_SEGMENT_ROUTE, PLAYER_FACT_ROUTE, FACTS_REQUEST_ROUTE, isFromScript, parsePlayerFact } from '../../../application/ports/skyblock-companion-contract.js';
 import { createWaypoints } from '../../../application/use-cases/waypoints/waypoints.js';
 import { createFormRunner } from '../../forms/form-runner.js';
-import { createWaypointsForms, trackerText } from '../../forms/waypoints-forms.js';
+import { createWaypointsForms, trackerText, sayWaypoints } from '../../forms/waypoints-forms.js';
 import { createCompanionModule } from '../../realm-book/companion-module.js';
 
 export const SEGMENT_SOURCE = 'waypoints';
@@ -62,12 +62,28 @@ function start() {
       module.announce();
       return;
     }
+    if (event.id === PLAYER_FACT_ROUTE && isFromScript(event)) {
+      const fact = parsePlayerFact(event.message);
+      if (fact?.active) {
+        try {
+          const cleared = waypoints.recordRun(fact.playerId, fact.run);
+          if (cleared > 0) {
+            world.getPlayers().find(player => player.id === fact.playerId)
+              ?.sendMessage(sayWaypoints(`§7Fresh start: your ${cleared} old waypoint${cleared === 1 ? '' : 's'} went with your old islands.`));
+          }
+        } catch (error) {
+          log.warn(`Could not record the run for ${fact.playerId}: ${error}`);
+        }
+      }
+      return;
+    }
     const player = module.openRequestFrom(event);
     if (player) {
       system.run(() => forms.open(player));
     }
   });
   module.start();
+  bus.publish(FACTS_REQUEST_ROUTE, 'refresh');
 
   // The tracker line: sent while there is something to show, cleared once when it goes away.
   const showing = new Set();

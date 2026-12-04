@@ -10,8 +10,8 @@ Everything in the **`gumdum_skyblock_challenges`** add-on. Open it from the
 | | |
 |---|---|
 | 🏆 **Challenges** | 31 one-time challenges in 4 tiers, each with a reward |
-| 📅 **Daily reward** | Claim once a day; the reward grows with your streak |
-| 🎒 **Starter kit** | A free kit the moment your first island is ready |
+| 📅 **Daily reward** | Claim once a day; the reward grows with your streak. A chime and a line on your screen tell you when it is waiting. |
+| 🎒 **Starter kit** | A free kit every time you start on fresh islands |
 | 🏝️ **You need** | An island. Pick Survival or Hardcore first. |
 
 ## 🏆 How challenges work
@@ -29,7 +29,7 @@ Everything in the **`gumdum_skyblock_challenges`** add-on. Open it from the
   collect or craft challenge, or your count so far, such as `(12/16)`.
 - **🎁 Full inventory?** Rewards that do not fit are dropped at your feet.
 - **☠️ Hardcore:** challenges belong to the run, like milestones. A Hardcore death
-  starts a fresh archipelago **and a fresh set of challenges**, so you can earn the
+  starts you on fresh islands **with a fresh set of challenges**, so you can earn the
   rewards again. Your daily streak carries over.
 
 ### 🪵 What counts
@@ -127,7 +127,8 @@ get one reminder in chat after you join.
 
 ## 🎒 Starter kit
 
-Given automatically, **once**, as soon as your **first** island is ready:
+Given automatically as soon as your home island is ready, **once per run**: on
+your very first run and again after every Hardcore restart.
 
 | Item | Amount |
 |---|---|
@@ -135,7 +136,8 @@ Given automatically, **once**, as soon as your **first** island is ready:
 | 🪣 Bucket | 1 |
 | 🔥 Torch | 4 |
 
-The kit is for your first run only. A Hardcore restart does not give a second one.
+Players who were already past their first run when this changed get one kit on
+their current run.
 
 ## 💡 Tips
 

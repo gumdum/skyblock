@@ -1,6 +1,6 @@
 // A player's challenge record: which challenges they finished this run, their daily-reward
-// streak, and whether they ever had the starter kit. Challenges belong to the run, like
-// milestones; the daily streak and the starter kit belong to the player.
+// streak, and the run they last had the starter kit for. Challenges and the kit belong to the
+// run, like milestones; the daily streak belongs to the player.
 import { DomainError } from '../shared/errors/domain-error.js';
 import {
   CHALLENGES, ChallengeKind, UNLOCK_AFTER, TIERS, findChallenge, challengesIn, previousTier, tierOf,
@@ -13,6 +13,15 @@ export const STARTER_KIT = Object.freeze([
 ]);
 
 const isPositiveInteger = value => Number.isInteger(value) && value >= 1;
+
+// The run the kit was last given for. Records from 0.1.0 only said kitGiven, which was only ever
+// true on a first run.
+function kitRunOf(input) {
+  if (isPositiveInteger(input.kitRun)) {
+    return input.kitRun;
+  }
+  return input.kitGiven === true ? 1 : null;
+}
 
 export function emptyChallengeRecord(playerId) {
   return normalizeChallengeRecord({ playerId });
@@ -33,7 +42,7 @@ export function normalizeChallengeRecord(source) {
     run: isPositiveInteger(input.run) ? input.run : null,
     slot: Number.isInteger(input.slot) ? input.slot : null,
     completed: Object.freeze(completed),
-    kitGiven: input.kitGiven === true,
+    kitRun: kitRunOf(input),
     daily: Object.freeze(hasDaily ? { lastDay: daily.lastDay, streak: daily.streak } : { lastDay: null, streak: 0 }),
   });
 }
@@ -106,12 +115,12 @@ export function completeChallenge(record, challengeId, evidence) {
   };
 }
 
-// The starter kit, once per player and only on their first run.
+// The starter kit, once per run: a first run and every fresh start after a Hardcore death.
 export function takeStarterKit(record, { run }) {
-  if (record.kitGiven || run !== 1) {
+  if (!isPositiveInteger(run) || (record.kitRun !== null && run <= record.kitRun)) {
     return null;
   }
-  return { record: normalizeChallengeRecord({ ...record, kitGiven: true }), items: STARTER_KIT };
+  return { record: normalizeChallengeRecord({ ...record, kitRun: run }), items: STARTER_KIT };
 }
 
 export const totalDone = record => record.completed.length;

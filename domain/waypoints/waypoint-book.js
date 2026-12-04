@@ -1,5 +1,6 @@
 // A player's private waypoints: up to MAX_WAYPOINTS named spots, at most one of them tracked,
-// and a tracker switch the player can turn off without losing their spots.
+// and a tracker switch the player can turn off without losing their spots. Waypoints belong to
+// the run: a fresh start after a Hardcore death begins with an empty book.
 import { DomainError } from '../shared/errors/domain-error.js';
 
 export const MAX_WAYPOINTS = 10;
@@ -51,11 +52,27 @@ export function normalizeWaypointBook(source) {
   const trackedId = waypoints.some(waypoint => waypoint.id === input.trackedId) ? input.trackedId : null;
   return Object.freeze({
     playerId,
+    run: Number.isInteger(input.run) && input.run >= 1 ? input.run : null,
     trackerEnabled: typeof input.trackerEnabled === 'boolean' ? input.trackerEnabled : true,
     trackedId,
     nextId,
     waypoints: Object.freeze(waypoints),
   });
+}
+
+// Lines the book up with the player's current run. A later run empties it and keeps the tracker
+// switch. A book saved before waypoints knew about runs takes on the current run as it is.
+export function forRun(book, run) {
+  if (!Number.isInteger(run) || run < 1 || run === book.run || (book.run !== null && run < book.run)) {
+    return { book, cleared: 0 };
+  }
+  if (book.run === null) {
+    return { book: normalizeWaypointBook({ ...book, run }), cleared: 0 };
+  }
+  return {
+    book: normalizeWaypointBook({ ...book, run, waypoints: [], trackedId: null }),
+    cleared: book.waypoints.length,
+  };
 }
 
 function find(book, id) {

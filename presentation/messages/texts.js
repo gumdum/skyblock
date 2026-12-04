@@ -54,7 +54,7 @@ export function nameTagFor(name, mode) {
 
 export function deathAnnouncement({ name, outcome, hardcoreDays }) {
   if (outcome === 'retire_and_restart') {
-    return say(`§c${HARDCORE_MARK} ${name}'s Hardcore run ended on day ${hardcoreDays}.§r A new archipelago awaits.`);
+    return say(`§c${HARDCORE_MARK} ${name}'s Hardcore run ended on day ${hardcoreDays}.§r Fresh islands await.`);
   }
   return null;
 }

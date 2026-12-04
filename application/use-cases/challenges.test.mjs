@@ -72,7 +72,7 @@ test('build challenges check placed blocks on your own archipelago only', () => 
   assert.equal(challenges.complete('p', 'farmland').challenge.id, 'farmland');
 });
 
-test('a Hardcore restart starts challenges over and gives no second kit', () => {
+test('a Hardcore restart starts challenges over and gives a fresh kit', () => {
   const { challenges, state } = setup();
   challenges.recordPlayer(fact(1, 4));
   challenges.giveStarterKitIfDue('p');
@@ -80,6 +80,7 @@ test('a Hardcore restart starts challenges over and gives no second kit', () => 
   challenges.complete('p', 'cobblestone');
   challenges.recordPlayer({ ...fact(2, 11), mode: 'hardcore' });
   assert.equal(challenges.overview('p').done, 0);
-  assert.equal(challenges.giveStarterKitIfDue('p'), null);
+  assert.equal(challenges.giveStarterKitIfDue('p').length, 3, 'the new run gets its own kit');
+  assert.equal(challenges.giveStarterKitIfDue('p'), null, 'only once');
   assert.equal(challenges.complete('p', 'cobblestone').challenge.id, 'cobblestone', 'it can be earned again on the new run');
 });

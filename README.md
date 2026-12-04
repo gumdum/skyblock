@@ -5,11 +5,11 @@ tiny island floating in the void, with one tree and nothing else. Around it,
 21 biome islands are scattered across the sky, each with its own blocks, trees, and
 animals. Bridge out to them, gather what you need, and grow your corner of the sky.
 
-- **Your own archipelago.** Every player gets a home island and a full set of
+- **Your own islands.** Every player gets a home island and a full set of
   biome islands, randomly generated, far from everyone else.
 - **Survival or Hardcore.** Choose when you start. You can move up to Hardcore
-  later, but never back down. One Hardcore death and that archipelago is gone:
-  you start over on a fresh one.
+  later, but never back down. One Hardcore death and those islands are gone:
+  you start over on fresh ones.
 - **The Gumdum Realm Book.** One menu for your mode, on-screen display,
   milestones, and every other Gumdum add-on on the server.
 - **Your islands, protected.** Only you and the friends you trust can build on them.

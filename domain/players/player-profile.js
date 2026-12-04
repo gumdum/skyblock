@@ -33,7 +33,7 @@ export function normalizeProfile(source) {
 
 export function startRun(profile, { slot, mode, day }) {
   if (profile.state === ProfileState.ACTIVE) {
-    throw new DomainError('run_already_active', 'This player already has an active archipelago.');
+    throw new DomainError('run_already_active', 'This player already has islands.');
   }
   if (!isPlayMode(mode)) {
     throw new DomainError('unknown_mode', `Unknown play mode: ${mode}`);

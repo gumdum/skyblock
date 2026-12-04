@@ -231,7 +231,7 @@ def render_report(report, at):
         if report.get("outcome") == "retire_and_restart":
             days = report.get("hardcoreDays")
             streak = f" after {_days(days)}" if isinstance(days, int) else ""
-            text = f"☠️ {name} {phrase}. Their Hardcore run is over{streak}; a fresh archipelago awaits."
+            text = f"☠️ {name} {phrase}. Their Hardcore run is over{streak}; fresh islands await."
         else:
             day = report.get("islandDay")
             when = f" on Island Day {day}" if isinstance(day, int) else ""
@@ -254,7 +254,7 @@ def render_report(report, at):
         if hardcore:
             return Announcement(key, f"🏝️ {name} started a **Hardcore** run. Good luck up there.", at)
         if isinstance(report.get("run"), int) and report["run"] > 1:
-            return Announcement(key, f"🏝️ {name} is starting over on a fresh archipelago.", at)
+            return Announcement(key, f"🏝️ {name} is starting over on fresh islands.", at)
         return None
     return None
 

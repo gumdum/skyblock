@@ -25,7 +25,7 @@ export function createProtectionForms({ ui, forms, system, world, protection, mo
     const body = [
       '§fYour islands are protected.',
       '§7Only you and the players you trust can build, break, or use',
-      '§7blocks (chests, doors, furnaces…) anywhere around your archipelago.',
+      '§7blocks (chests, doors, furnaces…) anywhere around your islands.',
       '',
       `§7Trusted  §f${list.trusted.length}§8/§f${MAX_TRUSTED}`,
       ...(list.trusted.length ? list.trusted.map(entry => `§a• §f${entry.name}`) : ['§8Nobody yet.']),

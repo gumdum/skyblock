@@ -1,5 +1,5 @@
 // Challenge use cases: the Challenges page's view of a player's progress, completing a challenge,
-// claiming the daily reward, and handing out the one-time starter kit. Every reward needs an
+// claiming the daily reward, and handing out the starter kit once per run. Every reward needs an
 // active island, which comes from gumdum_skyblock_main's player facts.
 import {
   emptyChallengeRecord, forRun, isDone, isTierOpen, doneIn, progressOf, completeChallenge, takeStarterKit,
@@ -111,7 +111,7 @@ export function createChallenges(ports) {
       return Boolean(activeFact(playerId)) && dailyStatus(recordOf(playerId), calendar.today()).available;
     },
 
-    // Null unless this is the player's first run and they never had the kit.
+    // Null unless the player has not had the kit on this run yet.
     giveStarterKitIfDue(playerId) {
       const fact = activeFact(playerId);
       if (!fact) {

@@ -17,6 +17,12 @@ const AIR = 'minecraft:air';
 export const SUGAR_CANE_BLOCK = 'minecraft:reeds';
 const WATER = 'minecraft:water';
 const PLANTABLE_FOR_CANE = new Set(['minecraft:sand', 'minecraft:red_sand', 'minecraft:dirt', 'minecraft:grass_block', 'minecraft:mud']);
+// Blocks that fall when nothing holds them up. An island floats over the void, so every column
+// that would start with one of these stands on a solid block instead.
+export const FALLING_BLOCKS = Object.freeze(new Set([
+  'minecraft:sand', 'minecraft:red_sand', 'minecraft:gravel', 'minecraft:suspicious_sand', 'minecraft:suspicious_gravel',
+]));
+const SUPPORT_FALLBACK = 'minecraft:stone';
 const SUBSURFACE_DEPTH = 3;
 
 const key = (x, z) => `${x},${z}`;
@@ -32,6 +38,12 @@ function coreBlockAt(theme, y) {
     return bands[((y % bands.length) + bands.length) % bands.length];
   }
   return theme.core;
+}
+
+// What goes under a column whose blocks would otherwise fall into the void.
+function supportBlockAt(theme, y) {
+  const core = coreBlockAt(theme, y);
+  return FALLING_BLOCKS.has(core) ? SUPPORT_FALLBACK : core;
 }
 
 export function buildIslandBlueprint({ archipelagoCenter, island }) {
@@ -134,6 +146,9 @@ export function buildIslandBlueprint({ archipelagoCenter, island }) {
         block = theme.subsurface;
       } else {
         block = coreBlockAt(theme, y);
+      }
+      if (y === column.bottom && FALLING_BLOCKS.has(block)) {
+        block = supportBlockAt(theme, y);
       }
       const last = runs[runs.length - 1];
       if (last && last.block === block && last.to === y - 1) {

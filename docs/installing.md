@@ -10,7 +10,7 @@ share the one Realm Book:
 
 | Add-on | What it adds |
 |---|---|
-| `gumdum_skyblock_main` | The game mode: archipelagos, Survival and Hardcore, the Realm Book, milestones. Required by the others. |
+| `gumdum_skyblock_main` | The game mode: your own islands, Survival and Hardcore, the Realm Book, milestones. Required by the others. |
 | `gumdum_skyblock_challenges` | Challenges, daily rewards, and the starter kit |
 | `gumdum_skyblock_generators` | Ore generators with five upgrade tiers |
 | `gumdum_skyblock_protection` | Island protection and trusted players |
@@ -104,7 +104,7 @@ picks a world other than `level-name`; `--yes` agrees to the void conversion
 without a prompt.
 
 **Upgrading:** stop the server, run the newer kit's `install.py` the same way, and
-start the server. Player progress, archipelagos, and settings live in the world,
+start the server. Player progress, islands, and settings live in the world,
 so upgrades keep them.
 
 ### Running more than one server

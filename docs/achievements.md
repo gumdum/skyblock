@@ -9,7 +9,7 @@ listed below. They are earned automatically: no button to press.
   you have not earned yet show as `???`.
 - **📣 Shout-outs:** on Gumdum's server, each new milestone is posted to the
   Discord **#skyblock** channel.
-- **🏝️ Per archipelago:** each archipelago starts a fresh set. After a Hardcore
+- **🏝️ Per run:** every fresh start brings a fresh set. After a Hardcore
   death your new run starts from zero.
 - **🎮 Why not Minecraft's own achievements?** Minecraft switches its Xbox
   achievements off in worlds that use custom add-ons, and add-ons cannot read them
@@ -20,7 +20,7 @@ with a prize.
 
 ## 🗺️ Explorer: reach every biome island (22)
 
-Set foot on an island to earn it. Each archipelago has all 21.
+Set foot on an island to earn it. Every run has all 21.
 
 | # | Milestone |
 |---|---|
@@ -60,7 +60,7 @@ Earned the moment the item is in your inventory.
 
 ## ☠️ Hardcore streaks (3)
 
-Counted in Minecraft days since you went Hardcore on this archipelago.
+Counted in Minecraft days since you went Hardcore on these islands.
 
 | Milestone | Survive |
 |---|---|

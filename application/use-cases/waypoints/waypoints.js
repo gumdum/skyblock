@@ -1,7 +1,7 @@
-// Waypoint use cases: saving, renaming, deleting, and tracking spots, the tracker switch, and the
-// tracker reading shown above the hotbar.
+// Waypoint use cases: saving, renaming, deleting, and tracking spots, the tracker switch, the
+// tracker reading shown above the hotbar, and starting over on a new run.
 import {
-  emptyWaypointBook, addWaypoint, removeWaypoint, renameWaypoint, trackWaypoint, stopTracking, setTrackerEnabled, trackedWaypoint,
+  forRun, emptyWaypointBook, addWaypoint, removeWaypoint, renameWaypoint, trackWaypoint, stopTracking, setTrackerEnabled, trackedWaypoint,
 } from '../../../domain/waypoints/waypoint-book.js';
 import { trackerReading } from '../../../domain/waypoints/navigation.js';
 import { requirePorts } from '../../ports/ports.js';
@@ -28,9 +28,21 @@ export function createWaypoints(ports) {
     return { book, waypoint: saved };
   }
 
+  // The player's current run from gumdum_skyblock_main. Returns how many waypoints a fresh start
+  // cleared.
+  function recordRun(playerId, run) {
+    const current = bookOf(playerId);
+    const { book, cleared } = forRun(current, run);
+    if (book !== current) {
+      waypointBooks.save(book);
+    }
+    return cleared;
+  }
+
   return Object.freeze({
     bookOf,
     save,
+    recordRun,
     remove: (playerId, id) => change(playerId, book => removeWaypoint(book, id)),
     rename: (playerId, id, name) => change(playerId, book => renameWaypoint(book, id, name)),
     track: (playerId, id) => change(playerId, book => trackWaypoint(book, id)),

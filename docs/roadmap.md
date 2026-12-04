@@ -5,13 +5,13 @@
 ## Done
 
 - Void world tool for Bedrock Dedicated Server.
-- Personal archipelagos: a home island plus 21 randomly generated biome islands,
+- Personal islands: a home island plus 21 randomly generated biome islands,
   with a guaranteed 25-block gap between islands, built in the background as you
   watch.
 - Guaranteed resources for a bare-minimum start: water, lava, ice, sand, iron,
   sugar cane, and every sapling type.
-- Survival and Hardcore, with a one-way switch up to Hardcore, and a fresh
-  archipelago after a Hardcore death.
+- Survival and Hardcore, with a one-way switch up to Hardcore, and fresh
+  islands after a Hardcore death.
 - The Gumdum Realm Book with Skyblock settings, an on-screen display, milestones,
   and a how-to-play guide.
 - Milestones for reaching islands, key firsts, and Hardcore streaks.
