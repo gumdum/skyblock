@@ -32,8 +32,24 @@ there: bridge to it.
 | Can switch | Up to Hardcore, any time | Never back to Survival |
 
 Going Hardcore asks you to confirm, because it cannot be undone for that island.
-A Hardcore death retires your islands where they stand. Nobody else gets them,
-and nothing on them is cleared. You choose your mode again on your next set.
+A Hardcore death retires your islands where they stand. You choose your mode again
+on your next set.
+
+## Starting over
+
+Want a clean slate in either mode? Open the Realm Book → **Skyblock** →
+**Start Over**. It asks twice, because it cannot be undone:
+
+- Your current islands are **retired**, just like after a Hardcore death.
+- Your inventory, armour, experience, and ender chest are emptied (you keep the
+  Realm Book), and you go back to the lobby to choose Survival or Hardcore.
+- You get brand-new islands in a new spot, a new starter kit, and fresh challenges.
+- You can start over **once a day** (24 hours). The button shows how long is left.
+
+**Retired islands** (after Start Over or a Hardcore death) are locked for
+everyone, their old owner included: nobody can build, break, or open anything
+there. After **7 days** they are cleared away for good, along with anything built
+around them, so the sky stays tidy. Slots are never reused.
 
 ## The Gumdum Realm Book
 
@@ -50,6 +66,7 @@ and your milestones. From it you can open:
 - **Go Home** (Survival only).
 - **Milestones.** Your progress list (below).
 - **How to Play.** A short in-game guide.
+- **Start Over.** Begin again on brand-new islands (above), once a day.
 
 Other Gumdum add-ons installed on the server add their own pages to the book. On
 Gumdum's server those are **Challenges**, **Island Protection**, **Ore Generator**,
@@ -81,8 +98,9 @@ your islands. Everyone else gets a polite note instead.
   who is online. Trust covers all your islands, and it carries over to fresh
   islands after a Hardcore death. You can trust up to 16 players.
 - Remove someone from the same page at any time.
-- The lobby, the Nether, the End, and islands retired after a Hardcore death
-  are not protected. Hitting animals and arrows are not blocked yet.
+- The lobby, the Nether, and the End are not protected. Hitting animals and
+  arrows are not blocked yet.
+- Retired islands are locked for everyone until they are cleared (above).
 
 ## Waypoints
 

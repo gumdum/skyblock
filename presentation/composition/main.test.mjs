@@ -115,6 +115,56 @@ test('going Hardcore is one-way, marked, and a Hardcore death sends the player t
   assert.ok(!player.nameTag.includes('☠'), 'survival again on the new run');
 });
 
+test('Start Over takes two confirmations, empties the player, starts a new run, and waits a day', async () => {
+  const player = fake.players[0];
+  const oldHome = { ...player.spawnPoint };
+  player.items[5] = new fake.ItemStack('minecraft:diamond', 3);
+  player.equipment.set('Head', new fake.ItemStack('minecraft:iron_helmet'));
+  player.level = 12;
+  player.enderChest[4] = new fake.ItemStack('minecraft:emerald', 5);
+  const book = player.items.find(item => item?.typeId === 'gumdum:realm_book');
+
+  // Hub -> Skyblock -> Start Over -> Continue -> Start Over now -> welcome: Survival.
+  const pages = () => fake.shownForms.filter(form => form.title === '§l§2Gumdum Skyblock');
+  const page = () => pages().at(-1);
+  const seen = pages().length;
+  fake.formAnswers.push({ selection: 0 }, 'close');
+  fake.world.afterEvents.itemUse.fire({ itemStack: book, source: player });
+  await until(() => pages().length > seen);
+  const buttons = page().parts.filter(part => part.type === 'button').map(part => part.args[0]);
+  const startOver = buttons.findIndex(label => label.includes('Start Over'));
+  assert.ok(startOver >= 0, buttons.join(' | '));
+
+  // Backing out at the second confirmation changes nothing.
+  fake.formAnswers.push({ selection: 0 }, { selection: startOver }, { selection: 0 }, { selection: 1 }, 'close');
+  fake.world.afterEvents.itemUse.fire({ itemStack: book, source: player });
+  await until(() => fake.shownForms.some(form => form.title.includes('Are you sure')));
+  await fake.advanceTicks(4);
+  assert.ok(!reportLines.some(event => event.event === 'start_over'));
+  assert.equal(player.items[5]?.typeId, 'minecraft:diamond');
+
+  fake.formAnswers.push({ selection: 0 }, { selection: startOver }, { selection: 0 }, { selection: 0 }, { selection: 0 });
+  fake.world.afterEvents.itemUse.fire({ itemStack: book, source: player });
+  await until(() => reportLines.some(event => event.event === 'start_over'));
+  assert.equal(player.items[5], undefined, 'inventory emptied');
+  assert.ok(player.items.some(item => item?.typeId === 'gumdum:realm_book'), 'the Realm Book comes back');
+  assert.equal(player.equipment.size, 0, 'armour removed');
+  assert.equal(player.level, 0, 'experience reset');
+  assert.equal(player.enderChest[4], undefined, 'ender chest emptied');
+  assert.ok(fake.chat.some(text => text.includes('is starting over')));
+
+  await until(() => reportLines.filter(event => event.event === 'run_start').length === 3);
+  await until(() => distanceFromLobby(player) > 500);
+  assert.ok(Math.hypot(player.spawnPoint.x - oldHome.x, player.spawnPoint.z - oldHome.z) > 500, 'a brand-new slot');
+
+  // A second Start Over the same day is refused with the wait.
+  fake.formAnswers.push({ selection: 0 }, { selection: startOver }, 'close');
+  fake.world.afterEvents.itemUse.fire({ itemStack: book, source: player });
+  await until(() => player.messages.some(text => text.includes('once a day')));
+  assert.equal(reportLines.filter(event => event.event === 'start_over').length, 1);
+  assert.ok(page().parts.some(part => part.type === 'button' && part.args[0].includes('Available again in about 24 hours')));
+});
+
 test('the lobby pad cannot be broken and operator events ignore players', async () => {
   const player = fake.players[0];
   const event = { block: { dimension: { id: 'minecraft:overworld' }, location: { x: 1, y: 63, z: -1 } }, player, cancel: false };

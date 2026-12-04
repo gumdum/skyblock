@@ -8,10 +8,10 @@ export const sayGenerators = text => `${GENERATORS_BRAND} ${text}`;
 
 const ICON = Object.freeze({ upgrade: 'textures/items/diamond_pickaxe', tiers: 'textures/blocks/diamond_ore' });
 
-// 5 -> '0.5%', 120 -> '12%'
+// 25 -> '0.25%', 650 -> '6.5%', 600 -> '6%'
 export function percent(weight) {
   const value = (weight * 100) / ODDS_SCALE;
-  return `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
+  return `${Number(value.toFixed(2))}%`;
 }
 
 export function oddsLines(tier) {

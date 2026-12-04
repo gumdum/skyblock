@@ -20,7 +20,11 @@ test('only the owner and trusted players may alter a live claim', () => {
   assert.equal(decideAlteration({ actorId: 'stranger', claim, trustedIds: ['friend'] }), ClaimDecision.DENIED);
   assert.equal(isAllowed(ClaimDecision.DENIED), false);
   assert.equal(decideAlteration({ actorId: 'stranger', claim: null }), ClaimDecision.OPEN);
-  assert.equal(decideAlteration({ actorId: 'stranger', claim: { ownerId: 'owner', retired: true } }), ClaimDecision.OPEN, 'retired islands are open');
+  const retired = { ownerId: 'owner', retired: true };
+  assert.equal(decideAlteration({ actorId: 'stranger', claim: retired }), ClaimDecision.LOCKED, 'retired islands are locked');
+  assert.equal(decideAlteration({ actorId: 'owner', claim: retired }), ClaimDecision.LOCKED, 'even for their old owner');
+  assert.equal(decideAlteration({ actorId: 'friend', claim: retired, trustedIds: ['friend'] }), ClaimDecision.LOCKED);
+  assert.equal(isAllowed(ClaimDecision.LOCKED), false);
 });
 
 test('trust lists refuse self, duplicates, and overflow, and survive a round trip', () => {

@@ -45,3 +45,16 @@ export function createPlayerGateway({ world, overworld, log }) {
     },
   });
 }
+
+// Where online players are, for keeping background work away from them.
+export function createPresence({ world }) {
+  return Object.freeze({
+    positions() {
+      try {
+        return world.getPlayers().map(player => ({ ...player.location, dimensionId: player.dimension.id }));
+      } catch {
+        return [];
+      }
+    },
+  });
+}

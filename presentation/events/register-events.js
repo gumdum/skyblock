@@ -38,6 +38,15 @@ export function registerEvents({ world, system, runtime }) {
     }
   });
 
+  // Remember where players build so clearing a retired slot later covers it.
+  world.afterEvents.playerPlaceBlock.subscribe(({ block }) => {
+    try {
+      runtime.touches.record({ position: block.location, dimensionId: block.dimension.id });
+    } catch (error) {
+      log.warn(`Could not record a placed block: ${error}`);
+    }
+  });
+
   world.beforeEvents.playerBreakBlock.subscribe(event => {
     if (event.block?.dimension?.id === 'minecraft:overworld' && isProtectedLobbyBlock(event.block.location)) {
       event.cancel = true;

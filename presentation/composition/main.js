@@ -5,11 +5,13 @@ import { ActionFormData, ModalFormData, MessageFormData } from '@minecraft/serve
 
 import { ADDON_VERSION } from './version.js';
 import { createJsonStore } from '../../infrastructure/persistence/dynamic-properties/json-store.js';
-import { createProfileRepository, createArchipelagoRepository, createSlotCounter } from '../../infrastructure/persistence/dynamic-properties/repositories.js';
+import { createProfileRepository, createArchipelagoRepository, createSlotCounter, createTouchedAreaRepository } from '../../infrastructure/persistence/dynamic-properties/repositories.js';
 import { createTickingAreaLoader } from '../../infrastructure/chunk-loading/ticking-area-loader.js';
 import { createBlockWriter } from '../../infrastructure/bedrock/world/block-writer.js';
-import { createWorldClock } from '../../infrastructure/bedrock/world/world-clock.js';
-import { createPlayerGateway } from '../../infrastructure/bedrock/players/player-gateway.js';
+import { createWorldClock, createRealTime } from '../../infrastructure/bedrock/world/world-clock.js';
+import { createCreatureSweeper } from '../../infrastructure/bedrock/world/creature-sweeper.js';
+import { createPlayerGateway, createPresence } from '../../infrastructure/bedrock/players/player-gateway.js';
+import { createFreshStart } from '../../infrastructure/bedrock/players/fresh-start.js';
 import { createRealmBookInventory } from '../../infrastructure/bedrock/players/realm-book-inventory.js';
 import { createConsoleReporter, createConsoleLog } from '../../infrastructure/server/report-line.js';
 import { createCompanionBus } from '../../infrastructure/bedrock/script-events/companion-bus.js';
@@ -19,8 +21,10 @@ import { createBuildWorker } from '../../application/use-cases/island-build/buil
 import { createLobbyKeeper } from '../../application/use-cases/lobby/lobby-keeper.js';
 import { createPlayerMode } from '../../application/use-cases/player-mode/player-mode.js';
 import { createPlayerSettings, createMilestoneTracker } from '../../application/use-cases/player-settings/player-settings.js';
+import { createIslandPurger } from '../../application/use-cases/island-reset/island-purger.js';
+import { createTouchTracker } from '../../application/use-cases/island-reset/touch-tracker.js';
 import { blueprintOf } from '../../application/services/archipelago-geometry.js';
-import { isComplete, retire } from '../../domain/ownership/archipelago.js';
+import { isComplete, retire, expireArchive, isCleared } from '../../domain/ownership/archipelago.js';
 import { normalizeSettings, updateIntervalTicks } from '../../domain/players/player-settings.js';
 import { DeathOutcome, PlayMode } from '../../domain/players/play-mode.js';
 import { LOBBY_SPAWN, LOBBY_SPAWN_RADIUS } from '../../domain/protection/lobby.js';
@@ -34,6 +38,9 @@ import { registerCommands } from '../commands/register-commands.js';
 import { say, hudText, nameTagFor, deathAnnouncement, HARDCORE_MARK } from '../messages/texts.js';
 
 const log = createConsoleLog();
+const PURGE_AREA_NAME = 'skyblock_purge';
+// Clearing runs one chunk every few ticks so it never competes with players for server time.
+const PURGE_EVERY_TICKS = 4;
 let runtime = null;
 
 registerCommands({ system, CommandPermissionLevel, CustomCommandStatus, getRuntime: () => runtime });
@@ -67,10 +74,16 @@ function createRuntime() {
     clock: createWorldClock({ world, system }),
     reporter: createConsoleReporter(),
     companionBus: createCompanionBus({ system, log }),
+    time: createRealTime(),
+    touchedAreas: createTouchedAreaRepository(store, log),
+    purgeLoader: createTickingAreaLoader({ dimension: overworld, log, name: PURGE_AREA_NAME }),
+    creatures: createCreatureSweeper({ dimension: overworld, log }),
+    presence: createPresence({ world }),
     log,
   };
-  // A build area left over from before a restart is dropped; the worker requests it again.
+  // Build and clearing areas left over from before a restart are dropped; they are requested again.
   ports.areaLoader.release();
+  ports.purgeLoader.release();
   const lobby = createLobbyKeeper({
     areaLoader: createTickingAreaLoader({ dimension: overworld, log, name: 'skyblock_spawn' }),
     blockWriter: ports.blockWriter,
@@ -93,6 +106,10 @@ function createRuntime() {
   const modes = createPlayerMode(ports);
   const settings = createPlayerSettings(ports);
   const milestones = createMilestoneTracker(ports);
+  const touches = createTouchTracker(ports);
+  const freshStart = createFreshStart({ log });
+  const { min: minY, max: heightLimit } = overworld.heightRange;
+  const purger = createIslandPurger(ports, { heightRange: { minY, maxY: heightLimit - 1 } });
   const registry = createModuleRegistry({ system, version: ADDON_VERSION, log });
   const formRunner = createFormRunner({ system, log });
   // Companion add-ons (gumdum_skyblock_<name>) learn about players and islands from these facts.
@@ -154,6 +171,24 @@ function createRuntime() {
     }
   }
 
+  function onStartOver(player) {
+    try {
+      const { retiredSlot } = modes.startOver(player.id);
+      freshStart.wipe(player);
+      book.ensure(player);
+      if (retiredSlot !== null) {
+        facts.publishArchipelago(retiredSlot);
+      }
+      facts.publishPlayer(player.id);
+      toLobby(player);
+      player.sendMessage(say('§aA fresh start.§r Your old islands are retired and locked. Pick how you want to play.'));
+      world.sendMessage(say(`§e${player.name}§r is starting over on brand-new islands.`));
+      forms.openWelcome(player);
+    } catch (error) {
+      player.sendMessage(say(`§c${error.message}`));
+    }
+  }
+
   function goHome(player) {
     try {
       const spawn = journey.homeFor(player.id);
@@ -175,6 +210,7 @@ function createRuntime() {
     onModeChosen,
     onGoHome: goHome,
     onHardcore,
+    onStartOver,
     log,
   });
 
@@ -226,7 +262,10 @@ function createRuntime() {
       if (id === 'skyblock:status') {
         const job = worker.currentJob();
         const unfinished = archipelagos.listUnfinished();
-        log.info(`status: ${archipelagos.all().length} archipelagos, ${unfinished.length} still building; job ${job ? `${job.islandId}@${job.slot} ${job.phase} ${job.index}/${job.total}` : 'none'}; paused=${paused}`);
+        const all = archipelagos.all();
+        const waiting = all.filter(archipelago => archipelago.retired && !isCleared(archipelago)).length;
+        const clearing = purger.currentJob();
+        log.info(`status: ${all.length} archipelagos, ${unfinished.length} still building; job ${job ? `${job.islandId}@${job.slot} ${job.phase} ${job.index}/${job.total}` : 'none'}; retired awaiting clearing ${waiting}; clearing ${clearing ? `${clearing.slot} ${clearing.phase} ${clearing.index}/${clearing.total}` : 'none'}; paused=${paused}`);
       } else if (id === 'skyblock:debug-build') {
         const { archipelago } = journey.start({ playerId: `operator-test-${system.currentTick}`, name: 'Build Test', mode: PlayMode.SURVIVAL, announce: false });
         facts.publishArchipelago(archipelago.slot);
@@ -234,11 +273,20 @@ function createRuntime() {
       } else if (id === 'skyblock:debug-retire') {
         const archipelago = archipelagos.get(Number(message));
         if (archipelago && archipelago.ownerId.startsWith('operator-test-')) {
-          archipelagos.save(retire(archipelago));
+          archipelagos.save(retire(archipelago, ports.time.now()));
           facts.publishArchipelago(archipelago.slot);
           log.info(`debug-retire: slot ${archipelago.slot} retired`);
         } else {
           log.warn(`debug-retire: slot ${message} is not an operator test archipelago`);
+        }
+      } else if (id === 'skyblock:debug-purge') {
+        // Ends the archive period of a retired operator test archipelago so clearing starts now.
+        const archipelago = archipelagos.get(Number(message));
+        if (archipelago && archipelago.retired && archipelago.ownerId.startsWith('operator-test-')) {
+          archipelagos.save(expireArchive(archipelago, ports.time.now()));
+          log.info(`debug-purge: slot ${archipelago.slot} will be cleared when island building is idle`);
+        } else {
+          log.warn(`debug-purge: slot ${message} is not a retired operator test archipelago`);
         }
       } else if (id === 'skyblock:islands') {
         const archipelago = archipelagos.get(Number(message));
@@ -255,8 +303,9 @@ function createRuntime() {
         paused = id === 'skyblock:pause';
         if (paused) {
           worker.stop();
+          purger.stop();
         }
-        log.info(`island building ${paused ? 'paused' : 'resumed'}`);
+        log.info(`island building and clearing ${paused ? 'paused' : 'resumed'}`);
       } else {
         log.warn(`Unknown operator event ${id}`);
       }
@@ -267,7 +316,7 @@ function createRuntime() {
   const hudState = new Map();
 
   return {
-    book, registry, forms, arrival, deaths, operator, journey, milestones, worker, gateway, log, lobby,
+    book, registry, forms, arrival, deaths, operator, journey, milestones, worker, purger, touches, gateway, log, lobby,
     goHome,
     facts,
     hudSegments,
@@ -282,7 +331,7 @@ function createRuntime() {
 }
 
 function startLoops(runtime) {
-  const { worker, journey, milestones, gateway, registry, hudState, hudSegments, log, lobby } = runtime;
+  const { worker, purger, touches, journey, milestones, gateway, registry, hudState, hudSegments, log, lobby } = runtime;
 
   runtime.publishAllFacts();
   registry.requestDiscovery();
@@ -298,11 +347,25 @@ function startLoops(runtime) {
     if (runtime.isPaused()) {
       return;
     }
+    let building = 'idle';
     try {
-      worker.tick();
+      building = worker.tick();
     } catch (error) {
       log.warn(`Build worker error: ${error?.stack ?? error}`);
       worker.stop();
+    }
+    // Retired islands are cleared only while no island is being built.
+    try {
+      if (building !== 'idle') {
+        if (purger.currentJob()) {
+          purger.stop();
+        }
+      } else if (system.currentTick % PURGE_EVERY_TICKS === 0) {
+        purger.tick();
+      }
+    } catch (error) {
+      log.warn(`Island clearing error: ${error?.stack ?? error}`);
+      purger.stop();
     }
   }, 1);
 
@@ -348,6 +411,10 @@ function startLoops(runtime) {
           }
         }
         const position = player.dimension.id === 'minecraft:overworld' ? player.location : null;
+        if (position && player.isOnGround) {
+          // Standing on something away from the generated islands marks that chunk for clearing later.
+          touches.record({ position, dimensionId: player.dimension.id });
+        }
         for (const milestone of milestones.check({ playerId: player.id, position, itemIds: [...itemIds] })) {
           player.sendMessage(say(`§6🏆 Milestone:§r ${milestone.title}`));
           if (milestone.id === ALL_ISLANDS_MILESTONE || milestone.id.startsWith('hardcore:')) {

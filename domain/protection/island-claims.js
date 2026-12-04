@@ -1,7 +1,7 @@
 // Island protection: every archipelago claims its whole square of the world (one slot). Only the
-// owner and the players they trust may build, break, or use blocks there. The lobby square,
-// unclaimed squares, and retired archipelagos are open to everyone. The Nether and the End are
-// never claimed.
+// owner and the players they trust may build, break, or use blocks there. Retired islands are
+// locked for everyone, the owner included, until they are cleared. The lobby square and
+// unclaimed squares are open to everyone. The Nether and the End are never claimed.
 import { LOBBY_SLOT, slotAt } from '../island-grid/archipelago-slots.js';
 
 export const CLAIMED_DIMENSION = 'minecraft:overworld';
@@ -11,6 +11,7 @@ export const ClaimDecision = Object.freeze({
   OWNER: 'owner',     // the actor owns it
   TRUSTED: 'trusted', // the owner trusts the actor
   DENIED: 'denied',   // someone else's island
+  LOCKED: 'locked',   // retired islands waiting to be cleared
 });
 
 // The slot a position is claimed under, or null where claims never apply.
@@ -24,7 +25,10 @@ export function claimSlotAt(position, dimensionId) {
 
 // claim: { ownerId, retired } or null; trustedIds: ids the owner trusts.
 export function decideAlteration({ actorId, claim, trustedIds = [] }) {
-  if (!claim || claim.retired || !claim.ownerId) {
+  if (claim?.retired) {
+    return ClaimDecision.LOCKED;
+  }
+  if (!claim || !claim.ownerId) {
     return ClaimDecision.OPEN;
   }
   if (claim.ownerId === actorId) {
@@ -34,5 +38,5 @@ export function decideAlteration({ actorId, claim, trustedIds = [] }) {
 }
 
 export function isAllowed(decision) {
-  return decision !== ClaimDecision.DENIED;
+  return decision !== ClaimDecision.DENIED && decision !== ClaimDecision.LOCKED;
 }

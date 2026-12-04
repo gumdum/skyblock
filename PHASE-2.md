@@ -117,7 +117,8 @@ add-on.
   open. Gumdum checks in game that a visitor cannot place, break, or open a chest.
   Not covered yet (decide whether they matter): hitting animals, armour stands, item
   frames, and paintings, arrows and other projectiles, and fire or lava spreading
-  in from outside. Chests on a retired archipelago are free for anyone to take.
+  in from outside. Since main 0.1.7 and protection 0.1.3, retired archipelagos are
+  locked for everyone instead of open (see Start Over below).
 - [ ] Teams and visiting, `gumdum_skyblock_teams`. Proposal: an island owner
   invites players as co-owner (can do everything but disband or transfer) or member
   (builds, like trust today); visitors are welcome by default; owners and
@@ -164,6 +165,19 @@ add-on.
   Gumdum chose option A (golden sky islands) on 2026-12-04, with the recommended
   brighter nights and its own add-on. See
   [Skyblock visuals: design](#skyblock-visuals-design-gumdum-chose-option-a-2026-12-04).
+- [x] Start Over and clearing retired islands: main 0.1.7, protection 0.1.3.
+  Gumdum chose option A on 2026-12-04: a **Start Over** button on the Skyblock page
+  in both modes, two confirmations, once a day (24 hours real time); it empties the
+  inventory, armour, experience, and ender chest and sends the player to the lobby to
+  choose a mode. Retired islands (Start Over and Hardcore deaths) are locked for
+  everyone, owner included, for 7 days, then a background worker clears the islands'
+  rectangle plus a 2-chunk margin and every chunk players built or stood in plus a
+  1-chunk ring, always inside the slot square, never the lobby, never while a player
+  is in the slot. No self-serve download. Slots retired before 0.1.7 (Gumdum's runs 1
+  and 2 and operator test slots 1 and 2) start their 7 days at the 0.1.7 upgrade.
+  Details: [docs/server-operations.md](docs/server-operations.md#how-retired-islands-are-cleared).
+- [ ] Gumdum checks Start Over in game: both confirmations, the emptied inventory
+  and ender chest, the new islands, the old ones locked, and the once-a-day wait.
 - [ ] Gumdum checks the visuals in game with Vibrant Visuals on, on a PC and a
   phone (morning, noon, sunset, night, and looking down off an island edge), and
   once with it off to confirm nothing changes. Then tune the numbers.
@@ -192,7 +206,7 @@ diamond tools, enchanting, and the Master challenges run dry. Generators turn
 "my island is mined out" into "I'm upgrading my generator".
 
 Gumdum chose **option C, the grindier one**: the proposed upgrade costs doubled,
-and emerald and diamond halved (1% and 0.5% at tier 5). Hardcore restarts reset
+and emerald and diamond halved (1% and 0.5% at tier 5); on 2026-12-04 Gumdum halved every ore chance again (diamond 0.25%). Hardcore restarts reset
 the tier, and reaching tier 5 is announced in chat and on Discord. The player
 guide with every number is [docs/generators.md](docs/generators.md).
 

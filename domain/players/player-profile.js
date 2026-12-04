@@ -4,6 +4,8 @@ import { normalizeSettings } from './player-settings.js';
 import { DomainError } from '../shared/errors/domain-error.js';
 
 export const ProfileState = Object.freeze({ NEEDS_START: 'needs_start', ACTIVE: 'active' });
+// Start Over can be used once per this long (real time), so fresh islands cannot be farmed.
+export const START_OVER_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 export function newProfile({ playerId, name }) {
   return normalizeProfile({ playerId, name, state: ProfileState.NEEDS_START, runs: 0 });
@@ -26,6 +28,8 @@ export function normalizeProfile(source) {
     hardcoreSinceDay: active && Number.isFinite(input.hardcoreSinceDay) ? input.hardcoreSinceDay : null,
     runs: Number.isInteger(input.runs) && input.runs >= 0 ? input.runs : 0,
     hardcoreDeaths: Number.isInteger(input.hardcoreDeaths) && input.hardcoreDeaths >= 0 ? input.hardcoreDeaths : 0,
+    startOvers: Number.isInteger(input.startOvers) && input.startOvers >= 0 ? input.startOvers : 0,
+    lastStartOverAt: Number.isFinite(input.lastStartOverAt) ? input.lastStartOverAt : null,
     milestones: Array.isArray(input.milestones) ? [...new Set(input.milestones.map(String))] : [],
     settings: normalizeSettings(input.settings),
   });
@@ -72,6 +76,37 @@ export function applyDeath(profile) {
     outcome,
     retiredSlot: profile.slot,
     profile: normalizeProfile({ ...profile, state: ProfileState.NEEDS_START, hardcoreDeaths: profile.hardcoreDeaths + 1 }),
+  };
+}
+
+// When Start Over is next allowed (real time, ms); null when it is allowed now.
+export function startOverAvailableAt(profile, now) {
+  if (profile.lastStartOverAt === null) {
+    return null;
+  }
+  const at = profile.lastStartOverAt + START_OVER_COOLDOWN_MS;
+  return now >= at ? null : at;
+}
+
+// Gives up the current islands by choice, in either mode. The islands are retired like after a
+// Hardcore death and the player picks a mode again for a brand-new run.
+export function startOver(profile, now) {
+  if (profile.state !== ProfileState.ACTIVE) {
+    throw new DomainError('no_active_run', 'You do not have islands to start over from.');
+  }
+  const availableAt = startOverAvailableAt(profile, now);
+  if (availableAt !== null) {
+    const hours = Math.max(1, Math.ceil((availableAt - now) / (60 * 60 * 1000)));
+    throw new DomainError('start_over_cooldown', `You can start over once a day. Try again in about ${hours} hour${hours === 1 ? '' : 's'}.`);
+  }
+  return {
+    retiredSlot: profile.slot,
+    profile: normalizeProfile({
+      ...profile,
+      state: ProfileState.NEEDS_START,
+      startOvers: profile.startOvers + 1,
+      lastStartOverAt: now,
+    }),
   };
 }
 

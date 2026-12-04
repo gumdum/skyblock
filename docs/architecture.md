@@ -73,8 +73,15 @@ block, or NPC running `/scriptevent`. Main owns the action bar, so companions ne
 write it directly; the hardcore hearts add-on uses the title channel instead.
 
 Island protection claims each archipelago's whole slot square (1024 blocks a side,
-`domain/protection/island-claims.js`); the lobby square, retired archipelagos, the
-Nether, and the End are open.
+`domain/protection/island-claims.js`); the lobby square, the Nether, and the End are
+open, and a retired archipelago is locked for everyone, its old owner included.
+
+Retired archipelagos are cleared after seven days (`domain/island-reset/`): the
+domain decides which chunks to clear (`purge-plan.js`, `touched-area.js`) and when
+(`ARCHIVE_MS` in `domain/ownership/archipelago.js`); the application's island purger
+loads, clears, and saves progress through the `purgeLoader`, `blockWriter`,
+`creatures`, `presence`, `touchedAreas`, and `time` ports. Start Over and its
+once-a-day limit are profile rules (`startOver` in `domain/players/player-profile.js`).
 
 Challenges keep their own record per player (`domain/challenges/`): the challenges
 done this run (a new run number starts them over), the daily streak, and whether the

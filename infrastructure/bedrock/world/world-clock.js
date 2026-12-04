@@ -14,3 +14,8 @@ export function createWorldClock({ world, system }) {
     tick: () => system.currentTick ?? 0,
   });
 }
+
+// Real time, for periods that must not stretch or shrink with server uptime (archive, cooldowns).
+export function createRealTime({ now = () => Date.now() } = {}) {
+  return Object.freeze({ now });
+}

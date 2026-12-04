@@ -17,6 +17,7 @@ function fakePorts() {
   let nextSlot = 1;
   let tick = 0;
   let day = 3.25;
+  let now = 1_800_000_000_000;
   const reports = [];
   const loader = { requested: null, readyAfter: 2, waited: 0, releases: 0 };
   const world = { blocks: new Map(), entities: [], failAt: null, writes: 0 };
@@ -59,6 +60,7 @@ function fakePorts() {
     },
     players: { isOnline: () => true, teleport: () => {}, setSpawnPoint: () => {}, notify: () => {} },
     clock: { day: () => day, tick: () => tick },
+    time: { now: () => now },
     reporter: { report: event => reports.push(event) },
     log: { info: () => {}, warn: () => {} },
   };
@@ -66,6 +68,8 @@ function fakePorts() {
     ports, reports, loader, world,
     advance: (ticks = 1) => { tick += ticks; },
     setDay: value => { day = value; },
+    setNow: value => { now = value; },
+    now: () => now,
   };
 }
 

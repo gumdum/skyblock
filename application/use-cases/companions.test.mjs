@@ -60,7 +60,9 @@ test('protection lets owners and trusted players build and stops everyone else',
   assert.equal(check('guest').allowed, false);
   assert.equal(protection.check({ actorId: 'guest', position: island, dimensionId: 'minecraft:nether' }).allowed, true);
   protection.recordClaim({ slot: 5, ownerId: 'owner', ownerName: 'Olive', retired: true });
-  assert.equal(check('guest').allowed, true, 'a retired archipelago is open');
+  assert.equal(check('guest').allowed, false, 'retired islands are locked');
+  assert.equal(check('owner').allowed, false, 'for their old owner too');
+  assert.equal(check('owner').decision, 'locked');
   assert.equal(protection.check({ actorId: 'guest', position: slotCenter(9), dimensionId: 'minecraft:overworld' }).allowed, true, 'unknown squares are open');
 });
 

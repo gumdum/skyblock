@@ -84,6 +84,7 @@ export class BlockVolume {
 
 const overworld = {
   id: 'minecraft:overworld',
+  heightRange: { min: -64, max: 320 },
   runCommand(command) {
     commands.push(command);
     return { successCount: 1 };
@@ -106,6 +107,14 @@ const overworld = {
   placeFeature: () => false,
   spawnEntity(type, location) {
     entities.push({ type, location });
+  },
+  // Non-player entities inside a volume, removable like real ones.
+  getEntities({ location, volume, excludeTypes = [] } = {}) {
+    const inside = entity => !location || ['x', 'y', 'z'].every(axis => entity.location[axis] >= location[axis] && entity.location[axis] < location[axis] + volume[axis]);
+    return entities.filter(entity => inside(entity) && !excludeTypes.includes(entity.type)).map(entity => ({
+      typeId: entity.type,
+      remove: () => entities.splice(entities.indexOf(entity), 1),
+    }));
   },
   spawnItem(item, location) {
     entities.push({ type: 'minecraft:item', item, location });
@@ -157,6 +166,8 @@ function addItem(items, item) {
 
 export function createPlayer(id, name) {
   const items = new Array(36).fill(undefined);
+  const equipment = new Map();
+  const enderChest = new Array(27).fill(undefined);
   const player = {
     id,
     name,
@@ -183,8 +194,19 @@ export function createPlayer(id, name) {
       if (found) {
         system.afterEvents.scriptEventReceive.fire({ id: found[1], message: found[2], sourceType: 'Entity', sourceEntity: player });
       }
+      const ender = /^replaceitem entity @s slot\.enderchest (\d+) air$/.exec(command);
+      if (ender) {
+        enderChest[Number(ender[1])] = undefined;
+      }
       return { successCount: 1 };
     },
+    level: 0,
+    isOnGround: false,
+    resetLevel() {
+      this.level = 0;
+    },
+    equipment,
+    enderChest,
     health: { currentValue: 20, effectiveMax: 20 },
     effects: new Set(),
     rotation: { x: 0, y: 0 },
@@ -198,8 +220,11 @@ export function createPlayer(id, name) {
       if (component === 'minecraft:health') {
         return player.health;
       }
+      if (component === 'minecraft:equippable') {
+        return { getEquipment: slot => equipment.get(slot), setEquipment: (slot, item) => (item ? equipment.set(slot, item) : equipment.delete(slot)) };
+      }
       return component === 'minecraft:inventory'
-        ? { container: { size: 36, getItem: slot => items[slot], setItem: (slot, item) => { items[slot] = item; }, addItem: item => addItem(items, item) } }
+        ? { container: { size: 36, getItem: slot => items[slot], setItem: (slot, item) => { items[slot] = item; }, addItem: item => addItem(items, item), clearAll: () => items.fill(undefined) } }
         : undefined;
     },
     items,

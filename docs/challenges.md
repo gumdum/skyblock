@@ -28,9 +28,9 @@ Everything in the **`gumdum_skyblock_challenges`** add-on. Open it from the
 - **👀 Progress at a glance:** the tier page shows `Ready!` when you can complete a
   collect or craft challenge, or your count so far, such as `(12/16)`.
 - **🎁 Full inventory?** Rewards that do not fit are dropped at your feet.
-- **☠️ Hardcore:** challenges belong to the run, like milestones. A Hardcore death
-  starts you on fresh islands **with a fresh set of challenges**, so you can earn the
-  rewards again. Your daily streak carries over.
+- **☠️ Hardcore and Start Over:** challenges belong to the run, like milestones. A
+  Hardcore death or **Start Over** puts you on fresh islands **with a fresh set of
+  challenges**, so you can earn the rewards again. Your daily streak carries over.
 
 ### 🪵 What counts
 

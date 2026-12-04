@@ -16,8 +16,9 @@ test('every tier has odds that add up, and better tiers only add ores', () => {
     assert.ok([...previousOres].every(ore => ores.has(ore)), `tier ${entry.tier} keeps every earlier ore`);
     previousOres = ores;
   }
-  assert.equal(tierInfo(5).odds[M('diamond_ore')], 5, 'diamond is half a percent at the top');
-  assert.equal(tierInfo(5).odds[M('emerald_ore')], 10);
+  assert.equal(tierInfo(5).odds[M('diamond_ore')], 25, 'diamond is a quarter of a percent at the top');
+  assert.equal(tierInfo(5).odds[M('emerald_ore')], 50);
+  assert.equal(tierInfo(1).odds[M('iron_ore')], 250, 'tier 1 iron is 2.5%, half of the first release');
   assert.equal(tierInfo(1).odds[M('diamond_ore')], undefined);
   assert.throws(() => tierInfo(6), /no generator tier 6/);
 });
@@ -38,8 +39,8 @@ test('each upgrade is paid with what the tier before it unlocks', () => {
 
 test('rolls follow the odds table and cover the whole range', () => {
   assert.equal(rollGeneratorBlock(1, 0), null, 'the low end keeps the cobblestone');
-  assert.equal(rollGeneratorBlock(1, 0.849), null);
-  assert.equal(rollGeneratorBlock(1, 0.85), M('coal_ore'));
+  assert.equal(rollGeneratorBlock(1, 0.9249), null);
+  assert.equal(rollGeneratorBlock(1, 0.925), M('coal_ore'));
   assert.equal(rollGeneratorBlock(1, 0.999), M('iron_ore'));
   assert.equal(rollGeneratorBlock(5, 0.9999), M('diamond_ore'));
   const counts = {};

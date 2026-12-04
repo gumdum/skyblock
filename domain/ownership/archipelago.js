@@ -1,9 +1,25 @@
 // The Archipelago aggregate: one player's run in one slot, and how far each island is built.
 // Island geometry is not stored; it is recomputed from the seed whenever it is needed.
+//
+// Lifecycle: active -> retired (a Hardcore death or Start Over; locked for everyone) -> cleared
+// ARCHIVE_DAYS after retiring, when every block and creature in the slot's purge area is removed.
+// The slot itself is never reused.
 import { layoutArchipelago } from '../islands/archipelago-layout.js';
 import { DomainError } from '../shared/errors/domain-error.js';
 
 export const IslandStatus = Object.freeze({ PENDING: 'pending', BUILDING: 'building', BUILT: 'built' });
+export const PurgeState = Object.freeze({ WAITING: 'waiting', CLEARING: 'clearing', CLEARED: 'cleared' });
+export const ARCHIVE_DAYS = 7;
+export const ARCHIVE_MS = ARCHIVE_DAYS * 24 * 60 * 60 * 1000;
+
+function normalizePurge(source, retired) {
+  if (!retired) {
+    return null;
+  }
+  const state = Object.values(PurgeState).includes(source?.state) ? source.state : PurgeState.WAITING;
+  const index = Number.isInteger(source?.index) && source.index >= 0 ? source.index : 0;
+  return Object.freeze({ state, index: state === PurgeState.WAITING ? 0 : index });
+}
 
 export function createArchipelago({ slot, ownerId, ownerName, seed, createdDay }) {
   const islands = layoutArchipelago(seed).map(island => ({ id: island.id, status: IslandStatus.PENDING, progress: 0 }));
@@ -15,13 +31,17 @@ export function normalizeArchipelago(source) {
   if (!Number.isInteger(input.slot) || input.slot < 1) {
     throw new DomainError('invalid_slot', `Archipelago slot must be a positive integer, got ${input.slot}`);
   }
+  const retired = Boolean(input.retired);
   return Object.freeze({
     slot: input.slot,
     ownerId: String(input.ownerId ?? ''),
     ownerName: String(input.ownerName ?? ''),
     seed: Number(input.seed) >>> 0,
     createdDay: Number.isFinite(input.createdDay) ? input.createdDay : 0,
-    retired: Boolean(input.retired),
+    retired,
+    // Real time (ms) the islands were retired; null for islands retired before this was kept.
+    retiredAt: retired && Number.isFinite(input.retiredAt) ? input.retiredAt : null,
+    purge: normalizePurge(input.purge, retired),
     islands: Object.freeze((Array.isArray(input.islands) ? input.islands : []).map(island => Object.freeze({
       id: String(island.id),
       status: Object.values(IslandStatus).includes(island.status) ? island.status : IslandStatus.PENDING,
@@ -59,9 +79,56 @@ export function markBuilt(archipelago, islandId) {
   return updateIsland(archipelago, islandId, { status: IslandStatus.BUILT, progress: 0 });
 }
 
-// Retiring never clears blocks; the islands stay where they are, unowned and never rebuilt.
-export function retire(archipelago) {
-  return normalizeArchipelago({ ...archipelago, retired: true });
+// Retiring locks the islands where they stand and never rebuilds them. Clearing comes later.
+export function retire(archipelago, now = null) {
+  if (archipelago.retired) {
+    return archipelago;
+  }
+  return normalizeArchipelago({ ...archipelago, retired: true, retiredAt: Number.isFinite(now) ? now : null });
+}
+
+// Islands retired before retirement times were kept start their archive period now.
+export function withRetiredAt(archipelago, now) {
+  if (!archipelago.retired || archipelago.retiredAt !== null) {
+    return archipelago;
+  }
+  return normalizeArchipelago({ ...archipelago, retiredAt: now });
+}
+
+export function isCleared(archipelago) {
+  return archipelago.purge?.state === PurgeState.CLEARED;
+}
+
+// Ends the archive period now, for operator tests of clearing. Only retired, uncleared slots.
+export function expireArchive(archipelago, now) {
+  if (!archipelago.retired || isCleared(archipelago)) {
+    return archipelago;
+  }
+  return normalizeArchipelago({ ...archipelago, retiredAt: now - ARCHIVE_MS });
+}
+
+// Retired, archived for ARCHIVE_DAYS, and not cleared yet.
+export function isPurgeDue(archipelago, now) {
+  return archipelago.retired && archipelago.retiredAt !== null && !isCleared(archipelago)
+    && now - archipelago.retiredAt >= ARCHIVE_MS;
+}
+
+export function purgeDueAt(archipelago) {
+  return archipelago.retired && archipelago.retiredAt !== null ? archipelago.retiredAt + ARCHIVE_MS : null;
+}
+
+export function recordPurgeProgress(archipelago, index) {
+  if (!archipelago.retired) {
+    throw new DomainError('not_retired', `Slot ${archipelago.slot} is still in use; it cannot be cleared.`);
+  }
+  return normalizeArchipelago({ ...archipelago, purge: { state: PurgeState.CLEARING, index } });
+}
+
+export function markCleared(archipelago) {
+  if (!archipelago.retired) {
+    throw new DomainError('not_retired', `Slot ${archipelago.slot} is still in use; it cannot be cleared.`);
+  }
+  return normalizeArchipelago({ ...archipelago, purge: { state: PurgeState.CLEARED, index: 0 } });
 }
 
 export function isHomeBuilt(archipelago) {

@@ -241,7 +241,7 @@ test('Hardcore players get hardcore hearts, Survival players never do, and a dea
   assert.deepEqual(sam.titles, [], 'Survival players never get the hidden title');
   const retiredIsland = blockEvent(sam, { x: pat.location.x, y: 64, z: pat.location.z });
   fake.world.beforeEvents.playerBreakBlock.fire(retiredIsland);
-  assert.equal(retiredIsland.cancel, false, 'a retired archipelago is open to everyone');
+  assert.equal(retiredIsland.cancel, true, 'retired islands are locked for everyone');
 });
 
 test('a fresh run after a Hardcore death clears old waypoints and brings a new starter kit', async () => {

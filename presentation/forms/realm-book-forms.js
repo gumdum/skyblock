@@ -17,14 +17,17 @@ const ICON = Object.freeze({
   guide: 'textures/items/book_writable',
   help: 'textures/items/paper',
   map: 'textures/items/map_filled',
+  startOver: 'textures/blocks/tnt_side',
 });
+
+const HOUR_MS = 60 * 60 * 1000;
 
 const STYLE_LABELS = { condensed: 'Condensed · one line', stacked: 'Stacked · one per line' };
 const COLOR_LABELS = { gold: 'Gumdum Gold', aqua: 'Aqua', white: 'Plain White' };
 const SPEED_LABELS = { smooth: 'Smooth · 0.5 s', balanced: 'Balanced · 1 s', relaxed: 'Relaxed · 2 s' };
 const TOTAL_MILESTONES = BIOME_THEMES.length + 1 + ITEM_MILESTONES.length + HARDCORE_STREAKS.length;
 
-export function createRealmBookForms({ ui, forms, system, journey, modes, settings, registry, onModeChosen, onGoHome, onHardcore, log }) {
+export function createRealmBookForms({ ui, forms, system, journey, modes, settings, registry, onModeChosen, onGoHome, onHardcore, onStartOver, log }) {
   const { ActionFormData, ModalFormData, MessageFormData } = ui;
   const later = fn => system.run(fn);
 
@@ -113,6 +116,7 @@ export function createRealmBookForms({ ui, forms, system, journey, modes, settin
       ...(status.mode === PlayMode.SURVIVAL ? [{ label: '§lGo Home§r\n§8Back to your home island', icon: ICON.home, run: () => onGoHome(player) }] : []),
       { label: '§lMilestones§r\n§8Islands reached & firsts', icon: ICON.milestones, run: () => openMilestones(player) },
       { label: '§lHow to Play§r\n§8Tips for surviving the sky', icon: ICON.guide, run: () => openGuide(player) },
+      { label: `§lStart Over§r\n§8${startOverSubtitle(player)}`, icon: ICON.startOver, run: () => confirmStartOver(player) },
       { label: 'Back', run: () => openBook(player) },
     ];
     const response = await forms.show(player, () => {
@@ -220,6 +224,56 @@ export function createRealmBookForms({ ui, forms, system, journey, modes, settin
     }
   }
 
+  // ---- Start Over -------------------------------------------------------------------------
+  function startOverSubtitle(player) {
+    const wait = modes.startOverWait(player.id);
+    if (wait <= 0) {
+      return 'Retire these islands, begin again';
+    }
+    const hours = Math.max(1, Math.ceil(wait / HOUR_MS));
+    return `Available again in about ${hours} hour${hours === 1 ? '' : 's'}`;
+  }
+
+  // Two confirmations: what happens, then a last chance to back out.
+  async function confirmStartOver(player) {
+    if (modes.startOverWait(player.id) > 0) {
+      player.sendMessage(say(`§7You can start over once a day. ${startOverSubtitle(player)}.`));
+      later(() => openSkyblock(player));
+      return;
+    }
+    const first = await forms.show(player, () => new MessageFormData()
+      .title('§l§eStart Over?')
+      .body([
+        '§fBegin again on brand-new islands.',
+        '',
+        '§f• §7Your current islands are retired and §flocked§7: nobody can visit or build there, not even you.',
+        '§f• §7After 7 days they are cleared away for good.',
+        '§f• §7Your inventory, armour, experience and ender chest are emptied.',
+        '§f• §7You choose Survival or Hardcore again.',
+        '§f• §7You can start over once a day.',
+      ].join('\n'))
+      .button1('§eContinue')
+      .button2('Keep my islands'));
+    if (!first || first.canceled || first.selection !== 0) {
+      later(() => openSkyblock(player));
+      return;
+    }
+    const second = await forms.show(player, () => new MessageFormData()
+      .title('§l§cAre you sure?')
+      .body([
+        '§cThis cannot be undone.§r',
+        '',
+        '§7Everything you carry and your current islands will be gone.',
+      ].join('\n'))
+      .button1('§cStart Over now')
+      .button2('Cancel'));
+    if (second && !second.canceled && second.selection === 0) {
+      later(() => onStartOver(player));
+    } else {
+      later(() => openSkyblock(player));
+    }
+  }
+
   // ---- Welcome (first join and after a Hardcore death) -----------------------------------
   async function openWelcome(player) {
     const restarting = (journey.status(player.id).profile?.runs ?? 0) > 0;
@@ -285,6 +339,7 @@ export function createRealmBookForms({ ui, forms, system, journey, modes, settin
         '§7• The nearest islands hold the essentials: §firon§7, §fwater§7, §flava§7 and §fsand§7.',
         '§7• Bridge carefully. Crouch at the edge. The void keeps everything it takes.',
         '§7• Get a bucket, then make a cobblestone generator (water next to lava).',
+        '§7• Want a clean slate? §fStart Over§7 on the Skyblock page, once a day.',
         '',
         '§6Finding your way',
         '§7• Coordinates show above your hotbar (turn them off in Display Settings).',
@@ -301,5 +356,5 @@ export function createRealmBookForms({ ui, forms, system, journey, modes, settin
     }
   }
 
-  return Object.freeze({ openBook, openSkyblock, openSettings, openWelcome, confirmHardcore, openMilestones });
+  return Object.freeze({ openBook, openSkyblock, openSettings, openWelcome, confirmHardcore, confirmStartOver, openMilestones });
 }

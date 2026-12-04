@@ -11,6 +11,7 @@ import { createCompanionBus } from '../../../infrastructure/bedrock/script-event
 import { createConsoleLog } from '../../../infrastructure/server/report-line.js';
 import { ARCHIPELAGO_FACT_ROUTE, FACTS_REQUEST_ROUTE, isFromScript, parseArchipelagoFact } from '../../../application/ports/skyblock-companion-contract.js';
 import { createIslandProtection } from '../../../application/use-cases/island-protection/island-protection.js';
+import { ClaimDecision } from '../../../domain/protection/island-claims.js';
 import { createFormRunner } from '../../forms/form-runner.js';
 import { createProtectionForms, sayProtection } from '../../forms/protection-forms.js';
 import { createCompanionModule } from '../../realm-book/companion-module.js';
@@ -99,7 +100,10 @@ function start() {
     if (now - (lastWarning.get(player.id) ?? -WARNING_COOLDOWN_TICKS) >= WARNING_COOLDOWN_TICKS) {
       lastWarning.set(player.id, now);
       const owner = result.ownerName || 'another player';
-      system.run(() => player.sendMessage(sayProtection(`§7This is §f${owner}§7's island. Ask them to trust you in their Realm Book.`)));
+      const text = result.decision === ClaimDecision.LOCKED
+        ? '§7These islands are retired and locked. They will be cleared away soon.'
+        : `§7This is §f${owner}§7's island. Ask them to trust you in their Realm Book.`;
+      system.run(() => player.sendMessage(sayProtection(text)));
     }
   }
 

@@ -9,6 +9,11 @@
 // players        isOnline(playerId) -> boolean;  teleport(playerId, location);
 //                setSpawnPoint(playerId, location);  notify(playerId, text)
 // clock          day() -> number (fractional in-game days);  tick() -> number
+// time           now() -> number                    (real time, ms; archive and cooldown periods)
+// touchedAreas   get(slot) -> touched area | null;  save(area)
+// purgeLoader    request(bounds);  isReady(bounds) -> boolean;  release()   (its own ticking area)
+// creatures      clear(volume) -> 'ok' | 'unloaded'   (removes every non-player entity in it)
+// presence       positions() -> [{x, y, z, dimensionId}]   (online players)
 // reporter       report(event)                      (writes a GUMDUM_SKYBLOCK_REPORT line)
 // log            info(text);  warn(text)
 // companionBus   publish(route, payload)            (script event to the companion add-ons)
@@ -29,6 +34,11 @@ export const PORT_METHODS = Object.freeze({
   blockWriter: ['apply'],
   players: ['isOnline', 'teleport', 'setSpawnPoint', 'notify'],
   clock: ['day', 'tick'],
+  time: ['now'],
+  touchedAreas: ['get', 'save'],
+  purgeLoader: ['request', 'isReady', 'release'],
+  creatures: ['clear'],
+  presence: ['positions'],
   reporter: ['report'],
   log: ['info', 'warn'],
   companionBus: ['publish'],

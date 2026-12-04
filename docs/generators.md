@@ -28,8 +28,8 @@ Everything in the **`gumdum_skyblock_generators`** add-on. Open it from the
   the gap never turns into ore.
 - **🛡️ Your generator, your odds:** the odds come from the island owner's tier.
   Players you trust can mine your generator and get the same odds.
-- **🌍 Where it is plain cobblestone:** the lobby, retired islands, the
-  Nether, and the End.
+- **🌍 Where it is plain cobblestone:** the lobby, retired (locked) islands,
+  the Nether, and the End.
 - **☠️ Hardcore:** your tier belongs to the run, like challenges. A Hardcore
   restart starts again at tier 1.
 - **📣 Shout-out:** reaching tier 5 is announced in chat and on Discord.
@@ -40,13 +40,13 @@ The chance that each newly formed block becomes that ore.
 
 | Tier | Cobble or stone | Coal | Iron | Copper | Gold | Redstone | Lapis | Emerald | Diamond |
 |---|---|---|---|---|---|---|---|---|---|
-| 🪨 1 Pebble | 85% | 10% | 5% |  |  |  |  |  |  |
-| 🟠 2 Copper | 75% | 12% | 8% | 5% |  |  |  |  |  |
-| 🟡 3 Gilded | 65% | 12% | 10% | 5% | 4% | 4% |  |  |  |
-| 🔵 4 Azure | 55% | 12% | 12% | 5% | 6% | 5% | 5% |  |  |
-| 💎 5 Gem | 49.5% | 12% | 13% | 5% | 7% | 6% | 6% | 1% | 0.5% |
+| 🪨 1 Pebble | 92.5% | 5% | 2.5% |  |  |  |  |  |  |
+| 🟠 2 Copper | 87.5% | 6% | 4% | 2.5% |  |  |  |  |  |
+| 🟡 3 Gilded | 82.5% | 6% | 5% | 2.5% | 2% | 2% |  |  |  |
+| 🔵 4 Azure | 77.5% | 6% | 6% | 2.5% | 3% | 2.5% | 2.5% |  |  |
+| 💎 5 Gem | 74.75% | 6% | 6.5% | 2.5% | 3.5% | 3% | 3% | 0.5% | 0.25% |
 
-At tier 5 that is about one diamond ore for every 200 blocks you mine.
+At tier 5 that is about one diamond ore for every 400 blocks you mine.
 
 ## 💰 Upgrade costs
 
