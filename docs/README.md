@@ -10,6 +10,7 @@ Everything about Gumdum Skyblock, in one place. Pick the shelf that fits you.
 |---|---|---|
 | 🏝️ | [How to play](playing.md) | Joining, Survival vs Hardcore, the Realm Book, protection, waypoints, commands, the islands |
 | 🏆 | [Challenges](challenges.md) | All 31 challenges, every daily reward, and the starter kit |
+| ⛏️ | [Ore generators](generators.md) | Generator tiers, the odds of every ore, and upgrade costs |
 | 🎖️ | [Achievements](achievements.md) | All 29 milestones: islands, firsts, and Hardcore streaks |
 
 **Quick links:**
@@ -20,7 +21,8 @@ Everything about Gumdum Skyblock, in one place. Pick the shelf that fits you.
 [🧭 Waypoints](playing.md#waypoints) ·
 [⌨️ Commands](playing.md#commands) ·
 [📅 Daily rewards](challenges.md#-daily-rewards) ·
-[🎒 Starter kit](challenges.md#-starter-kit)
+[🎒 Starter kit](challenges.md#-starter-kit) ·
+[🎲 Generator odds](generators.md#-tiers-and-odds)
 
 ## 🖥️ Server owners
 
@@ -28,7 +30,7 @@ Everything about Gumdum Skyblock, in one place. Pick the shelf that fits you.
 |---|---|---|
 | 📦 | [Installing](installing.md) | Downloads, Quick Install, Full Install, upgrades, manual steps |
 | 🔧 | [Server operations](server-operations.md) | How islands are built, console tools, report lines, saved data, backups |
-| 📣 | [Skyblock Herald](herald.md) | Optional Discord posts for joins, deaths, and milestones |
+| 📣 | [Skyblock Herald](herald.md) | Optional Discord posts for joins, deaths, milestones, and top-tier generators |
 
 ## 🧩 The add-ons
 
@@ -38,6 +40,7 @@ Every feature is its own add-on, and they all share the Gumdum Realm Book.
 |---|---|---|---|
 | 🏝️ | `gumdum_skyblock_main` | The game mode: archipelagos, Survival and Hardcore, the Realm Book, milestones. The others need it. | [How to play](playing.md) |
 | 🏆 | `gumdum_skyblock_challenges` | Challenges, daily rewards, and the starter kit | [Challenges](challenges.md) |
+| ⛏️ | `gumdum_skyblock_generators` | Cobblestone generators that make ore, in five tiers | [Ore generators](generators.md) |
 | 🛡️ | `gumdum_skyblock_protection` | Only you and the players you trust can build on your islands | [Island protection](playing.md#island-protection) |
 | 🧭 | `gumdum_skyblock_waypoints` | 10 private waypoints with an on-screen arrow | [Waypoints](playing.md#waypoints) |
 | ❤️ | `gumdum_skyblock_hardcore_hearts` | Hardcore hearts for Hardcore players | [Hardcore hearts](playing.md#hardcore-hearts) |

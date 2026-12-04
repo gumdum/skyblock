@@ -127,9 +127,9 @@ add-on.
 - [ ] Island warps, part of `gumdum_skyblock_teams`. Proposal: each owner sets one
   public warp on their island; a Realm Book list lets Survival players visit open
   islands. Hardcore players can be visited but cannot use warps.
-- [ ] Ore generators, `gumdum_skyblock_generators`: **next (Gumdum chose it
-  2026-12-04); design below waiting for Gumdum's approval.** See
-  [Ore generators: proposed design](#ore-generators-proposed-design).
+- [x] Ore generators, `gumdum_skyblock_generators` 0.1.0: built 2026-12-04 with
+  Gumdum's option C (grindier). See
+  [Ore generators: design](#ore-generators-design-gumdum-chose-option-c-2026-12-04).
 - [ ] Island level and leaderboard, `gumdum_skyblock_levels`. Proposal: island
   level counts valuable blocks placed on your archipelago, recounted a chunk at a
   time in the background; the Realm Book shows your level and a top-10 board.
@@ -170,12 +170,17 @@ add-on.
 
 ---
 
-## Ore generators: proposed design
+## Ore generators: design (Gumdum chose option C, 2026-12-04)
 
 **Why:** every archipelago is finite. Stony Peaks holds one diamond ore, one or two
 emeralds, and a little lapis, and a Survival player never gets another set, so
 diamond tools, enchanting, and the Master challenges run dry. Generators turn
 "my island is mined out" into "I'm upgrading my generator".
+
+Gumdum chose **option C, the grindier one**: the proposed upgrade costs doubled,
+and emerald and diamond halved (1% and 0.5% at tier 5). Hardcore restarts reset
+the tier, and reaching tier 5 is announced in chat and on Discord. The player
+guide with every number is [docs/generators.md](docs/generators.md).
 
 ### How it works
 
@@ -185,10 +190,9 @@ diamond tools, enchanting, and the Master challenges run dry. Generators turn
 - **Your generator, your odds:** the odds come from the tier of the archipelago's
   owner. Players you trust can mine it and get the same odds. The lobby, retired
   archipelagos, the Nether, and the End stay vanilla.
-- **Upgrades** from a new **Generators** page in the Realm Book: it shows your tier,
-  your odds, and what the next upgrade costs with how much of it you carry. The
-  **Upgrade** button takes the items from your inventory, all or nothing. (This is
-  the first add-on that takes items.)
+- **Upgrades** from the **Ore Generator** page in the Realm Book: it shows your
+  tier, your odds, and what the next upgrade costs with how much of it you carry.
+  The **Upgrade** button takes the items from your inventory, all or nothing.
 - **Hardcore:** the tier belongs to the run, like challenges, so a Hardcore restart
   goes back to tier 1. Survival keeps it.
 
@@ -200,10 +204,7 @@ diamond tools, enchanting, and the Master challenges run dry. Generators turn
 | 2 Copper | 75 | 12 | 8 | 5 | | | | | |
 | 3 Gilded | 65 | 12 | 10 | 5 | 4 | 4 | | | |
 | 4 Azure | 55 | 12 | 12 | 5 | 6 | 5 | 5 | | |
-| 5 Gem | 48 | 12 | 13 | 5 | 7 | 6 | 6 | 2 | 1 |
-
-At tier 5 that is about one diamond ore per 100 blocks mined (a few minutes at a
-basic generator). Half that (0.5%) is the alternative if it feels too generous.
+| 5 Gem | 49.5 | 12 | 13 | 5 | 7 | 6 | 6 | 1 | 0.5 |
 
 ### Upgrade costs
 
@@ -211,32 +212,24 @@ Each cost uses what the tier before it unlocks, so the path is always reachable.
 
 | Upgrade to | Costs |
 |---|---|
-| Tier 2 Copper | 128 cobblestone, 16 coal, 8 iron ingots |
-| Tier 3 Gilded | 256 cobblestone, 32 iron ingots, 16 copper ingots |
-| Tier 4 Azure | 256 cobblestone, 64 iron ingots, 16 gold ingots, 32 redstone dust |
-| Tier 5 Gem | 512 cobblestone, 64 iron ingots, 32 gold ingots, 64 redstone dust, 32 lapis lazuli |
+| Tier 2 Copper | 256 cobblestone, 32 coal, 16 iron ingots |
+| Tier 3 Gilded | 512 cobblestone, 64 iron ingots, 32 copper ingots |
+| Tier 4 Azure | 512 cobblestone, 128 iron ingots, 32 gold ingots, 64 redstone dust |
+| Tier 5 Gem | 1024 cobblestone, 128 iron ingots, 64 gold ingots, 128 redstone dust, 64 lapis lazuli |
 
 ### How the add-on sees a generator
 
 Bedrock's stable scripts have no "block formed" event (checked in
 `@minecraft/server` 2.8.0). Instead: when a player breaks cobblestone or stone that
-touches both lava and water, the add-on watches that one spot for up to three
-seconds. When cobblestone or stone forms there by itself, it rolls the owner's odds
-and may swap in an ore. If a player places a block there first, the watch is
-dropped, so placing your own cobblestone never turns into ore. Only the formed block
-is touched, right next to the player, so nothing is written into unloaded chunks.
+touches both lava and water, the add-on watches that one spot for up to 100 ticks.
+When cobblestone or stone forms there by itself, it rolls the owner's odds and may
+swap in an ore. If a player places a block there first, or a block appears sooner
+than 10 ticks, the watch is dropped, so placing your own cobblestone never turns
+into ore. Only the formed block is touched, right next to the player, so nothing
+is written into unloaded chunks.
 
-Feasibility: the events needed (`playerBreakBlock` with the broken block, and
-`playerPlaceBlock`) are stable; every ore block id is valid in 1.26.60. The first
-build step is a throwaway-server test of a real generator to confirm the watch sees
-the new block every time. If it cannot, the fallback is "lucky drops": mining
-generator cobblestone sometimes drops an ore item instead.
-
-### Decide
-
-- The odds table, including diamond at 1% or 0.5%.
-- The upgrade costs.
-- Whether a Hardcore restart resets the tier (proposal: yes).
-- Whether reaching tier 5 is announced to the server (proposal: yes, in chat and
-  Discord).
-
+Feasibility was tested on a throwaway BDS 1.26.66.1 server: a side-flow
+cobblestone generator and a lava-above stone generator each re-formed their block
+23 to 30 ticks after it was removed, the lava source stayed lava, and swapping the
+formed block for `minecraft:diamond_ore` worked. The "lucky drops" fallback was
+not needed.

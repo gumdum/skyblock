@@ -69,6 +69,11 @@ class RenderingTests(unittest.TestCase):
         self.assertIsNone(herald.render_report({"event": "run_start", "name": "Pat", "mode": "survival", "run": 1}, 1))
         self.assertIn("fresh archipelago", herald.render_report({"event": "run_start", "name": "Pat", "mode": "survival", "run": 2}, 1).text)
 
+    def test_generator_top_tier_is_announced_and_lower_tiers_are_quiet(self):
+        top = herald.render_report({"event": "generator_tier", "name": "Pat", "mode": "survival", "tier": 5, "tierName": "Gem"}, 1)
+        self.assertIn("top tier, **Gem**", top.text)
+        self.assertIsNone(herald.render_report({"event": "generator_tier", "name": "Pat", "mode": "survival", "tier": 3, "tierName": "Gilded"}, 1))
+
     def test_names_are_escaped(self):
         self.assertEqual(herald.bold("x_y*z"), "**x\\_y\\*z**")
 

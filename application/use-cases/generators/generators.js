@@ -1,0 +1,86 @@
+// Ore generator use cases: the Generators page's view, upgrading, and deciding what a freshly
+// formed generator block becomes. Owners and runs come from gumdum_skyblock_main's facts.
+import { emptyGeneratorRecord, forRun, tierForSlot, upgradeProgress, upgradeGenerator } from '../../../domain/generators/generator-record.js';
+import { MAX_TIER, tierInfo, rollGeneratorBlock, nextUpgrade } from '../../../domain/generators/generator-tiers.js';
+import { isGeneratorSpot } from '../../../domain/generators/generator-spot.js';
+import { claimSlotAt } from '../../../domain/protection/island-claims.js';
+import { DomainError } from '../../../domain/shared/errors/domain-error.js';
+import { requireGeneratorPorts } from '../../ports/generator-ports.js';
+
+export function createGenerators(ports) {
+  requireGeneratorPorts(ports);
+  const { generatorRecords, playerFacts, claims, carried, random, reporter } = ports;
+
+  const activeFact = playerId => {
+    const fact = playerFacts.get(playerId);
+    return fact?.active ? fact : null;
+  };
+
+  function recordOf(playerId) {
+    const stored = generatorRecords.get(playerId) ?? emptyGeneratorRecord(playerId);
+    const fact = activeFact(playerId);
+    if (!fact) {
+      return stored;
+    }
+    const { record } = forRun(stored, { run: fact.run, slot: fact.slot });
+    if (record !== stored) {
+      generatorRecords.save(record);
+    }
+    return record;
+  }
+
+  // The live archipelago claiming a position, or null where generators stay vanilla.
+  function activeClaimAt(position, dimensionId) {
+    const slot = claimSlotAt(position, dimensionId);
+    const claim = slot === null ? null : claims.get(slot);
+    return claim && claim.ownerId && !claim.retired ? claim : null;
+  }
+
+  return Object.freeze({
+    recordPlayer(fact) {
+      playerFacts.save(fact);
+      if (fact.active) {
+        recordOf(fact.playerId);
+      }
+    },
+    recordIsland: fact => claims.save(fact),
+
+    overview(playerId) {
+      const fact = activeFact(playerId);
+      const record = recordOf(playerId);
+      const next = nextUpgrade(record.tier);
+      const progress = next ? upgradeProgress(record, carried.counts(playerId, next.cost.map(line => line.item))) : null;
+      return { hasIsland: Boolean(fact), tier: tierInfo(record.tier), maxTier: MAX_TIER, progress };
+    },
+
+    upgrade(playerId) {
+      const fact = activeFact(playerId);
+      if (!fact) {
+        throw new DomainError('no_island', 'Start your island first: open the Realm Book and pick Survival or Hardcore.');
+      }
+      const record = recordOf(playerId);
+      const next = nextUpgrade(record.tier);
+      const counts = next ? carried.counts(playerId, next.cost.map(line => line.item)) : {};
+      const result = upgradeGenerator(record, counts);
+      carried.take(playerId, result.take);
+      generatorRecords.save(result.record);
+      reporter.report({ event: 'generator_tier', name: fact.name, mode: fact.mode, tier: result.tier.tier, tierName: result.tier.name });
+      return result.tier;
+    },
+
+    // Whether a broken block is worth watching: a generator spot on a live archipelago.
+    shouldWatch({ brokenTypeId, neighbourTypes, position, dimensionId }) {
+      return isGeneratorSpot(brokenTypeId, neighbourTypes) && Boolean(activeClaimAt(position, dimensionId));
+    },
+
+    // What a block that just formed at a watched spot becomes: an ore id, or null to keep it.
+    formed({ position, dimensionId }) {
+      const claim = activeClaimAt(position, dimensionId);
+      if (!claim) {
+        return null;
+      }
+      const tier = tierForSlot(generatorRecords.get(claim.ownerId), claim.slot);
+      return rollGeneratorBlock(tier, random.next());
+    },
+  });
+}

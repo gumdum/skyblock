@@ -1,7 +1,7 @@
 // Runs gumdum_skyblock_main and every companion add-on together against a fake Bedrock, the way a
 // server with the whole set installed would: protection, waypoints with the tracker switch,
-// challenges with the daily reward and starter kit, and hardcore hearts, all talking over the
-// companion contract.
+// challenges with the daily reward and starter kit, ore generators, and hardcore hearts, all
+// talking over the companion contract.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
@@ -18,6 +18,7 @@ await import('./main.js');
 await import('./protection/main.js');
 await import('./waypoints/main.js');
 await import('./challenges/main.js');
+await import('./generators/main.js');
 await import('./hardcore-hearts/main.js');
 const { slotCenter } = await import('../../domain/island-grid/archipelago-slots.js');
 const { HEARTS_MARKER, HEARTS_OFF } = await import('../hud/hardcore-hearts-token.js');
@@ -69,7 +70,7 @@ test('the Realm Book lists the companion add-ons after Skyblock', async () => {
   await until(() => fake.shownForms.some(form => form.title.includes('Gumdum Realm Book')));
   const hub = fake.shownForms.findLast(form => form.title.includes('Gumdum Realm Book'));
   const labels = hub.parts.filter(part => part.type === 'button').map(part => plain(part.args[0]).split('\n')[0]);
-  assert.deepEqual(labels, ['Skyblock', 'Challenges', 'Island Protection', 'Waypoints', 'Help']);
+  assert.deepEqual(labels, ['Skyblock', 'Challenges', 'Island Protection', 'Ore Generator', 'Waypoints', 'Help']);
 });
 
 test('only the owner can build on their islands until they trust someone', async () => {
@@ -119,7 +120,7 @@ test('only the owner can build on their islands until they trust someone', async
 
 test('a saved waypoint shows on the display and the Realm Book switch hides it', async () => {
   // Book -> Waypoints -> Save This Spot -> name it -> (page again) close.
-  fake.formAnswers.push({ selection: 3 }, { selection: 1 }, { formValues: [undefined, 'Iron Island'] }, 'close');
+  fake.formAnswers.push({ selection: 4 }, { selection: 1 }, { formValues: [undefined, 'Iron Island'] }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Saved Iron Island')));
   pat.location = { x: pat.location.x, y: pat.location.y, z: pat.location.z - 30 };
@@ -128,7 +129,7 @@ test('a saved waypoint shows on the display and the Realm Book switch hides it',
   assert.ok(plain(pat.actionBar).includes('XYZ'), 'the tracker joins the normal display line');
 
   // Book -> Waypoints -> Tracker: On (turns it off) -> (page again: switch, save, Iron Island, Back) Back -> (hub) close.
-  fake.formAnswers.push({ selection: 3 }, { selection: 0 }, { selection: 3 }, 'close');
+  fake.formAnswers.push({ selection: 4 }, { selection: 0 }, { selection: 3 }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Tracker off')));
   await until(() => !plain(pat.actionBar).includes('⚑'), 200);
@@ -168,6 +169,51 @@ test('first-run players get a starter kit, a daily reward, and challenge rewards
   await until(() => fake.shownForms.filter(form => form.title.includes('Sprout')).length === 2, 20);
   assert.ok(buttonsOf(fake.shownForms.at(-1))[0].startsWith('Timber! Done'));
   assert.equal(carried(sam, 'minecraft:bone_meal'), 0);
+});
+
+test('a generator on your island sometimes makes ore, and upgrading takes the cost', async () => {
+  const at = { x: Math.floor(pat.location.x) + 5, y: 70, z: Math.floor(pat.location.z) + 5 };
+  const key = ({ x, y, z }) => `${x},${y},${z}`;
+  fake.blocks.set(key({ ...at, x: at.x - 1 }), 'minecraft:lava');
+  fake.blocks.set(key({ ...at, x: at.x + 1 }), 'minecraft:flowing_water');
+  const mine = () => fake.world.afterEvents.playerBreakBlock.fire({
+    player: pat, dimension: pat.dimension, block: { location: at, dimension: pat.dimension }, brokenBlockPermutation: { type: { id: 'minecraft:cobblestone' } },
+  });
+  const realRandom = Math.random;
+  Math.random = () => 0.99;
+  try {
+    // A player sliding their own cobblestone in straight away gets nothing.
+    fake.blocks.delete(key(at));
+    mine();
+    await fake.advanceTicks(2);
+    fake.blocks.set(key(at), 'minecraft:cobblestone');
+    await fake.advanceTicks(4);
+    assert.equal(fake.blocks.get(key(at)), 'minecraft:cobblestone');
+
+    // The generator's own block, formed about a second later, can become ore.
+    fake.blocks.delete(key(at));
+    mine();
+    await fake.advanceTicks(24);
+    fake.blocks.set(key(at), 'minecraft:cobblestone');
+    await fake.advanceTicks(4);
+    assert.equal(fake.blocks.get(key(at)), 'minecraft:iron_ore');
+  } finally {
+    Math.random = realRandom;
+  }
+
+  pat.items[25] = new fake.ItemStack('minecraft:cobblestone', 64);
+  for (const slot of [26, 27, 28]) {
+    pat.items[slot] = new fake.ItemStack('minecraft:cobblestone', 64);
+  }
+  pat.items[29] = new fake.ItemStack('minecraft:coal', 40);
+  pat.items[30] = new fake.ItemStack('minecraft:iron_ingot', 16);
+  // Book -> Ore Generator -> Upgrade -> confirm -> (page again) close.
+  fake.formAnswers.push({ selection: 3 }, { selection: 0 }, { selection: 0 }, 'close');
+  openBook(pat);
+  await until(() => pat.messages.some(text => plain(text).includes('Your generator is now Tier 2 Copper')));
+  assert.equal(carried(pat, 'minecraft:cobblestone'), 0);
+  assert.equal(carried(pat, 'minecraft:coal'), 8);
+  assert.equal(carried(pat, 'minecraft:iron_ingot'), 0);
 });
 
 test('Hardcore players get hardcore hearts, Survival players never do, and a death turns them off', async () => {

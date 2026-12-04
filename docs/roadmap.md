@@ -27,6 +27,8 @@
   resource-pack HUD override; being checked on phones, consoles, and PCs).
 - `gumdum_skyblock_challenges`: 31 challenges in four tiers, a daily reward streak,
   and a starter kit (see [Challenges](challenges.md)).
+- `gumdum_skyblock_generators`: cobblestone generators that make ore, with five
+  upgrade tiers (see [Ore generators](generators.md)).
 
 ## Planned
 
@@ -41,7 +43,6 @@ its own `gumdum_skyblock_<name>` add-on.
 
 ### Growth
 
-- Cobblestone generator upgrades that produce ores.
 - Island upgrades, island level, and a leaderboard.
 
 ### Separate add-ons

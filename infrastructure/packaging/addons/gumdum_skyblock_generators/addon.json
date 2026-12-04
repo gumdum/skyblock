@@ -1,0 +1,6 @@
+{
+  "name": "gumdum_skyblock_generators",
+  "title": "Gumdum Skyblock Ore Generators",
+  "entry": "presentation/composition/generators/main.js",
+  "version_file": "presentation/composition/generators/version.js"
+}

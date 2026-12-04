@@ -7,6 +7,7 @@ The Skyblock Herald posts Skyblock activity to a Discord channel:
 - 🟢 joins and 🔴 leaves (with play time),
 - 💀 deaths, and ☠️ the end of Hardcore runs,
 - 🏆 milestones,
+- ⛏️ ore generators reaching the top tier,
 - ☠️ players going Hardcore, and new Hardcore runs.
 
 It is **not part of the add-on** and the game does not need it. The add-on only

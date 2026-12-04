@@ -13,6 +13,8 @@ animals. Bridge out to them, gather what you need, and grow your corner of the s
 - **The Gumdum Realm Book.** One menu for your mode, on-screen display,
   milestones, and every other Gumdum add-on on the server.
 - **Your islands, protected.** Only you and the friends you trust can build on them.
+- **Ore generators.** Your cobblestone generator sometimes makes ore; upgrade it
+  through five tiers, all the way to diamonds.
 - **Challenges and daily rewards.** 31 challenges with rewards, a daily reward
   streak, and a starter kit for new players.
 - **Waypoints and hardcore hearts.** Save spots and follow the arrow home; Hardcore
@@ -55,6 +57,7 @@ and developers.
 |---|---|
 | [How to play](docs/playing.md) | Players: modes, the Realm Book, commands, milestones, the islands |
 | [Challenges](docs/challenges.md) | Players: every challenge, daily reward, and the starter kit |
+| [Ore generators](docs/generators.md) | Players: generator tiers, odds, and upgrade costs |
 | [Achievements](docs/achievements.md) | Players: all 29 milestones |
 | [Installing](docs/installing.md) | Server owners: void world, packs, upgrades, building from source |
 | [Server operations](docs/server-operations.md) | Operators: console tools, report lines, backups |

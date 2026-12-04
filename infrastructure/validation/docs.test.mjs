@@ -12,6 +12,8 @@ import { DAILY_REWARDS } from '../../domain/challenges/daily-reward.js';
 import { BIOME_THEMES } from '../../domain/islands/biome-themes.js';
 import { ITEM_MILESTONES, HARDCORE_STREAKS, ALL_ISLANDS_MILESTONE, visitMilestoneId, milestoneTitle } from '../../domain/players/milestones.js';
 import { rewardText, itemLabel } from '../../presentation/forms/challenges-forms.js';
+import { GENERATOR_TIERS, BASE } from '../../domain/generators/generator-tiers.js';
+import { percent } from '../../presentation/forms/generators-forms.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = path => readFileSync(join(ROOT, path), 'utf8');
@@ -47,6 +49,20 @@ test('docs/achievements.md lists every milestone', () => {
   }
   assert.ok(doc.includes(`there are **${ids.length}**`) || doc.includes(`There are **${ids.length}**`), `the page should say there are ${ids.length}`);
   assert.ok(read('docs/README.md').includes(`All ${ids.length} milestones`));
+});
+
+test('docs/generators.md lists every tier\'s odds and cost exactly', () => {
+  const doc = read('docs/generators.md');
+  const ores = ['coal', 'iron', 'copper', 'gold', 'redstone', 'lapis', 'emerald', 'diamond'].map(name => `minecraft:${name}_ore`);
+  for (const tier of GENERATOR_TIERS) {
+    assert.deepEqual(Object.keys(tier.odds).filter(key => key !== BASE && !ores.includes(key)), [], `tier ${tier.tier} has an ore the docs table lacks`);
+    const cells = [tier.odds[BASE], ...ores.map(ore => tier.odds[ore])].map(weight => (weight ? percent(weight) : '')).join(' | ');
+    assert.ok(doc.includes(` ${tier.tier} ${tier.name} | ${cells} |`), `odds row for tier ${tier.tier}`);
+    if (tier.cost.length) {
+      const cost = tier.cost.map(line => `${itemLabel(line.item)} ×${line.count}`).join(', ');
+      assert.ok(doc.includes(` Tier ${tier.tier} ${tier.name} | ${cost} |`), `cost row for tier ${tier.tier}`);
+    }
+  }
 });
 
 test('every relative link in the README and docs points at a file that exists', () => {

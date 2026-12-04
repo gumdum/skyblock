@@ -245,6 +245,11 @@ def render_report(report, at):
         day = report.get("islandDay")
         when = f" on Island Day {day}" if isinstance(day, int) else ""
         return Announcement(key, f"☠️ {name} went **Hardcore**{when}. One life, no way back.", at)
+    if event == "generator_tier":
+        if report.get("tier") == 5:
+            tier_name = str(report.get("tierName") or "top")
+            return Announcement(key, f"⛏️ {name} upgraded their ore generator to the top tier, **{tier_name}**. Diamonds incoming.", at)
+        return None
     if event == "run_start":
         if hardcore:
             return Announcement(key, f"🏝️ {name} started a **Hardcore** run. Good luck up there.", at)

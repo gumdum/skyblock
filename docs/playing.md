@@ -52,8 +52,8 @@ and your milestones. From it you can open:
 - **How to Play.** A short in-game guide.
 
 Other Gumdum add-ons installed on the server add their own pages to the book. On
-Gumdum's server those are **Challenges**, **Island Protection**, and **Waypoints**
-(below).
+Gumdum's server those are **Challenges**, **Island Protection**, **Ore Generator**,
+and **Waypoints** (below).
 
 ## Challenges and daily rewards
 
@@ -62,6 +62,13 @@ Builder, Master), each with a reward, plus a **daily reward** that grows with yo
 streak. New players also get a small **starter kit** (bread, a bucket, and torches)
 as soon as their first island is ready. Every challenge, reward, and streak day is
 listed in [🏆 Challenges](challenges.md).
+
+## Ore generators
+
+Build a cobblestone generator (lava flowing next to water) on your islands, and
+sometimes the block it makes is an **ore** instead. Upgrade it through five tiers
+from **Realm Book → Ore Generator** for better ores, up to emerald and diamond.
+Every tier, odd, and cost is in [⛏️ Ore generators](generators.md).
 
 ## Island protection
 

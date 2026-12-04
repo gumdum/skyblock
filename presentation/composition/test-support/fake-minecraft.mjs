@@ -111,8 +111,9 @@ const overworld = {
     entities.push({ type: 'minecraft:item', item, location });
   },
   getBlock(location) {
-    const type = blocks.get(`${Math.floor(location.x)},${Math.floor(location.y)},${Math.floor(location.z)}`);
-    return type ? { typeId: type, location } : undefined;
+    const key = `${Math.floor(location.x)},${Math.floor(location.y)},${Math.floor(location.z)}`;
+    const type = blocks.get(key);
+    return type ? { typeId: type, location, dimension: overworld, setType: next => blocks.set(key, String(next)) } : undefined;
   },
 };
 
@@ -216,7 +217,7 @@ export const players = [];
 export const world = {
   afterEvents: {
     worldLoad: signal(), playerSpawn: signal(), entityDie: signal(), playerLeave: signal(),
-    itemUse: signal(), entitySpawn: signal(),
+    itemUse: signal(), entitySpawn: signal(), playerBreakBlock: signal(), playerPlaceBlock: signal(),
   },
   beforeEvents: {
     playerBreakBlock: signal(), playerInteractWithBlock: signal(), playerInteractWithEntity: signal(), playerPlaceBlock: signal(),

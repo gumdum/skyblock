@@ -12,6 +12,7 @@ share the one Realm Book:
 |---|---|
 | `gumdum_skyblock_main` | The game mode: archipelagos, Survival and Hardcore, the Realm Book, milestones. Required by the others. |
 | `gumdum_skyblock_challenges` | Challenges, daily rewards, and the starter kit |
+| `gumdum_skyblock_generators` | Ore generators with five upgrade tiers |
 | `gumdum_skyblock_protection` | Island protection and trusted players |
 | `gumdum_skyblock_waypoints` | Private waypoints with an on-screen tracker |
 | `gumdum_skyblock_hardcore_hearts` | Hardcore hearts for Hardcore players |
