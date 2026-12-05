@@ -3,10 +3,20 @@
 // before any of its steps are written, and the writer refuses unloaded chunks, exactly like the
 // island build worker. Jobs are not saved: after a restart the expeditions use case queues a
 // clearing for anything left half-built.
+//
+// Bedrock removes a ticking area at the end of the tick, so removing the last tile's area and
+// adding the next one in the same tick loses the new one too. Moving between areas therefore
+// releases first and asks for the next area one tick later.
+//
+// Now and then Bedrock leaves a fresh ticking area's chunks unloaded for a long time; removing
+// and adding the area again loads them within moments. So a tile that has not loaded after a
+// few seconds is asked for again, and only a tile that stays unloaded through several of those
+// counts as a failed attempt.
 import { requirePorts, WriteResult } from '../../ports/ports.js';
 
 export const STEP_BUDGET = 48;
 export const LOAD_TIMEOUT_TICKS = 600;
+export const RELOAD_AFTER_TICKS = 100;
 const FILL_COST_BLOCKS = 4096;
 
 export const JobKind = Object.freeze({ ISLAND: 'island', BUILD: 'build', CLEAR: 'clear' });
@@ -45,8 +55,17 @@ export function createInstanceBuilder(ports, { stepBudget = STEP_BUDGET } = {}) 
 
   function load() {
     job.phase = 'loading';
-    job.waitingSince = clock.tick();
+    job.requestedAt = clock.tick();
+    if (job.waitingSince === null || job.waitingSince === undefined) {
+      job.waitingSince = job.requestedAt;
+    }
     areaLoader.request(job.tiles[job.tileIndex].bounds);
+  }
+
+  // Let go of the current area now; the next tick asks for the tile's area afresh.
+  function reload() {
+    areaLoader.release();
+    job.phase = 'pending';
   }
 
   function finish() {
@@ -65,11 +84,15 @@ export function createInstanceBuilder(ports, { stepBudget = STEP_BUDGET } = {}) 
       }
     }
     const tile = job.tiles[job.tileIndex];
+    if (job.phase === 'pending') {
+      load();
+      return 'loading';
+    }
     if (job.phase === 'loading') {
       if (!areaLoader.isReady(tile.bounds)) {
         if (clock.tick() - job.waitingSince > LOAD_TIMEOUT_TICKS) {
           job.attempts += 1;
-          log.warn(`Expedition job ${job.key}: area did not load (attempt ${job.attempts}).`);
+          log.warn(`Expedition job ${job.key}: area ${JSON.stringify(tile.bounds)} did not load (attempt ${job.attempts}).`);
           if (job.attempts >= 3) {
             const failed = job;
             areaLoader.release();
@@ -77,11 +100,15 @@ export function createInstanceBuilder(ports, { stepBudget = STEP_BUDGET } = {}) 
             failed.onFailed();
             return 'failed';
           }
-          load();
+          job.waitingSince = null;
+          reload();
+        } else if (clock.tick() - job.requestedAt > RELOAD_AFTER_TICKS) {
+          reload();
         }
         return 'loading';
       }
       job.phase = 'writing';
+      job.waitingSince = null;
     }
     let spent = 0;
     while (spent < stepBudget && job.stepIndex < tile.steps.length) {
@@ -89,7 +116,7 @@ export function createInstanceBuilder(ports, { stepBudget = STEP_BUDGET } = {}) 
       const outcome = blockWriter.apply(step);
       const result = typeof outcome === 'object' && outcome ? outcome.result : outcome;
       if (result === WriteResult.UNLOADED) {
-        load();
+        reload();
         return 'loading';
       }
       if (outcome?.bounds) {
@@ -107,7 +134,7 @@ export function createInstanceBuilder(ports, { stepBudget = STEP_BUDGET } = {}) 
       finish();
       return 'done';
     }
-    load();
+    reload();
     return 'loading';
   }
 

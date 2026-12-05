@@ -169,3 +169,66 @@ test('the server console can build and clear a test expedition with nobody onlin
   runBuilder();
   assert.equal(expeditions.instanceAt(instanceCentre(instance.index), OVERWORLD), null);
 });
+
+test('moving to the next tile survives Bedrock removing ticking areas at the end of the tick', () => {
+  // Like the real loader on Bedrock: request() removes the old area and adds the new one, and a
+  // removal only lands at the end of the tick, taking any area added in that tick with it.
+  let tick = 0;
+  let area = null;
+  let doomed = false;
+  const release = () => { if (area) doomed = true; };
+  const builder = createInstanceBuilder({
+    areaLoader: { request: bounds => { release(); area = bounds; }, isReady: () => area !== null, release },
+    blockWriter: { apply: () => WriteResult.OK },
+    ticker: { tick: () => tick },
+    log: { info: () => {}, warn: () => {} },
+  });
+  const tile = n => ({ bounds: { min: { x: n * 48, y: 0, z: 0 }, max: { x: n * 48 + 47, y: 127, z: 47 } }, steps: [{ op: 'block' }] });
+  let done = false;
+  builder.enqueue({ key: 'clear:0', kind: 'clear', tiles: [tile(0), tile(1), tile(2)], onDone: () => { done = true; } });
+  for (; tick < 50 && !done; tick += 1) {
+    builder.tick();
+    if (doomed) {
+      area = null;
+      doomed = false;
+    }
+  }
+  assert.equal(done, true, 'every tile loaded without waiting for the load timeout');
+});
+
+test('a tile Bedrock is slow to load is asked for again, and a failed clearing is retried', () => {
+  // The area only loads once it has been asked for twice: the nudge must do that well before the
+  // 600-tick timeout.
+  let tick = 0;
+  let requests = 0;
+  const warnings = [];
+  const builder = createInstanceBuilder({
+    areaLoader: { request: () => { requests += 1; }, isReady: () => requests >= 2, release: () => {} },
+    blockWriter: { apply: () => WriteResult.OK },
+    ticker: { tick: () => tick },
+    log: { info: () => {}, warn: text => warnings.push(text) },
+  });
+  let done = false;
+  builder.enqueue({ key: 'clear:0', kind: 'clear', tiles: [{ bounds: instanceArea(0), steps: [{ op: 'block' }] }], onDone: () => { done = true; } });
+  for (; tick < 300 && !done; tick += 1) {
+    builder.tick();
+  }
+  assert.equal(done, true);
+  assert.deepEqual(warnings, [], 'a nudge is not a failed attempt');
+
+  const { expeditions, state, runBuilder, shared } = setup();
+  expeditions.recordPlayer(fact('ann'));
+  expeditions.recordChallenge({ playerId: 'ann', run: 1, completed: sprout });
+  const instance = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' });
+  runBuilder();
+  state.loaded = false;
+  expeditions.end({ playerId: 'ann', presence: [] });
+  for (let round = 0; round < 60; round += 1) {
+    runBuilder(); // 50 ticks a round: long enough for all three attempts to fail
+  }
+  assert.equal(shared.instances.get(instance.index).state, InstanceState.CLEARING, 'a failed clearing leaves the square waiting');
+  state.loaded = true;
+  expeditions.upkeep([]);
+  runBuilder();
+  assert.equal(shared.instances.get(instance.index), null, 'the clearing ran again and finished');
+});

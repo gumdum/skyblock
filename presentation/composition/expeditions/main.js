@@ -37,8 +37,8 @@ const PAD_CHECK_TICKS = 10;
 const UPKEEP_TICKS = 100;
 const WARNING_COOLDOWN_TICKS = 100;
 const OVERWORLD = 'minecraft:overworld';
-// scriptevent skyblock:expedition-test <expedition id>   and   scriptevent skyblock:expedition-end
-const OPERATOR_ROUTES = new Set(['skyblock:expedition-test', 'skyblock:expedition-end']);
+// scriptevent skyblock_expeditions:test <expedition id>   and   scriptevent skyblock_expeditions:end
+const OPERATOR_ROUTES = new Set(['skyblock_expeditions:test', 'skyblock_expeditions:end']);
 const log = createConsoleLog({ prefix: '[Gumdum Skyblock Expeditions]' });
 
 world.afterEvents.worldLoad.subscribe(() => {
@@ -106,6 +106,9 @@ function start() {
       if (padOf.get(owner.id) === instance.expeditionId) {
         system.run(() => forms.openGate(owner, instance.expeditionId));
       }
+    },
+    onBounds(instance, bounds) {
+      log.info(`Placed structure in square ${instance.index} reaches ${JSON.stringify(bounds)}.`);
     },
     onBuildFailed(instance) {
       tell(instance.ownerId, '§cYour expedition could not be built this time. Try its gate again in a few minutes.');
@@ -317,7 +320,7 @@ function start() {
   // ---- operator tests from the server console --------------------------------------------------
   function operatorCommand(id, message) {
     try {
-      if (id === 'skyblock:expedition-test') {
+      if (id === 'skyblock_expeditions:test') {
         const instance = expeditions.startForOperator(message);
         log.info(`Operator test: building ${message} in square ${instance.index}.`);
       } else {

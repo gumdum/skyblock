@@ -181,8 +181,9 @@ add-on.
 - [x] Expeditions, `gumdum_skyblock_expeditions` 0.1.0 with challenges 0.1.3
   (companion contract 1.3.0): built 2026-12-04 with Gumdum's four recommended
   answers. See [Expeditions: design](#expeditions-design-gumdum-approved-2026-12-04).
-- [ ] Expeditions on a throwaway server with the built kit, then live once Gumdum
-  says so.
+- [x] Expeditions on a throwaway server with the built kit (2026-12-04): every
+  expedition built and cleared from the console with no errors.
+- [ ] Expeditions live once Gumdum says so.
 - [ ] Gumdum checks expeditions in game: travel and Return, a closed gate, a gate
   opening after the Settler challenges, building and entering, a teammate joining,
   the exit pads, a Hardcore player inside, loot in the chests, and twelve Eyes of
@@ -602,7 +603,18 @@ being our own build.
 
 ### Build status (built 2026-12-04)
 
-Built and tested locally (157 Node tests, including a fake-world run of travel,
-a closed gate, unlocking, building, entering, leaving, and Return). Not on the server
-yet; needs a throwaway run of the built kit (loot-table command, chamber placement in
-the full hill, build times) and then Gumdum's go-ahead.
+Built and tested locally (Node tests, including a fake-world run of travel, a closed
+gate, unlocking, building, entering, leaving, and Return).
+
+Throwaway server run of the built kit, 2026-12-04 (production's Bedrock version, void
+world, all nine add-ons): every expedition built from the console in 2 to 6 seconds,
+the loot chests filled, and nothing logged an error. Clearing first took about 65
+seconds for the trail ruins and trial chamber, and one trail ruins clearing gave up:
+Bedrock removes a ticking area at the end of the tick, so moving straight to the next
+tile's area lost it, and now and then a fresh area's chunks also stayed unloaded for a
+long time. The builder now waits a tick between areas, asks again for a tile that has
+not loaded after 5 seconds, and upkeep retries a clearing that failed. After that, four
+trail ruins and trial chamber clearings took 8 to 22 seconds with no warnings. The
+console commands moved to `skyblock_expeditions:test` and `skyblock_expeditions:end`,
+so the main add-on no longer logs them as unknown. Not on the live server; needs
+Gumdum's go-ahead.

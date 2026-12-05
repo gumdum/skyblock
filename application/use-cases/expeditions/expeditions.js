@@ -21,7 +21,7 @@ import { DomainError } from '../../../domain/shared/errors/domain-error.js';
 import { JobKind } from './instance-builder.js';
 import { requirePorts } from '../../ports/ports.js';
 
-export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = () => {} } = {}) {
+export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = () => {}, onBounds = () => {} } = {}) {
   requirePorts(ports, ['instances', 'returnPoints', 'playerFacts', 'challengeFacts', 'rosters', 'islandState', 'time', 'builder']);
   const { instances, returnPoints, playerFacts, challengeFacts, rosters, islandState, time, builder } = ports;
 
@@ -48,6 +48,7 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
       kind: JobKind.BUILD,
       tiles: [{ bounds: instanceArea(instance.index), steps }],
       onBounds: bounds => {
+        onBounds(instance, bounds);
         const current = instances.get(instance.index);
         if (current) {
           instances.save(withExtraBounds(current, bounds));
@@ -73,12 +74,17 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
 
   function queueClear(instance) {
     instances.save(instance);
+    enqueueClear(instance);
+  }
+
+  // Queues the clearing job unless it is already queued or running.
+  function enqueueClear(instance) {
     builder.enqueue({
       key: keyOf(instance.index),
       kind: JobKind.CLEAR,
       tiles: clearPlan(instance),
       onDone: () => instances.remove(instance.index),
-      onFailed: () => {}, // stays CLEARING; the next start queues it again
+      onFailed: () => {}, // stays CLEARING; upkeep queues it again
     });
   }
 
@@ -273,6 +279,10 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
     const occupied = new Set(presence.map(entry => instanceIndexAt(entry.position, entry.dimensionId)).filter(index => index !== null));
     const cleared = [];
     for (const instance of instances.all()) {
+      if (instance.state === InstanceState.CLEARING) {
+        enqueueClear(instance); // picks up a clearing that failed
+        continue;
+      }
       if (instance.state !== InstanceState.OPEN) {
         continue;
       }
