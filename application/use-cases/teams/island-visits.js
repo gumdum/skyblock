@@ -32,8 +32,14 @@ export function createIslandVisits(ports) {
     return rosters.get(ownerId) ?? emptyRoster(ownerId, ownerNameOf(ownerId));
   }
 
+  // Returns the team members to tell when this fact retires an island that was live (a Hardcore
+  // death or Start Over), otherwise nobody. Facts replayed at startup have no earlier copy here,
+  // so they never tell anyone.
   function recordClaim(fact) {
+    const before = claims.get(fact.slot);
     claims.save(fact);
+    const retiredNow = Boolean(before && !before.retired && fact.retired && fact.ownerId);
+    return retiredNow ? rosterOf(fact.ownerId).members.map(entry => entry.playerId) : [];
   }
 
   function recordPlayer(fact) {

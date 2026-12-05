@@ -171,6 +171,8 @@ function start() {
     }
   }
 
+  // playerId -> { reason, tick }: the same notice is not repeated within the cooldown, but a new
+  // reason (banned rather than closed, or another island) always shows.
   const lastNotice = new Map();
   system.runInterval(() => {
     for (const { playerId, decision, ownerName } of visits.unwelcome(presenceOf(world))) {
@@ -179,14 +181,25 @@ function start() {
         continue;
       }
       const now = system.currentTick;
-      if (now - (lastNotice.get(playerId) ?? -NOTICE_COOLDOWN_TICKS) >= NOTICE_COOLDOWN_TICKS) {
-        lastNotice.set(playerId, now);
+      const reason = `${decision}|${ownerName}`;
+      const last = lastNotice.get(playerId);
+      if (last?.reason !== reason || now - last.tick >= NOTICE_COOLDOWN_TICKS) {
+        lastNotice.set(playerId, { reason, tick: now });
         player.sendMessage(say(decision === EntryDecision.BANNED
           ? `§7You are banned from ${ownerName}'s island, so you were sent to the lobby.`
           : `§7${ownerName}'s island is closed to visitors, so you were sent to the lobby.`));
       }
     }
   }, ENTRY_CHECK_TICKS);
+
+  // Each player keeps their own life (Gumdum's answer 2A); the team hears when its owner's islands
+  // are retired.
+  function tellRetired(fact, memberIds) {
+    const owner = fact.ownerName || 'Your team owner';
+    for (const playerId of memberIds) {
+      online(playerId)?.sendMessage(say(`§7${owner}'s islands were retired and are locked until they are cleared. You are still on ${owner}'s team, and it carries over to their new islands.`));
+    }
+  }
 
   // ---- team chat -----------------------------------------------------------------------------
   function sendChat(player, text) {
@@ -242,7 +255,7 @@ function start() {
     }
     const routes = {
       [PLAYER_FACT_ROUTE]: [parsePlayerFact, fact => visits.recordPlayer(fact)],
-      [ARCHIPELAGO_FACT_ROUTE]: [parseArchipelagoFact, fact => visits.recordClaim(fact)],
+      [ARCHIPELAGO_FACT_ROUTE]: [parseArchipelagoFact, fact => tellRetired(fact, visits.recordClaim(fact))],
       [TEAM_FACT_ROUTE]: [parseTeamFact, fact => visits.recordTeam(fact)],
     };
     const route = routes[event.id];

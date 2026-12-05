@@ -139,6 +139,14 @@ function visitsFixture() {
   visits.recordTeam({ ownerId: 'owner', ownerName: 'Olive', members: [{ playerId: 'co', name: 'Cole', role: 'co_owner' }] });
   return visits;
 }
+test('visits: the team is told once when its owner\'s islands retire, never for replayed facts', () => {
+  const visits = visitsFixture();
+  assert.deepEqual(visits.recordClaim({ slot: 4, ownerId: 'owner', ownerName: 'Olive', retired: true }), ['co']);
+  assert.deepEqual(visits.recordClaim({ slot: 4, ownerId: 'owner', ownerName: 'Olive', retired: true }), [], 'only once');
+  assert.deepEqual(visits.recordClaim({ slot: 12, ownerId: 'x', ownerName: 'X', retired: true }), [], 'a fact replayed at startup');
+  assert.deepEqual(visits.recordClaim({ slot: 7, ownerId: 'guest', ownerName: 'Gus', retired: false }), []);
+});
+
 const SAFE = { floor: 'solid', feet: 'air', head: 'air' };
 const at = (slot, extra = {}) => ({ ...slotCenter(slot), y: 66, ...extra });
 const standing = (playerId, slot, extra = {}) => ({ playerId, name: playerId, position: at(slot), dimensionId: 'minecraft:overworld', onGround: true, exempt: false, ...extra });
