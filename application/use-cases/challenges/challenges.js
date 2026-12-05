@@ -1,9 +1,11 @@
 // Challenge use cases: the Challenges page's view of a player's progress, completing a challenge,
-// claiming the daily reward, and handing out the starter kit once per run. Every reward needs an
+// ranking up a finished tier with experience levels, claiming the daily reward, and handing out
+// the starter kit once per run. Every reward needs an
 // active island, which comes from gumdum_skyblock_main's player facts. Whenever the challenges a
-// player finished on their run change, a CHALLENGE_FACT goes out to the other companion add-ons.
+// player finished or ranked up on their run change, a CHALLENGE_FACT goes out to the other companion add-ons.
 import {
   emptyChallengeRecord, forRun, isDone, isTierOpen, doneIn, progressOf, completeChallenge, takeStarterKit,
+  rankStatus, rankUp, titleOf,
 } from '../../../domain/challenges/challenge-record.js';
 import { ChallengeKind, TIERS, challengesIn, findChallenge, itemIdsToCount, blockIdsToCount } from '../../../domain/challenges/challenge-catalog.js';
 import { dailyStatus, claimDaily } from '../../../domain/challenges/daily-reward.js';
@@ -13,8 +15,8 @@ import { requirePorts } from '../../ports/ports.js';
 import { CHALLENGE_FACT_ROUTE, challengeFactOf } from '../../ports/skyblock-companion-contract.js';
 
 export function createChallenges(ports) {
-  requirePorts(ports, ['challengeRecords', 'playerFacts', 'calendar', 'inventories', 'surroundings']);
-  const { challengeRecords, playerFacts, calendar, inventories, surroundings } = ports;
+  requirePorts(ports, ['challengeRecords', 'playerFacts', 'calendar', 'inventories', 'surroundings', 'experience']);
+  const { challengeRecords, playerFacts, calendar, inventories, surroundings, experience } = ports;
   const companionBus = ports.companionBus ?? null;
 
   function publish(record) {
@@ -91,7 +93,8 @@ export function createChallenges(ports) {
         done: record.completed.length,
         total: TIERS.reduce((sum, tier) => sum + challengesIn(tier.id).length, 0),
         daily: dailyStatus(record, calendar.today()),
-        tiers: TIERS.map(tier => ({ tier, open: isTierOpen(record, tier.id), done: doneIn(record, tier.id), total: challengesIn(tier.id).length })),
+        title: titleOf(record),
+        tiers: TIERS.map(tier => ({ tier, open: isTierOpen(record, tier.id), ...rankStatus(record, tier.id) })),
       };
     },
 
@@ -102,6 +105,7 @@ export function createChallenges(ports) {
       const evidence = fact ? evidenceFor(playerId, fact, false) : null;
       return {
         open: isTierOpen(record, tierId),
+        rank: rankStatus(record, tierId, fact ? experience.levelOf(playerId) : null),
         challenges: challengesIn(tierId).map(challenge => ({
           challenge,
           done: isDone(record, challenge.id),
@@ -117,6 +121,15 @@ export function createChallenges(ports) {
       const result = completeChallenge(recordOf(playerId), challengeId, evidence);
       save(result.record);
       return { challenge: result.challenge, rewards: deliver(playerId, result.rewards) };
+    },
+
+    // Spends the tier's levels and earns its title. Nothing is spent unless the rank is earned.
+    rankUp(playerId, tierId) {
+      requireIsland(playerId);
+      const result = rankUp(recordOf(playerId), tierId, experience.levelOf(playerId));
+      experience.spendLevels(playerId, result.cost);
+      save(result.record);
+      return { tier: result.tier, cost: result.cost, next: TIERS.find(tier => tier.number === result.tier.number + 1) ?? null };
     },
 
     claimDaily(playerId) {

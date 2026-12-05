@@ -28,6 +28,7 @@
 // calendar       today() -> whole day number (daily-reward days)
 // inventories    counts(playerId, itemIds) -> {itemId: count};  give(playerId, [{item, count}])
 // surroundings   blockCounts(playerId, blockIds) -> {counts, position, dimensionId} | null
+// experience     levelOf(playerId) -> whole experience level;  spendLevels(playerId, levels)
 // ticker         tick() -> number                   (server ticks; the expedition builder)
 // instances      get(index) -> instance | null;  save(instance);  all();  remove(index)   (expeditions)
 // returnPoints   get(playerId) -> return point | null;  save(point);  remove(playerId)   (expeditions)
@@ -61,6 +62,7 @@ export const PORT_METHODS = Object.freeze({
   calendar: ['today'],
   inventories: ['counts', 'give'],
   surroundings: ['blockCounts'],
+  experience: ['levelOf', 'spendLevels'],
   ticker: ['tick'],
   instances: ['get', 'save', 'all', 'remove'],
   returnPoints: ['get', 'save', 'remove'],

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { EXPEDITIONS, GATE_ORDER, findExpedition } from './expedition-catalog.js';
-import { completedForRun, isUnlocked, unlockText } from './expedition-unlocks.js';
+import { progressForRun, isUnlocked, unlockText, signLine } from './expedition-unlocks.js';
 import {
   EMPTY_MS, INSTANCE_SIZE, InstanceState, instanceArea, instanceCentre, instanceIndexAt, isDueForClearing,
   markOpen, noteOccupancy, normalizeInstance, openInstance, startClearing, teamCopy, withExtraBounds,
@@ -34,32 +34,35 @@ test('every expedition has a gate, and gates never share a place', () => {
   assert.equal(new Set(pads).size, pads.length);
 });
 
-test('gates open with the challenge tiers', () => {
+test('gates open when the tier is ranked up', () => {
   const dungeon = findExpedition('dungeon');
   const trial = findExpedition('trial_chamber');
   const stronghold = findExpedition('stronghold');
-  // Gumdum, 2026-12-04: a gate needs the whole tier (its full title), not just the next tier open.
-  assert.equal(isUnlocked(dungeon, []), false);
-  assert.equal(isUnlocked(dungeon, ids('sprout').slice(0, 5)), false, '5 Sprout is not enough');
-  assert.equal(isUnlocked(dungeon, ids('sprout')), true, 'every Sprout challenge opens the Settler gates');
-  const throughBuilder = [...ids('sprout'), ...ids('settler'), ...ids('builder')];
-  assert.equal(isUnlocked(findExpedition('trail_ruins'), ids('sprout')), false);
-  assert.equal(isUnlocked(findExpedition('trail_ruins'), [...ids('sprout'), ...ids('settler')]), true);
-  assert.equal(isUnlocked(trial, throughBuilder.slice(0, -1)), false);
-  assert.equal(isUnlocked(trial, throughBuilder), true, 'every Builder challenge opens the trial chamber');
-  assert.equal(isUnlocked(stronghold, [...throughBuilder, ...ids('master').slice(0, 5)]), false);
-  assert.equal(isUnlocked(stronghold, [...throughBuilder, ...ids('master')]), true);
-  assert.equal(isUnlocked(dungeon, ['made_up', 'timber']), false, 'unknown ids count for nothing');
-  assert.match(unlockText(stronghold), /every Master challenge/);
-  assert.match(unlockText(dungeon), /every Sprout challenge/);
+  const ranked = (...ranks) => ({ completed: [], ranks });
+  // Gumdum, 2026-12-04: Rank Up (every challenge of the tier, then its levels) opens its gates.
+  assert.equal(isUnlocked(dungeon, null), false);
+  assert.equal(isUnlocked(dungeon, { completed: ids('sprout'), ranks: [] }), false, 'finishing Sprout is not enough without the rank');
+  assert.equal(isUnlocked(dungeon, ranked('sprout')), true, 'ranking up Sprout opens the Sprout gates');
+  assert.equal(isUnlocked(findExpedition('trail_ruins'), ranked('sprout')), false);
+  assert.equal(isUnlocked(findExpedition('trail_ruins'), ranked('sprout', 'settler')), true);
+  assert.equal(isUnlocked(trial, ranked('sprout', 'settler')), false);
+  assert.equal(isUnlocked(trial, ranked('sprout', 'settler', 'builder')), true, 'the Builder rank opens the trial chamber');
+  assert.equal(isUnlocked(stronghold, ranked('sprout', 'settler', 'builder')), false);
+  assert.equal(isUnlocked(stronghold, ranked('master')), true);
+  assert.equal(isUnlocked(dungeon, ranked('made_up')), false, 'unknown tiers count for nothing');
+  assert.match(unlockText(stronghold), /rank up Master.*40 levels/);
+  assert.match(unlockText(dungeon), /rank up Sprout.*10 levels/);
+  assert.equal(signLine(dungeon), 'Sprout rank');
 });
 
-test('challenges only count for the run they belong to', () => {
-  const fact = { playerId: 'p', run: 2, completed: ['timber'] };
-  assert.deepEqual(completedForRun(fact, { active: true, run: 2 }), ['timber']);
-  assert.deepEqual(completedForRun(fact, { active: true, run: 3 }), [], 'a Hardcore restart closes the gates');
-  assert.deepEqual(completedForRun(fact, { active: false, run: 2 }), []);
-  assert.deepEqual(completedForRun(null, { active: true, run: 2 }), []);
+test('challenge progress only counts for the run it belongs to', () => {
+  const fact = { playerId: 'p', run: 2, completed: ['timber'], ranks: ['sprout'] };
+  const plain = progress => ({ completed: [...progress.completed], ranks: [...progress.ranks] });
+  assert.deepEqual(plain(progressForRun(fact, { active: true, run: 2 })), { completed: ['timber'], ranks: ['sprout'] });
+  assert.deepEqual(plain(progressForRun(fact, { active: true, run: 3 })), { completed: [], ranks: [] }, 'a Hardcore restart closes the gates');
+  assert.deepEqual(plain(progressForRun(fact, { active: false, run: 2 })), { completed: [], ranks: [] });
+  assert.deepEqual(plain(progressForRun(null, { active: true, run: 2 })), { completed: [], ranks: [] });
+  assert.deepEqual(plain(progressForRun({ playerId: 'p', run: 2, completed: [] }, { active: true, run: 2 })).ranks, [], 'a 1.3.0 fact ranks nothing');
 });
 
 test('instance squares are whole chunks, far from the islands, and found by position', () => {
@@ -148,8 +151,8 @@ test('Expedition Island: pads, arrival, the bridge, and a solid gate veil', () =
   const dungeonSign = signs.find(step => step.text === gateSignText('dungeon'));
   assert.equal(dungeonSign.facing, 'south', 'north-wall signs face the middle');
   assert.equal(dungeonSign.at.y, ISLAND_CENTRE.y + 5);
-  assert.equal(gateSignText('dungeon').replace(/§./g, ''), 'Dungeon\nAll Sprout');
-  assert.equal(gateSignText('stronghold').replace(/§./g, ''), 'Stronghold\nAll Master');
+  assert.equal(gateSignText('dungeon').replace(/§./g, ''), 'Dungeon\nSprout rank');
+  assert.equal(gateSignText('stronghold').replace(/§./g, ''), 'Stronghold\nMaster rank');
   assert.equal(gateSignText('pillager_outpost'), 'Pillager Outpost\nComing later');
 });
 
@@ -292,26 +295,35 @@ test('no expedition leaves any dirt, grass, or stone to take: the ground is bedr
   }
 });
 
-test('the dungeon has a spawner in the middle and a stairway down to its wall', async () => {
-  const { DUNGEON_SPAWNERS, spawnerStructure } = await import('./blueprints/underground.js');
+test('the dungeon floats in the void with its spawner in the middle, for a mob farm', async () => {
+  const { DUNGEON_SPAWNERS, spawnerStructure } = await import('./blueprints/dungeon.js');
   const centre = instanceCentre(1);
   const mobs = new Set();
   for (let seed = 1; seed <= 40; seed += 1) {
     const steps = BLUEPRINTS.dungeon.steps(centre, findExpedition('dungeon'), seed);
     const spawner = steps.filter(step => step.op === 'structure');
     assert.equal(spawner.length, 1);
-    assert.deepEqual(spawner[0].at, { x: centre.x, y: centre.y - 17, z: centre.z });
+    assert.deepEqual(spawner[0].at, { x: centre.x, y: centre.y + 1, z: centre.z });
     mobs.add(spawner[0].name);
   }
   assert.deepEqual([...mobs].sort(), [...new Set(DUNGEON_SPAWNERS)].map(spawnerStructure).sort(), 'every kind turns up');
-  const world = play(BLUEPRINTS.dungeon.steps(centre, findExpedition('dungeon'), 1));
+  const steps = BLUEPRINTS.dungeon.steps(centre, findExpedition('dungeon'), 1);
+  assert.equal(steps.filter(step => step.op === 'replace').length, 0, 'no hill, no stairway');
+  const world = play(steps);
   const at = (dx, y, dz) => world.get(`${centre.x + dx},${y},${centre.z + dz}`) ?? 'minecraft:air';
-  assert.equal(at(18, 62, 0), 'minecraft:air', 'the stairway opens at the surface');
-  assert.equal(at(5, 49, 0), 'minecraft:air', 'and reaches the room');
-  assert.equal(at(5, 48, 0), BEDROCK, 'on bedrock steps');
-  assert.equal(at(4, 49, 0), 'minecraft:cobblestone', 'players break in through the wall');
-  assert.equal(at(0, 46, 0), 'minecraft:mossy_cobblestone');
-  assert.equal(at(-3, 47, 3), 'minecraft:chest');
+  const y = centre.y;
+  const layout = BLUEPRINTS.dungeon.layout(centre);
+  assert.equal(at(0, y, 12), BEDROCK, 'players arrive on bedrock');
+  assert.equal(layout.arrival.y, y + 1);
+  assert.equal(at(0, y, 5), BEDROCK, 'a walkway reaches the room');
+  assert.equal(at(0, y + 1, 4), 'minecraft:cobblestone', 'players break in through the wall');
+  assert.equal(at(0, y, 0), 'minecraft:mossy_cobblestone');
+  assert.equal(at(-3, y + 1, 3), 'minecraft:chest');
+  assert.equal(at(0, y + 2, 0), 'minecraft:air', 'room to spawn round the spawner');
+  for (let below = y - 1; below >= y - 40; below -= 1) {
+    assert.equal(at(0, below, 0), 'minecraft:air', `open void under the room at y ${below}`);
+  }
+  assert.equal(at(5, y + 2, 0), 'minecraft:air', 'open air beside it too');
 });
 
 test('the camp holds two wool at most', () => {

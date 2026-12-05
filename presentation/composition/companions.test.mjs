@@ -234,15 +234,16 @@ test('first-run players get a starter kit, a daily reward, and challenge rewards
   assert.deepEqual(buttonsOf(overview).map(label => label.split('\n')[0]), ['Daily Reward', 'Sprout (0/8)', 'Settler Locked', 'Builder Locked', 'Master Locked', 'Back']);
   assert.ok(buttonsOf(overview)[0].includes('back tomorrow for day 2'));
 
-  // Book -> Challenges -> Sprout -> Timber, holding 16 logs -> (Sprout again) close.
+  // Book -> Challenges -> Sprout -> Timber (after Rank Up), holding 16 logs -> (Sprout again) close.
   pat.items[20] = new fake.ItemStack('minecraft:oak_log', 16);
-  fake.formAnswers.push({ selection: 1 }, { selection: 1 }, { selection: 0 }, 'close');
+  fake.formAnswers.push({ selection: 1 }, { selection: 1 }, { selection: 1 }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Challenge complete: Timber!')));
   assert.equal(carried(pat, 'minecraft:bone_meal'), 8);
   assert.equal(carried(pat, 'minecraft:oak_log'), 16, 'collect challenges never take items');
   await until(() => fake.shownForms.filter(form => form.title.includes('Sprout')).length === 2, 20);
-  assert.ok(buttonsOf(fake.shownForms.at(-1))[0].startsWith('Timber! Done'));
+  assert.ok(buttonsOf(fake.shownForms.at(-1))[0].startsWith('Rank Up 10 levels'), 'Rank Up comes first on a tier page');
+  assert.ok(buttonsOf(fake.shownForms.at(-1))[1].startsWith('Timber! Done'));
   assert.equal(carried(sam, 'minecraft:bone_meal'), 0);
 });
 
@@ -355,7 +356,7 @@ test('a player travels to Expedition Island, opens a gate with challenges, and r
   assert.equal(broken.cancel, true, 'the island is locked');
 
   const sprout = challengesIn('sprout').map(entry => entry.id);
-  fake.system.sendScriptEvent('gumdum_skyblock:challenge_fact', JSON.stringify({ playerId: sam.id, run: 1, completed: sprout }));
+  fake.system.sendScriptEvent('gumdum_skyblock:challenge_fact', JSON.stringify({ playerId: sam.id, run: 1, completed: sprout, ranks: ['sprout'] }));
   sam.location = { ...ISLAND_ARRIVAL };
   await fake.advanceTicks(12);
   // Start Your Dungeon; when it is ready the gate asks again: Enter Your Dungeon, then the

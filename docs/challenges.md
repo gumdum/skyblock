@@ -10,6 +10,7 @@ Everything in the **`gumdum_skyblock_challenges`** add-on. Open it from the
 | | |
 |---|---|
 | 🏆 **Challenges** | 31 one-time challenges in 4 tiers, each with a reward |
+| ⭐ **Rank Up** | Finish a whole tier, then spend experience levels for its title: the next tier and its expeditions open |
 | 📅 **Daily reward** | Claim once a day; the reward grows with your streak. A chime and a line on your screen tell you when it is waiting. |
 | 🎒 **Starter kit** | A free kit every time you start on fresh islands |
 | 🏝️ **You need** | An island. Pick Survival or Hardcore first. |
@@ -23,8 +24,8 @@ Everything in the **`gumdum_skyblock_challenges`** add-on. Open it from the
   a craft challenge asks you to hold what you made.)
 - **🧱 Build:** place the blocks on **your own islands**, then stand next to them
   (within 8 blocks across, a little less up and down) and tap the challenge.
-- **🔓 Tiers:** Sprout is open from the start. Each later tier opens once you have
-  finished **5 challenges** in the tier before it.
+- **🔓 Tiers:** Sprout is open from the start. Each later tier opens when you
+  **Rank Up** the tier before it (see below).
 - **👀 Progress at a glance:** the tier page shows `Ready!` when you can complete a
   collect or craft challenge, or your count so far, such as `(12/16)`.
 - **🤝 Read like a trade:** each challenge shows what you bring and what you get,
@@ -33,6 +34,24 @@ Everything in the **`gumdum_skyblock_challenges`** add-on. Open it from the
 - **☠️ Hardcore and Start Over:** challenges belong to the run, like milestones. A
   Hardcore death or **Start Over** puts you on fresh islands **with a fresh set of
   challenges**, so you can earn the rewards again. Your daily streak carries over.
+
+## ⭐ Rank Up
+
+Finish **every** challenge in a tier, then press **Rank Up** at the top of that
+tier's page. It spends experience levels, and they are gone once you pay:
+
+| Rank Up | Costs | Opens |
+|---|---|---|
+| 🌱 Sprout | 10 levels | the Settler tier, and the Sprout expeditions (Ruined Portal, Dungeon, Amethyst Geode, Camp) |
+| 🏡 Settler | 20 levels | the Builder tier, and the Trail Ruins |
+| 🧱 Builder | 30 levels | the Master tier, and the Trial Chamber |
+| 💎 Master | 40 levels | the Stronghold (and through it, the End) |
+
+- Ranking up earns the tier's **title**, shown at the top of the Challenges page,
+  and the whole server hears about it.
+- **Too few levels?** Rank Up tells you how many more you need and takes nothing.
+- Ranks belong to the run, like challenges: a Hardcore death or **Start Over** means
+  ranking up again on the new run.
 
 ### 🪵 What counts
 
@@ -64,7 +83,7 @@ Open from the start. Your first logs, cobblestone, and tools.
 
 ### 🏡 Tier 2: Settler
 
-Opens after **5 Sprout** challenges. Iron, farming, and island crafts.
+Opens when you **Rank Up Sprout** (10 levels). Iron, farming, and island crafts.
 
 | # | Challenge | Type | You need | Reward |
 |---|---|---|---|---|
@@ -79,7 +98,7 @@ Opens after **5 Sprout** challenges. Iron, farming, and island crafts.
 
 ### 🧱 Tier 3: Builder
 
-Opens after **5 Settler** challenges. Build these on your own islands, then
+Opens when you **Rank Up Settler** (20 levels). Build these on your own islands, then
 stand next to them.
 
 | # | Challenge | Type | You need | Reward |
@@ -95,7 +114,7 @@ stand next to them.
 
 ### 💎 Tier 4: Master
 
-Opens after **5 Builder** challenges. The rare stuff, including a trip to the
+Opens when you **Rank Up Builder** (30 levels). The rare stuff, including a trip to the
 Nether. Finishing one is announced to the whole server.
 
 | # | Challenge | Type | You need | Reward |

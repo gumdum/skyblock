@@ -76,7 +76,9 @@ Gumdum's server those are **Challenges**, **Island Team**, **Ore Generator**,
 ## Challenges and daily rewards
 
 The **Challenges** page has 31 one-time challenges in four tiers (Sprout, Settler,
-Builder, Master), each with a reward, plus a **daily reward** that grows with your
+Builder, Master), each with a reward. Finish a whole tier and **Rank Up** with
+experience levels (10, 20, 30, then 40) to earn its title and open the next tier
+and its expeditions. There is also a **daily reward** that grows with your
 streak; a chime and a line above your hotbar tell you when it is waiting. Every
 fresh start also brings a small **starter kit** (bread, a bucket, and torches) as
 soon as your home island is ready. Every challenge, reward, and streak day is
@@ -194,18 +196,18 @@ from every island. Every detail is in [Expeditions](expeditions.md).
 - Hardcore players can go on expeditions too. Dying inside is a real Hardcore death.
 - Expedition Island can't be built on.
 
-Gates open as you finish challenges on your current run (a Hardcore restart closes
-them again):
+Gates open as you **Rank Up** challenge tiers on your current run (a Hardcore restart
+closes them again):
 
 | Gate | Opens when | What is there |
 |---|---|---|
-| Ruined Portal | every Sprout challenge is done | a broken Nether portal on a scrap of bedrock: obsidian, a little netherrack, gold, lava, and a chest |
-| Dungeon | every Sprout challenge is done | a mossy room deep down with a monster spawner and two chests: take the stairs down and break in |
-| Amethyst Geode | every Sprout challenge is done | a real geode deep down: take the stairs and tunnel to it |
-| Camp | every Sprout challenge is done | an abandoned camp in the spruce woods, with a chest and a barrel |
-| Trail Ruins | every Settler challenge is done | real trail ruins under a hill: bring a brush for the suspicious gravel |
-| Trial Chamber | every Builder challenge is done | a real trial chamber deep in stone, with trial spawners and vaults |
-| Stronghold | every Master challenge is done | the End portal room and a library: bring 12 Eyes of Ender to open the End |
+| Ruined Portal | you rank up Sprout | a broken Nether portal on a scrap of bedrock: obsidian, a little netherrack, gold, lava, and a chest |
+| Dungeon | you rank up Sprout | a mossy room floating in the void with a monster spawner and two chests: break in, or build a mob farm round it |
+| Amethyst Geode | you rank up Sprout | a real geode deep down: take the stairs and tunnel to it |
+| Camp | you rank up Sprout | an abandoned camp in the spruce woods, with a chest and a barrel |
+| Trail Ruins | you rank up Settler | real trail ruins under a hill: bring a brush for the suspicious gravel |
+| Trial Chamber | you rank up Builder | a real trial chamber deep in stone, with trial spawners and vaults |
+| Stronghold | you rank up Master | the End portal room and a library: bring 12 Eyes of Ender to open the End |
 
 More gates stand barred for later: village, pillager outpost, shipwreck and buried
 treasure, desert and jungle temples, mineshaft, ocean monument, woodland mansion, and

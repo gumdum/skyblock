@@ -1,5 +1,6 @@
 // Which blueprint builds each expedition.
-import { amethystGeode, dungeon, trailRuins, trialChamber } from './underground.js';
+import { amethystGeode, trailRuins, trialChamber } from './underground.js';
+import { dungeon } from './dungeon.js';
 import { camp, ruinedPortal } from './surface.js';
 import { stronghold } from './stronghold.js';
 

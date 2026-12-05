@@ -30,7 +30,7 @@ OUT_DIR = ROOT / "infrastructure/packaging/addons/gumdum_skyblock_expeditions/be
 # Block palette version 1.21.60: older versions are upgraded by the game when the file loads.
 BLOCK_VERSION = (1 << 24) | (21 << 16) | (60 << 8)
 
-# Must match domain/expeditions/blueprints/underground.js (DUNGEON_SPAWNERS).
+# Must match domain/expeditions/blueprints/dungeon.js (DUNGEON_SPAWNERS).
 SPAWNERS = {
     # mob: (display width, display height)
     "zombie": (0.6, 1.9),

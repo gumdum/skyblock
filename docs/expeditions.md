@@ -14,7 +14,7 @@ from every island, and kept for good.
 | | |
 |---|---|
 | 🏝️ **Expedition Island** | Just north of the lobby, over a bridge. A gate for every structure round its walls. |
-| 🔓 **Gates** | Open as you finish challenges on your current run |
+| 🔓 **Gates** | Open as you Rank Up challenge tiers on your current run |
 | 💾 **Kept for good** | One copy of each expedition per team, never reset |
 | 💍 **Bound** | The first copy you go into is yours until a Hardcore death |
 | 👥 **Teams** | Any teammate can go in, alone or together |
@@ -37,18 +37,19 @@ coloured pad to see what it leads to and whether it is open for you.
 
 | Gate | Opens when | What is there |
 |---|---|---|
-| 🟣 Ruined Portal | every Sprout challenge is done | a broken Nether portal on a floating scrap of bedrock: obsidian and crying obsidian, a little netherrack and magma round the frame, a little lava, a gold block, and a chest |
-| 🟫 Dungeon | every Sprout challenge is done | a mossy room deep down, with a monster spawner (zombie, skeleton, or spider) and two chests: take the stairs down and break in through the wall |
-| 💜 Amethyst Geode | every Sprout challenge is done | a real geode deep down: take the stairs and the tunnel to it |
-| 🌲 Camp | every Sprout challenge is done | an abandoned camp in the spruce woods: plank tents with one wool flap each, a chest, and a barrel |
-| 🏺 Trail Ruins | every Settler challenge is done | real trail ruins deep down: take the stairs, and bring a brush for the suspicious gravel |
-| ⚔️ Trial Chamber | every Builder challenge is done | a real trial chamber deep down, with trial spawners and vaults: take the long stairway |
-| 👁️ Stronghold | every Master challenge is done | the End portal room and a library, sealed in bedrock: bring Eyes of Ender to open the End |
+| 🟣 Ruined Portal | you rank up Sprout | a broken Nether portal on a floating scrap of bedrock: obsidian and crying obsidian, a little netherrack and magma round the frame, a little lava, a gold block, and a chest |
+| 🟫 Dungeon | you rank up Sprout | a mossy room floating in the open void, with a monster spawner (zombie, skeleton, or spider) and two chests: walk the bedrock walkway, break in through the wall, and build a mob farm round the spawner if you like |
+| 💜 Amethyst Geode | you rank up Sprout | a real geode deep down: take the stairs and the tunnel to it |
+| 🌲 Camp | you rank up Sprout | an abandoned camp in the spruce woods: plank tents with one wool flap each, a chest, and a barrel |
+| 🏺 Trail Ruins | you rank up Settler | real trail ruins deep down: take the stairs, and bring a brush for the suspicious gravel |
+| ⚔️ Trial Chamber | you rank up Builder | a real trial chamber deep down, with trial spawners and vaults: take the long stairway |
+| 👁️ Stronghold | you rank up Master | the End portal room and a library, sealed in bedrock: bring Eyes of Ender to open the End |
 
-- A gate opens only when you have finished **every** challenge of a tier (its whole
-  title), not just enough to open the next tier.
+- A gate opens when you **Rank Up** its tier on the Challenges page: finish every
+  challenge of the tier, then pay its levels (Sprout 10, Settler 20, Builder 30,
+  Master 40). See [⭐ Rank Up](challenges.md#-rank-up).
 - Gates belong to your **current run**: a Hardcore restart closes them until you
-  finish the challenges again.
+  finish the challenges and rank up again.
 - More gates stand **barred with iron bars** for later releases: village, pillager
   outpost, shipwreck and buried treasure, desert and jungle temples, mineshaft, ocean
   monument, woodland mansion, and ancient city.
@@ -69,7 +70,8 @@ coloured pad to see what it leads to and whether it is open for you.
   The exit arch can't be broken or built on, so the way out is always there.
 - Inside, you may break and build freely, but the ground is **bedrock**: only what
   belongs to the structure can be taken home. Buried expeditions have a **stairway**
-  down that ends at the structure's wall; break through it yourself.
+  down that ends at the structure's wall; break through it yourself. The Dungeon
+  floats in the void instead, so mind your step.
 
 ## 💍 Bound for good
 

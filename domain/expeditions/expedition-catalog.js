@@ -12,12 +12,12 @@ export const ExpeditionKind = Object.freeze({
 export const UnlockRule = Object.freeze({
   TIER_OPEN: 'tier_open', // the challenge tier is open
   TIER_COUNT: 'tier_count', // at least `count` challenges of the tier are done
-  TIER_ALL: 'tier_all', // every challenge of the tier is done
+  TIER_RANK: 'tier_rank', // the player ranked up the tier (every challenge done, levels paid)
 });
 
 const tierOpen = tier => Object.freeze({ rule: UnlockRule.TIER_OPEN, tier });
 const tierCount = (tier, count) => Object.freeze({ rule: UnlockRule.TIER_COUNT, tier, count });
-const tierAll = tier => Object.freeze({ rule: UnlockRule.TIER_ALL, tier });
+const tierRank = tier => Object.freeze({ rule: UnlockRule.TIER_RANK, tier });
 
 // Every gate, in island order: four sides of four gates (north, east, south, west, each from
 // left to right as you face it from the middle). Later releases fill in the remaining ids.
@@ -54,36 +54,36 @@ const { JIGSAW, FEATURE, BUILT } = ExpeditionKind;
 // opens only once a whole challenge tier is done (Gumdum, 2026-12-04: the full Sprout title, and so on),
 // not when the next tier opens.
 export const EXPEDITIONS = Object.freeze([
-  expedition('ruined_portal', 'Ruined Portal', BUILT, tierAll('sprout'), {
+  expedition('ruined_portal', 'Ruined Portal', BUILT, tierRank('sprout'), {
     blurb: 'A broken Nether portal on a scrap of netherrack: obsidian, gold, lava, and a chest worth looting.',
     gateBlock: 'minecraft:crying_obsidian', veil: 'minecraft:magenta_stained_glass',
   }),
-  expedition('dungeon', 'Dungeon', BUILT, tierAll('sprout'), {
-    blurb: 'A mossy room buried deep, with a monster spawner. Take the stairs down, break in, take the loot.',
+  expedition('dungeon', 'Dungeon', BUILT, tierRank('sprout'), {
+    blurb: 'A mossy room floating in the void, with a monster spawner: break in, take the loot, and build a mob farm round it.',
     gateBlock: 'minecraft:mossy_cobblestone', veil: 'minecraft:gray_stained_glass',
     wildMobs: WildMobs.SPAWNER_MONSTERS,
   }),
-  expedition('amethyst_geode', 'Amethyst Geode', FEATURE, tierAll('sprout'), {
+  expedition('amethyst_geode', 'Amethyst Geode', FEATURE, tierRank('sprout'), {
     blurb: 'A real geode hidden in stone: amethyst, calcite, and budding amethyst.',
     gateBlock: 'minecraft:amethyst_block', veil: 'minecraft:purple_stained_glass',
     feature: 'minecraft:amethyst_geode_feature',
   }),
-  expedition('camp', 'Camp', BUILT, tierAll('sprout'), {
+  expedition('camp', 'Camp', BUILT, tierRank('sprout'), {
     blurb: 'An abandoned camp in the woods, with a chest left behind.',
     gateBlock: 'minecraft:spruce_log', veil: 'minecraft:brown_stained_glass',
   }),
-  expedition('trail_ruins', 'Trail Ruins', JIGSAW, tierAll('settler'), {
+  expedition('trail_ruins', 'Trail Ruins', JIGSAW, tierRank('settler'), {
     blurb: 'Real trail ruins under a hill. Bring a brush for the suspicious gravel.',
     gateBlock: 'minecraft:hardened_clay', veil: 'minecraft:orange_stained_glass',
     structure: 'minecraft:trail_ruins',
   }),
-  expedition('trial_chamber', 'Trial Chamber', JIGSAW, tierAll('builder'), {
+  expedition('trial_chamber', 'Trial Chamber', JIGSAW, tierRank('builder'), {
     blurb: 'A real trial chamber deep in stone: trial spawners, vaults, and the breeze.',
     gateBlock: 'minecraft:tuff_bricks', veil: 'minecraft:light_gray_stained_glass',
     structure: 'minecraft:trial_chambers',
     wildMobs: WildMobs.SPAWNER_MONSTERS,
   }),
-  expedition('stronghold', 'Stronghold', BUILT, tierAll('master'), {
+  expedition('stronghold', 'Stronghold', BUILT, tierRank('master'), {
     blurb: 'The End portal room and a library. Bring Eyes of Ender to open the End.',
     gateBlock: 'minecraft:stone_bricks', veil: 'minecraft:green_stained_glass',
   }),
@@ -93,4 +93,4 @@ export function findExpedition(id) {
   return EXPEDITIONS.find(entry => entry.id === id) ?? null;
 }
 
-export { tierOpen, tierCount, tierAll };
+export { tierOpen, tierCount, tierRank };

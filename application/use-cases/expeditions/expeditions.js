@@ -3,7 +3,7 @@
 // Which gates a player has opened comes from the challenges add-on's CHALLENGE_FACT; who is on
 // whose team comes from protection's TEAM_FACT; islands and runs come from main's PLAYER_FACT.
 import { EXPEDITIONS, GATE_ORDER, findExpedition, removesSpawnedMob } from '../../../domain/expeditions/expedition-catalog.js';
-import { completedForRun, isUnlocked, unlockText } from '../../../domain/expeditions/expedition-unlocks.js';
+import { progressForRun, isUnlocked, unlockText } from '../../../domain/expeditions/expedition-unlocks.js';
 import {
   ISLAND_ARRIVAL, buildIslandBlueprint, gateAt, gateLayout, isOnIsland, islandSignature,
 } from '../../../domain/expeditions/expedition-island.js';
@@ -60,7 +60,7 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
 
   function unlockedFor(playerId, expedition) {
     const fact = playerFacts.get(playerId);
-    return Boolean(expedition) && isUnlocked(expedition, completedForRun(challengeFacts.get(playerId), fact));
+    return Boolean(expedition) && isUnlocked(expedition, progressForRun(challengeFacts.get(playerId), fact));
   }
 
   function layoutOf(instance) {

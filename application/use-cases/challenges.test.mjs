@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { createChallenges } from './challenges/challenges.js';
 import { slotCenter } from '../../domain/island-grid/archipelago-slots.js';
-import { challengesIn, UNLOCK_AFTER } from '../../domain/challenges/challenge-catalog.js';
+import { challengesIn } from '../../domain/challenges/challenge-catalog.js';
 import { CHALLENGE_FACT_ROUTE, parseChallengeFact } from '../ports/skyblock-companion-contract.js';
 
 const memory = keyOf => {
@@ -12,13 +12,20 @@ const memory = keyOf => {
 };
 
 function setup() {
-  const state = { today: 1000, carried: {}, around: null, given: [], published: [] };
+  const state = { today: 1000, carried: {}, around: null, given: [], published: [], level: 0, spent: [] };
   const challenges = createChallenges({
     challengeRecords: memory(record => record.playerId),
     playerFacts: memory(fact => fact.playerId),
     calendar: { today: () => state.today },
     inventories: { counts: () => ({ ...state.carried }), give: (playerId, items) => state.given.push(...items.map(item => ({ playerId, ...item }))) },
     surroundings: { blockCounts: () => state.around },
+    experience: {
+      levelOf: () => state.level,
+      spendLevels: (playerId, levels) => {
+        state.level -= levels;
+        state.spent.push(levels);
+      },
+    },
     companionBus: { publish: (route, payload) => state.published.push({ route, payload: JSON.parse(JSON.stringify(payload)) }) },
   });
   return { challenges, state };
@@ -65,8 +72,16 @@ test('build challenges check placed blocks on your own archipelago only', () => 
     'minecraft:oak_log': 16, 'minecraft:cobblestone': 32, 'minecraft:crafting_table': 1, 'minecraft:stone_pickaxe': 1, 'minecraft:furnace': 1,
     'minecraft:iron_ingot': 8, 'minecraft:iron_pickaxe': 1, 'minecraft:sugar_cane': 16, 'minecraft:bread': 16, 'minecraft:glass': 16,
   };
-  for (const entry of [...challengesIn('sprout').slice(0, UNLOCK_AFTER), ...challengesIn('settler').slice(0, UNLOCK_AFTER)]) {
-    challenges.complete('p', entry.id);
+  state.carried = {
+    ...state.carried, 'minecraft:oak_sapling': 4, 'minecraft:wheat': 16, 'minecraft:torch': 16,
+    'minecraft:clay_ball': 8, 'minecraft:white_wool': 8, 'minecraft:bone_meal': 16,
+  };
+  state.level = 30;
+  for (const tierId of ['sprout', 'settler']) {
+    for (const entry of challengesIn(tierId)) {
+      challenges.complete('p', entry.id);
+    }
+    challenges.rankUp('p', tierId);
   }
   state.around = { counts: { 'minecraft:farmland': 20 }, position: { ...slotCenter(9), y: 64 }, dimensionId: 'minecraft:overworld' };
   assert.throws(() => challenges.complete('p', 'farmland'), /your own islands/);
@@ -90,15 +105,15 @@ test('a Hardcore restart starts challenges over and gives a fresh kit', () => {
 test('challenge facts go out when a run starts, on each completion, and on request', () => {
   const { challenges, state } = setup();
   challenges.recordPlayer(fact(1, 4));
-  assert.deepEqual(state.published.at(-1), { route: CHALLENGE_FACT_ROUTE, payload: { playerId: 'p', run: 1, completed: [] } });
+  assert.deepEqual(state.published.at(-1), { route: CHALLENGE_FACT_ROUTE, payload: { playerId: 'p', run: 1, completed: [], ranks: [] } });
   state.carried = { 'minecraft:oak_log': 16 };
   challenges.complete('p', 'timber');
-  assert.deepEqual(state.published.at(-1).payload, { playerId: 'p', run: 1, completed: ['timber'] });
+  assert.deepEqual(state.published.at(-1).payload, { playerId: 'p', run: 1, completed: ['timber'], ranks: [] });
   const before = state.published.length;
   challenges.claimDaily('p');
   assert.equal(state.published.length, before, 'a daily reward does not change the fact');
   challenges.recordPlayer(fact(2, 7));
-  assert.deepEqual(state.published.at(-1).payload, { playerId: 'p', run: 2, completed: [] }, 'a Hardcore restart clears them');
+  assert.deepEqual(state.published.at(-1).payload, { playerId: 'p', run: 2, completed: [], ranks: [] }, 'a Hardcore restart clears them');
   state.published.length = 0;
   challenges.publishAll();
   assert.deepEqual(state.published.map(entry => entry.payload.playerId), ['p']);
@@ -108,5 +123,40 @@ test('challenge facts parse defensively', () => {
   assert.equal(parseChallengeFact('nope'), null);
   assert.equal(parseChallengeFact(JSON.stringify({ playerId: 'p' })), null);
   const parsed = parseChallengeFact(JSON.stringify({ playerId: ' p ', run: 0, completed: ['timber', 'timber', 'Bad Id', 7, 'iron'] }));
-  assert.deepEqual({ ...parsed, completed: [...parsed.completed] }, { playerId: 'p', run: null, completed: ['timber', 'iron'] });
+  assert.deepEqual({ ...parsed, completed: [...parsed.completed], ranks: [...parsed.ranks] }, { playerId: 'p', run: null, completed: ['timber', 'iron'], ranks: [] }, 'a 1.3.0 fact has no ranks');
+  const ranked = parseChallengeFact(JSON.stringify({ playerId: 'p', run: 2, completed: [], ranks: ['sprout', 'sprout', 'Bad Id', 3] }));
+  assert.deepEqual([...ranked.ranks], ['sprout']);
+});
+
+test('Rank Up spends levels only when it succeeds, and goes out in the challenge fact', () => {
+  const { challenges, state } = setup();
+  assert.throws(() => challenges.rankUp('p', 'sprout'), /Start your island first/);
+  challenges.recordPlayer(fact(1, 4));
+  state.level = 50;
+  assert.throws(() => challenges.rankUp('p', 'sprout'), /Finish every Sprout challenge first \(0\/8\)/);
+  state.carried = {
+    'minecraft:oak_log': 16, 'minecraft:cobblestone': 32, 'minecraft:crafting_table': 1, 'minecraft:stone_pickaxe': 1, 'minecraft:furnace': 1,
+    'minecraft:oak_sapling': 4, 'minecraft:wheat': 16, 'minecraft:torch': 16,
+  };
+  for (const entry of challengesIn('sprout')) {
+    challenges.complete('p', entry.id);
+  }
+  state.level = 6;
+  assert.equal(challenges.overview('p').tiers[0].ready, true);
+  assert.equal(challenges.tierView('p', 'sprout').rank.affordable, false);
+  assert.throws(() => challenges.rankUp('p', 'sprout'), /You need 4 more levels/);
+  assert.deepEqual(state.spent, [], 'nothing taken');
+  state.level = 12;
+  const result = challenges.rankUp('p', 'sprout');
+  assert.equal(result.tier.name, 'Sprout');
+  assert.equal(result.next.name, 'Settler');
+  assert.deepEqual(state.spent, [10]);
+  assert.equal(state.level, 2, 'the levels are used up');
+  assert.equal(challenges.overview('p').title.name, 'Sprout');
+  assert.equal(challenges.overview('p').tiers[1].open, true);
+  const last = state.published[state.published.length - 1].payload;
+  assert.deepEqual(last.ranks, ['sprout']);
+  assert.throws(() => challenges.rankUp('p', 'sprout'), /already ranked up/);
+  challenges.recordPlayer({ ...fact(2, 11), mode: 'hardcore' });
+  assert.equal(challenges.overview('p').title, null, 'a new run ranks up again');
 });

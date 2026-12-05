@@ -81,7 +81,7 @@ class ExpeditionStructuresTest(unittest.TestCase):
             self.assertEqual((entity["id"], entity["IsWaxed"], entity["FrontText"]["GlowingText"]), ("Sign", 1, 1))
 
     def test_names_match_the_script(self):
-        source = (gen.ROOT / "domain/expeditions/blueprints/underground.js").read_text(encoding="utf-8")
+        source = (gen.ROOT / "domain/expeditions/blueprints/dungeon.js").read_text(encoding="utf-8")
         mobs = re.search(r"DUNGEON_SPAWNERS = Object\.freeze\(\[([^\]]*)\]", source).group(1)
         self.assertEqual(set(re.findall(r"'(\w+)'", mobs)), set(gen.SPAWNERS))
         writer = (gen.ROOT / "infrastructure/structure-placement/expedition-writer.js").read_text(encoding="utf-8")

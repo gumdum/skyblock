@@ -35,14 +35,15 @@ test('a tier page reads like trades: what you bring = what you get, with its pic
         daily: { available: false, streak: 0, nextStreak: 1, rewards: [] },
         tiers: [{ tier: { id: 'sprout', name: 'Sprout', number: 1 }, open: true, done: 0, total: 8 }],
       }),
-      tierView: () => ({ open: true, challenges: tierChallenges.map(challenge => ({ challenge, done: false, progress: { met: false, have: 0, need: 1 } })) }),
+      tierView: () => ({ open: true, rank: { ranked: false, finished: false, done: 0, total: 8, cost: 10, affordable: true, ready: false }, challenges: tierChallenges.map(challenge => ({ challenge, done: false, progress: { met: false, have: 0, need: 1 } })) }),
     },
     module: {},
   });
   await forms.open({ id: 'p', sendMessage: () => {} });
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(shown.length, 2, 'the Sprout page opened');
-  const [first] = shown[1].buttons;
+  const [rank, first] = shown[1].buttons;
+  assert.match(rank.label, /Rank Up.*10 levels\n.*Finish all 8 first \(0\/8\)/);
   assert.match(first.label, /16 logs = Bone Meal ×8/);
   assert.doesNotMatch(first.label, /→/);
   assert.equal(first.icon, 'textures/items/dye_powder_white');

@@ -7,8 +7,10 @@ const M = id => `minecraft:${id}`;
 
 export const ChallengeKind = Object.freeze({ COLLECT: 'collect', CRAFT: 'craft', BUILD: 'build' });
 
-// A tier opens once this many challenges of the tier before it are done.
-export const UNLOCK_AFTER = 5;
+// Rank Up (Gumdum, 2026-12-04): finish every challenge of a tier, then spend this many experience
+// levels to earn the tier's title. Ranking up a tier opens the next one, and the expedition gates
+// of that tier.
+export const RANK_LEVELS = Object.freeze({ sprout: 10, settler: 20, builder: 30, master: 40 });
 
 export const TIERS = Object.freeze([
   { id: 'sprout', number: 1, name: 'Sprout' },

@@ -1,5 +1,6 @@
 // Bedrock adapters for the challenges add-on: counting what a player carries, giving rewards
-// (dropped at their feet when the inventory is full), and counting placed blocks around them.
+// (dropped at their feet when the inventory is full), counting placed blocks around them, and
+// reading and spending their experience levels (Rank Up).
 
 const findPlayer = (world, playerId) => world.getPlayers().find(player => player.id === playerId) ?? null;
 
@@ -82,6 +83,25 @@ export function createSurroundings({ world }) {
         }
       }
       return { counts, position: { x: x0, y: y0, z: z0 }, dimensionId: player.dimension.id };
+    },
+  });
+}
+
+export function createExperience({ world }) {
+  return Object.freeze({
+    levelOf(playerId) {
+      const level = findPlayer(world, playerId)?.level;
+      return Number.isInteger(level) ? level : 0;
+    },
+
+    spendLevels(playerId, levels) {
+      const player = findPlayer(world, playerId);
+      if (!player) {
+        throw new Error('That player is no longer online.');
+      }
+      if (levels > 0) {
+        player.addLevels(-levels);
+      }
     },
   });
 }

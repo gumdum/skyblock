@@ -1,5 +1,5 @@
 // Composition root and pack entry point for gumdum_skyblock_challenges: 31 one-time challenges in
-// four tiers, a daily reward with a streak, and a starter kit on every run, in their
+// four tiers, Rank Up (experience levels for each tier's title), a daily reward with a streak, and a starter kit on every run, in their
 // own page of the Gumdum Realm Book. Who has an island, and which run they are on, comes from
 // gumdum_skyblock_main's published facts.
 import { world, system, ItemStack } from '@minecraft/server';
@@ -10,7 +10,7 @@ import { createJsonStore } from '../../../infrastructure/persistence/dynamic-pro
 import { createMemoryRepository } from '../../../infrastructure/persistence/dynamic-properties/companion-repositories.js';
 import { createChallengeRecordRepository } from '../../../infrastructure/persistence/dynamic-properties/challenge-repository.js';
 import { createCompanionBus } from '../../../infrastructure/bedrock/script-events/companion-bus.js';
-import { createInventories, createSurroundings } from '../../../infrastructure/bedrock/players/challenge-gateways.js';
+import { createExperience, createInventories, createSurroundings } from '../../../infrastructure/bedrock/players/challenge-gateways.js';
 import { createCalendar } from '../../../infrastructure/bedrock/world/calendar.js';
 import { createConsoleLog } from '../../../infrastructure/server/report-line.js';
 import { PLAYER_FACT_ROUTE, FACTS_REQUEST_ROUTE, HUD_SEGMENT_ROUTE, isFromScript, parsePlayerFact } from '../../../application/ports/skyblock-companion-contract.js';
@@ -44,6 +44,7 @@ function start() {
     calendar: createCalendar(),
     inventories: createInventories({ world, ItemStack, log }),
     surroundings: createSurroundings({ world }),
+    experience: createExperience({ world }),
     companionBus: bus,
   });
   const module = createCompanionModule({

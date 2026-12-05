@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { CHALLENGES, TIERS, ChallengeKind, UNLOCK_AFTER, challengesIn, itemIdsToCount, blockIdsToCount } from './challenge-catalog.js';
+import { CHALLENGES, TIERS, ChallengeKind, RANK_LEVELS, challengesIn, itemIdsToCount, blockIdsToCount } from './challenge-catalog.js';
 import {
   emptyChallengeRecord, normalizeChallengeRecord, forRun, completeChallenge, isTierOpen, progressOf, takeStarterKit, STARTER_KIT,
+  rankUp, rankStatus, titleOf,
 } from './challenge-record.js';
 import { dailyStatus, claimDaily, dayNumberAt, rewardsForStreak, DAILY_REWARDS } from './daily-reward.js';
 
@@ -34,18 +35,61 @@ test('collect challenges count every matching item and keep what was not met', (
   assert.throws(() => completeChallenge(done, 'nope', items({})), /does not exist/);
 });
 
-test('a tier opens after five of the tier before it, and build challenges need your own island', () => {
+const idsIn = tierId => challengesIn(tierId).map(entry => entry.id);
+
+test('a tier opens when the one before it is ranked up, and build challenges need your own island', () => {
   let record = emptyChallengeRecord('p');
   assert.equal(isTierOpen(record, 'sprout'), true);
   assert.equal(isTierOpen(record, 'settler'), false);
-  assert.throws(() => completeChallenge(record, 'iron', items({ 'minecraft:iron_ingot': 8 })), /Finish 5 Sprout/);
-  record = normalizeChallengeRecord({ ...record, completed: challengesIn('sprout').slice(0, UNLOCK_AFTER).map(entry => entry.id) });
+  assert.throws(() => completeChallenge(record, 'iron', items({ 'minecraft:iron_ingot': 8 })), /Rank up Sprout to open Settler/);
+  record = normalizeChallengeRecord({ ...record, completed: idsIn('sprout') });
+  assert.equal(isTierOpen(record, 'settler'), false, 'finishing Sprout is not enough without the rank');
+  record = rankUp(record, 'sprout', 10).record;
   assert.equal(isTierOpen(record, 'settler'), true);
-  record = normalizeChallengeRecord({ ...record, completed: [...record.completed, ...challengesIn('settler').slice(0, UNLOCK_AFTER).map(entry => entry.id)] });
+  record = normalizeChallengeRecord({ ...record, completed: [...record.completed, ...idsIn('settler')] });
+  record = rankUp(record, 'settler', 20).record;
   const farm = { items: {}, blocks: { 'minecraft:farmland': 16 }, onOwnIsland: false };
   assert.throws(() => completeChallenge(record, 'farmland', farm), /your own islands/);
   assert.throws(() => completeChallenge(record, 'farmland', { ...farm, onOwnIsland: true, blocks: { 'minecraft:farmland': 3 } }), /placed near you \(you have 3\/16\)/);
-  assert.equal(completeChallenge(record, 'farmland', { ...farm, onOwnIsland: true }).record.completed.at(-1), 'farmland');
+  const done = completeChallenge(record, 'farmland', { ...farm, onOwnIsland: true }).record.completed;
+  assert.equal(done[done.length - 1], 'farmland');
+});
+
+test('Rank Up needs the whole tier and enough levels, costs 10/20/30/40, and earns the title', () => {
+  assert.deepEqual({ ...RANK_LEVELS }, { sprout: 10, settler: 20, builder: 30, master: 40 });
+  let record = normalizeChallengeRecord({ playerId: 'p', completed: idsIn('sprout').slice(0, 7) });
+  assert.equal(titleOf(record), null);
+  assert.throws(() => rankUp(record, 'sprout', 50), /Finish every Sprout challenge first \(7\/8\)/);
+  assert.deepEqual(rankStatus(record, 'sprout', 50), { ranked: false, finished: false, done: 7, total: 8, cost: 10, affordable: true, ready: false });
+  record = normalizeChallengeRecord({ ...record, completed: idsIn('sprout') });
+  assert.equal(rankStatus(record, 'sprout', 3).ready, true);
+  assert.equal(rankStatus(record, 'sprout', 3).affordable, false);
+  assert.throws(() => rankUp(record, 'sprout', 3), /costs 10 levels\. You need 7 more levels/);
+  assert.throws(() => rankUp(record, 'sprout', 9), /You need 1 more level\./);
+  assert.throws(() => rankUp(record, 'settler', 99), /Rank up Sprout first/);
+  const ranked = rankUp(record, 'sprout', 10);
+  assert.equal(ranked.cost, 10);
+  assert.deepEqual([...ranked.record.ranks], ['sprout']);
+  assert.equal(titleOf(ranked.record).name, 'Sprout');
+  assert.throws(() => rankUp(ranked.record, 'sprout', 99), /already ranked up Sprout/);
+  let all = normalizeChallengeRecord({ playerId: 'p', completed: CHALLENGES.map(entry => entry.id) });
+  const costs = [];
+  for (const tier of TIERS) {
+    const result = rankUp(all, tier.id, 1000);
+    costs.push(result.cost);
+    all = result.record;
+  }
+  assert.deepEqual(costs, [10, 20, 30, 40]);
+  assert.equal(titleOf(all).name, 'Master');
+  assert.deepEqual([...normalizeChallengeRecord({ playerId: 'p', ranks: ['master', 'made_up', 'sprout', 'sprout'] }).ranks], ['sprout', 'master'], 'ranks are kept in tier order, known tiers only');
+  assert.throws(() => rankUp(all, 'nope', 99), /does not exist/);
+});
+
+test('a new run resets the ranks with the challenges', () => {
+  const start = forRun(emptyChallengeRecord('p'), { run: 1, slot: 4 }).record;
+  const ranked = rankUp(normalizeChallengeRecord({ ...start, completed: idsIn('sprout') }), 'sprout', 10).record;
+  assert.deepEqual([...forRun(ranked, { run: 1, slot: 4 }).record.ranks], ['sprout']);
+  assert.deepEqual([...forRun(ranked, { run: 2, slot: 9 }).record.ranks], []);
 });
 
 test('a new run starts the challenges over but keeps the streak and the kit record', () => {

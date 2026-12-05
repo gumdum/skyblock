@@ -55,7 +55,7 @@ function setup(shared = { instances: memory(instance => instance.index), explore
   return { expeditions, state, runBuilder, islandSaved: () => saved, shared };
 }
 
-const sprout = challengesIn('sprout').map(entry => entry.id); // the whole Sprout tier opens the Settler gates
+const sprout = challengesIn('sprout').map(entry => entry.id); // the whole Sprout tier, ranked up, opens the Sprout gates
 const fact = (playerId, run = 1, mode = 'survival') => ({ playerId, name: playerId, active: true, mode, slot: 3, run });
 const here = (playerId, position, onGround = true) => ({ playerId, position, dimensionId: OVERWORLD, onGround });
 
@@ -79,9 +79,9 @@ test('travel there and back, a locked gate, then a dungeon start to finish', () 
   assert.equal(expeditions.gateView('ann', 'dungeon').unlocked, false);
   assert.throws(() => expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'dungeon' }), { code: 'locked' });
 
-  expeditions.recordChallenge({ playerId: 'ann', run: 1, completed: sprout.slice(0, -1) });
-  assert.equal(expeditions.gateView('ann', 'dungeon').unlocked, false, 'all but one Sprout challenge is not enough');
-  expeditions.recordChallenge({ playerId: 'ann', run: 1, completed: sprout });
+  expeditions.recordChallenge({ playerId: 'ann', run: 1, completed: sprout, ranks: [] });
+  assert.equal(expeditions.gateView('ann', 'dungeon').unlocked, false, 'every Sprout challenge without the rank is not enough');
+  expeditions.recordChallenge({ playerId: 'ann', run: 1, completed: sprout, ranks: ['sprout'] });
   assert.equal(expeditions.gateView('ann', 'dungeon').unlocked, true);
   const instance = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'dungeon' });
   assert.equal(expeditions.gateView('ann', 'dungeon').choices[0].copy.state, InstanceState.BUILDING);
@@ -107,7 +107,7 @@ function team({ mode = 'survival' } = {}) {
   const { expeditions } = context;
   for (const id of ['ann', 'bo', 'cy']) {
     expeditions.recordPlayer(fact(id, 1, mode));
-    expeditions.recordChallenge({ playerId: id, run: 1, completed: sprout });
+    expeditions.recordChallenge({ playerId: id, run: 1, completed: sprout, ranks: ['sprout'] });
   }
   expeditions.recordTeam({ ownerId: 'ann', ownerName: 'Ann', members: [{ playerId: 'bo', name: 'Bo', role: 'member' }] });
   return context;
@@ -129,7 +129,7 @@ test('a copy is kept for good: never cleared, and the same one every time', () =
   assert.throws(() => expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' }), { code: 'bound' });
   assert.equal(expeditions.enter({ playerId: 'ann', index: camp.index, onGround: true }).bound, false);
   expeditions.recordPlayer(fact('ann', 2));
-  expeditions.recordChallenge({ playerId: 'ann', run: 2, completed: sprout });
+  expeditions.recordChallenge({ playerId: 'ann', run: 2, completed: sprout, ranks: ['sprout'] });
   assert.equal(expeditions.gateView('ann', 'camp').bound.instance.index, camp.index, 'Start Over keeps the binding');
   assert.equal(expeditions.statusOf('ann', ISLAND_ARRIVAL, OVERWORLD).bound[0].expedition.id, 'camp');
 });
@@ -234,7 +234,7 @@ test('a restart clears half-built copies, and a lost one can be started again', 
   const again = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' });
   const restarted = setup(shared); // a restart before the build ran
   restarted.expeditions.recordPlayer(fact('ann'));
-  restarted.expeditions.recordChallenge({ playerId: 'ann', run: 1, completed: sprout });
+  restarted.expeditions.recordChallenge({ playerId: 'ann', run: 1, completed: sprout, ranks: ['sprout'] });
   restarted.expeditions.resume();
   restarted.runBuilder();
   assert.equal(restarted.expeditions.instanceAt(instanceArea(again.index).min, OVERWORLD), null);
@@ -322,7 +322,7 @@ test('a tile Bedrock is slow to load is asked for again, and a failed clearing i
 test('exit arches are locked, and wild mobs are turned away', () => {
   const { expeditions, runBuilder } = setup();
   expeditions.recordPlayer(fact('ann'));
-  expeditions.recordChallenge({ playerId: 'ann', run: 1, completed: sprout });
+  expeditions.recordChallenge({ playerId: 'ann', run: 1, completed: sprout, ranks: ['sprout'] });
   const instance = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'ruined_portal' });
   runBuilder();
   const layout = BLUEPRINTS.ruined_portal.layout(instanceCentre(instance.index));

@@ -7,8 +7,9 @@
 //   main -> companions   ARCHIPELAGO_FACT   { slot, ownerId, ownerName, retired }
 //   protection -> others TEAM_FACT          { ownerId, ownerName, members: [{ playerId, name, role }] }
 //                                           (role 'member' or 'co_owner'; since 1.2.0)
-//   challenges -> others CHALLENGE_FACT     { playerId, run, completed: [challengeId] }
-//                                           (the challenges finished on that run; since 1.3.0)
+//   challenges -> others CHALLENGE_FACT     { playerId, run, completed: [challengeId], ranks: [tierId] }
+//                                           (the challenges finished on that run, since 1.3.0, and
+//                                           the tiers ranked up on it, since 1.4.0)
 //   companion -> main    FACTS_REQUEST      'refresh'   (main republishes every fact,
 //                                           protection every team with anyone on it, and
 //                                           challenges every player's challenge fact)
@@ -19,7 +20,7 @@
 // Facts and segments are only trusted from script (source type Server, no source entity), never
 // from a player running /scriptevent.
 
-export const COMPANION_CONTRACT_REVISION = '1.3.0';
+export const COMPANION_CONTRACT_REVISION = '1.4.0';
 export const PLAYER_FACT_ROUTE = 'gumdum_skyblock:player_fact';
 export const ARCHIPELAGO_FACT_ROUTE = 'gumdum_skyblock:archipelago_fact';
 export const TEAM_FACT_ROUTE = 'gumdum_skyblock:team_fact';
@@ -34,6 +35,7 @@ const MODES = new Set(['survival', 'hardcore']);
 const TEAM_ROLES = new Set(['member', 'co_owner']);
 const CHALLENGE_ID = /^[a-z0-9_]{1,40}$/;
 const MAX_CHALLENGE_IDS = 100;
+const MAX_TIER_IDS = 16;
 
 // Players (/scriptevent), command blocks, and NPC dialogue all show up with a source; script and
 // the server console do not.
@@ -131,7 +133,7 @@ export function parseTeamFact(message) {
 }
 
 export function challengeFactOf(record) {
-  return { playerId: record.playerId, run: record.run, completed: [...record.completed] };
+  return { playerId: record.playerId, run: record.run, completed: [...record.completed], ranks: [...(record.ranks ?? [])] };
 }
 
 // Ids are only checked for shape here; readers ignore ids their own catalog does not know.
@@ -142,9 +144,14 @@ export function parseChallengeFact(message) {
     return null;
   }
   const completed = [...new Set(fact.completed.filter(id => typeof id === 'string' && CHALLENGE_ID.test(id)))].slice(0, MAX_CHALLENGE_IDS);
+  // A 1.3.0 fact has no ranks: nothing ranked.
+  const ranks = Array.isArray(fact.ranks)
+    ? [...new Set(fact.ranks.filter(id => typeof id === 'string' && CHALLENGE_ID.test(id)))].slice(0, MAX_TIER_IDS)
+    : [];
   return Object.freeze({
     playerId,
     run: Number.isInteger(fact.run) && fact.run >= 1 ? fact.run : null,
     completed: Object.freeze(completed),
+    ranks: Object.freeze(ranks),
   });
 }

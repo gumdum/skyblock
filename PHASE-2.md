@@ -214,10 +214,14 @@ add-on.
     a removed teammate locked out until re-invited;
   - a Hardcore death setting the player free (their team's next copy is fresh), and
     Start Over not doing so;
-  - bedrock ground in every expedition, the stairways down (dungeon, geode, trail
-    ruins, trial chamber), and breaking in through the structure's wall;
-  - the dungeon's spawner spawning its monster, and the camp's two wool;
-  - the glowing signs over all 16 gates, readable at night.
+  - bedrock ground in every expedition, the stairways down (geode, trail ruins,
+    trial chamber), and breaking in through the structure's wall;
+  - the dungeon floating in the void, its spawner spawning its monster, and room to
+    build a farm round it; the camp's two wool;
+  - the glowing signs over all 16 gates, readable at night ("Sprout rank" and so on);
+  - Rank Up: a tier page's Rank Up button, the "need N more levels" message, paying
+    10 levels for Sprout, the Settler tier and the Sprout gates opening, the title on
+    the Challenges page, and the server announcement.
 - [ ] Expeditions 0.3.0: village, pillager outpost, and shipwreck with a treasure
   map and buried treasure. 0.4.0: desert and jungle temples, mineshaft, ocean
   monument. 0.5.0: woodland mansion and ancient city.
@@ -736,9 +740,41 @@ How 0.2.0 does it:
   lets its spawner's monsters stay, like the trial chamber, and no longer adds
   scripted ones.
 - **Gates need a whole tier** ("must have the full title of Sprout"): see the unlock
-  line above. The challenge tiers themselves still open after 5, as before.
+  line above. Superseded the same day by Rank Up (below), which also changes how the
+  challenge tiers open.
 - **Glowing signs over every gate**, naming it and when it opens ("Coming later"
   for the barred ones). A script cannot make sign text glow, so each is a waxed
   spruce wall sign from a structure file with glowing text, and the script writes
   the words. Without the file a plain sign goes up instead. Island layout revision
   3, so the island rebuilds once.
+
+### Rank Up and the floating dungeon (Gumdum, 2026-12-04, built with 0.2.0)
+
+- **Rank Up** (Gumdum chose option A: "to get past sprout, level 10, settler 20,
+  trial chamber 30, stronghold 40 ... after every tier the levels get used up").
+  Finish every challenge in a tier, then press Rank Up at the top of the tier's
+  page: it spends the levels (Sprout 10, Settler 20, Builder 30, Master 40), earns
+  the tier's title, opens the next challenge tier (replacing "5 challenges open the
+  next tier"), and opens that tier's expedition gates. Too few levels: a message
+  saying how many more, nothing taken. Ranks belong to the run, like challenges, so
+  a Hardcore restart or Start Over resets them. The title shows on the Challenges
+  page and the server hears about each rank.
+  - Domain: `ranks` on the challenge record, `RANK_LEVELS`, `rankUp`, `rankStatus`,
+    `titleOf` (`domain/challenges/`). Application: a `rankUp` use case with a new
+    `experience` port (`levelOf`, `spendLevels`), adapter `createExperience`
+    (`player.level`, `player.addLevels(-n)`). Levels are spent only after the domain
+    allows the rank.
+  - Companion contract 1.4.0: `CHALLENGE_FACT` carries `ranks`. A 1.3.0 fact reads as
+    nothing ranked.
+  - Expeditions: the gate rule is `tier_rank` (was `tier_all`); signs read
+    "Sprout rank" and so on.
+  - Existing players keep their finished challenges but are not ranked: anyone
+    already working on Settler or later must finish Sprout and rank up before those
+    tiers open again. Claude's call, not grandfathered; Gumdum may change it.
+- **The dungeon floats** ("make the spawner up in the air, so people can build a mob
+  spawner xp farm"). The room (cobblestone walls, mossy floor, two chests, the
+  spawner) hangs in the open void level with a bedrock arrival pad, joined by a
+  three-wide bedrock walkway to its south wall. No hill, no stairway, nothing under
+  it but void. `domain/expeditions/blueprints/dungeon.js`. Copies built before 0.2.0
+  that nobody is bound to are cleared at startup (copy revision 2), so the next
+  Start builds the floating one.
