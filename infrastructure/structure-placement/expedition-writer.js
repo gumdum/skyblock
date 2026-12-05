@@ -1,11 +1,12 @@
 // Writes expedition build steps into the overworld. Plain steps go through the island block
 // writer (which refuses unloaded chunks); this adds blocks with states, Bedrock jigsaw
 // structures, the add-on's own structure files (a configured monster spawner, a glowing sign),
-// signs with text, loot tables for containers, and sweeping creatures out of an area being
-// cleared.
+// signs with text, loot tables for containers, an expedition's own mobs, and sweeping creatures
+// out of an area being cleared.
 import { WriteResult } from '../../application/ports/ports.js';
 import { createBlockWriter } from '../bedrock/world/block-writer.js';
 import { createCreatureSweeper } from '../bedrock/world/creature-sweeper.js';
+import { EXPEDITION_MOB_TAG } from '../bedrock/world/expedition-gateways.js';
 
 // Wall signs' facing_direction, by the way the sign faces.
 const FACING_DIRECTION = Object.freeze({ north: 2, south: 3, west: 4, east: 5 });
@@ -41,7 +42,7 @@ export function createExpeditionWriter({ dimension, BlockVolume, BlockPermutatio
           return WriteResult.UNLOADED;
         }
         try {
-          dimension.getBlock(step.at).setPermutation(BlockPermutation.resolve(step.block, step.states));
+          dimension.setBlockPermutation(step.at, BlockPermutation.resolve(step.block, step.states));
           return WriteResult.OK;
         } catch (error) {
           warnOnce(`states:${step.block}`, `Placed ${step.block} without its states: ${error}`);
@@ -111,6 +112,28 @@ export function createExpeditionWriter({ dimension, BlockVolume, BlockPermutatio
           warnOnce(`loot:${step.table}`, `Could not fill a container from ${step.table}: ${error}`);
         }
         return WriteResult.OK;
+      }
+      case 'mob': {
+        // Kept for good (a copy is never reset) and tagged, so the no-wild-mobs check leaves it.
+        if (!loaded(step.at)) {
+          return WriteResult.UNLOADED;
+        }
+        try {
+          let entity;
+          try {
+            entity = dimension.spawnEntity(step.type, step.at, { initialPersistence: true });
+          } catch (error) {
+            if (/unloaded/i.test(String(error))) {
+              return WriteResult.UNLOADED;
+            }
+            entity = dimension.spawnEntity(step.type, step.at);
+          }
+          entity?.addTag?.(EXPEDITION_MOB_TAG);
+          return WriteResult.OK;
+        } catch (error) {
+          warnOnce(`mob:${step.type}`, `Could not add ${step.type}: ${error}`);
+          return WriteResult.SKIPPED;
+        }
       }
       case 'sweep':
         return sweeper.clear({ min: step.from, max: step.to });

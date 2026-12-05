@@ -222,7 +222,13 @@ add-on.
   - Rank Up: a tier page's Rank Up button, the "need N more levels" message, paying
     10 levels for Sprout, the Settler tier and the Sprout gates opening, the title on
     the Challenges page, and the server announcement.
-- [ ] Expeditions 0.3.0: village, pillager outpost, and shipwreck with a treasure
+- [x] Expeditions 0.3.0: the Pillager Outpost gate (Gumdum asked for it 2026-12-05;
+  see "Pillager Outpost (0.3.0)" below). Teams 0.1.1 ships with it.
+- [ ] Gumdum checks the Pillager Outpost in game: the gate opening at the Builder
+  rank, the ladder holding to the top, the captain (with its banner) on the deck,
+  the chest's loot, the allay staying in its cage, and pillagers coming back while
+  he is there.
+- [ ] Expeditions 0.3.x: village, and shipwreck with a treasure
   map and buried treasure. 0.4.0: desert and jungle temples, mineshaft, ocean
   monument. 0.5.0: woodland mansion and ancient city.
 - [ ] Gumdum checks the visuals in game with Vibrant Visuals on, on a PC and a
@@ -778,3 +784,37 @@ How 0.2.0 does it:
   it but void. `domain/expeditions/blueprints/dungeon.js`. Copies built before 0.2.0
   that nobody is bound to are cleared at startup (copy revision 2), so the next
   Start builds the floating one.
+
+### Pillager Outpost (0.3.0, built 2026-12-05)
+
+Gumdum asked for "the pillager outpost expedition". Bedrock refuses to place its own
+outpost from a script (see the throwaway test above), so it is our own build, like the
+camp: `domain/expeditions/blueprints/outpost.js`.
+
+- **Gate:** opens at the **Builder rank**, as planned; dark oak frame, black glass.
+- **What is there:** a grassy hill (bedrock once built, like every expedition) with
+  a dark oak and birch watchtower: a ground floor with its door facing the arrival, a
+  first floor with fence windows on three sides, and a lookout deck under a roof,
+  joined by a ladder on the north wall. The deck holds the chest (the vanilla
+  `chests/pillager_outpost` loot table) and the **captain**. An **allay** waits in a
+  fenced cage in the yard; pumpkins and hay bales stand around.
+- **Mobs:** the captain and the allay are placed once, kept for good
+  (`initialPersistence`) and tagged as the expedition's own, so the no-wild-mobs check
+  leaves them. A copy is never reset, so a fallen captain stays fallen. Pillagers come
+  from the monster rule while someone is inside: up to 5 within 32 blocks (the
+  captain counts as one while it lives), one more every 10 seconds.
+- **New build step:** `{ op: 'mob', at, type }` in the blueprint kit, handled by the
+  expedition writer. The writer now sets block states with
+  `Dimension.setBlockPermutation` instead of looking the block up first.
+- **Defaults Claude chose (change any):** the vanilla loot table (crossbow, arrows,
+  wheat, carrots, potatoes, dark oak logs, and the rest; logs and crops could help a
+  challenge or two), 5 pillagers, the allay, and the tower's shape.
+- **Not settled without a player:** whether the spawned captain carries its banner,
+  and whether `minecraft:pillager<minecraft:spawn_as_illager_captain>` works in
+  `spawnEntity` (if not, the writer logs a warning once and the deck has no captain).
+
+Teams 0.1.1 (same release): a player sent to the lobby is always told why when the
+reason changes (closed, then banned, within 5 seconds, showed only the first); and the
+team now hears when its owner's islands are retired (Gumdum's answer 2A said so, but
+nothing did it).
+

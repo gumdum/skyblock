@@ -73,6 +73,8 @@ export const blocks = new Map();
 export const signs = new Map(); // "x,y,z" -> { text, waxed }
 export const entities = [];
 export const commands = [];
+// Block states set with setBlockPermutation, by block key.
+export const blockStates = new Map();
 export const chat = [];
 const properties = new Map();
 
@@ -109,8 +111,11 @@ const overworld = {
     }
   },
   placeFeature: () => false,
-  spawnEntity(type, location) {
-    entities.push({ type, location });
+  // Keeps the spawn options and tags; 'minecraft:pillager<event>' keeps its event in `type`.
+  spawnEntity(type, location, options) {
+    const entity = { type, location: { ...location }, options, tags: new Set(), addTag(tag) { this.tags.add(tag); } };
+    entities.push(entity);
+    return entity;
   },
   // Non-player entities inside a volume, removable like real ones.
   getEntities({ location, volume, excludeTypes = [] } = {}) {
@@ -122,6 +127,11 @@ const overworld = {
   },
   spawnItem(item, location) {
     entities.push({ type: 'minecraft:item', item, location });
+  },
+  setBlockPermutation(location, permutation) {
+    const key = `${Math.floor(location.x)},${Math.floor(location.y)},${Math.floor(location.z)}`;
+    blocks.set(key, permutation.typeId);
+    blockStates.set(key, permutation.states);
   },
   getBlock(location) {
     const key = `${Math.floor(location.x)},${Math.floor(location.y)},${Math.floor(location.z)}`;

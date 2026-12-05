@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { EXPEDITIONS, GATE_ORDER, findExpedition } from './expedition-catalog.js';
+import { EXPEDITIONS, GATE_ORDER, findExpedition, removesSpawnedMob } from './expedition-catalog.js';
 import { progressForRun, isUnlocked, unlockText, signLine } from './expedition-unlocks.js';
 import {
   EMPTY_MS, INSTANCE_SIZE, InstanceState, instanceArea, instanceCentre, instanceIndexAt, isDueForClearing,
@@ -153,7 +153,8 @@ test('Expedition Island: pads, arrival, the bridge, and a solid gate veil', () =
   assert.equal(dungeonSign.at.y, ISLAND_CENTRE.y + 5);
   assert.equal(gateSignText('dungeon').replace(/§./g, ''), 'Dungeon\nSprout rank');
   assert.equal(gateSignText('stronghold').replace(/§./g, ''), 'Stronghold\nMaster rank');
-  assert.equal(gateSignText('pillager_outpost'), 'Pillager Outpost\nComing later');
+  assert.equal(gateSignText('pillager_outpost').replace(/§./g, ''), 'Pillager Outpost\nBuilder rank');
+  assert.equal(gateSignText('shipwreck'), 'Shipwreck\nComing later');
 });
 
 test('every blueprint stays inside its square and within Bedrock fill limits', () => {
@@ -332,6 +333,36 @@ test('the camp holds two wool at most', () => {
     const wool = steps.filter(step => /_wool$/.test(step.block ?? '')).length;
     assert.ok(wool <= 2, `seed ${seed}: ${wool} wool`);
   }
+});
+
+test('the pillager outpost: a tower with a ladder, the loot chest and captain on its deck, a caged allay', async () => {
+  const { pillagerOutpost, CAPTAIN_TYPE, CAGE, DECK_FLOOR } = await import('./blueprints/outpost.js');
+  const centre = instanceCentre(2);
+  const steps = pillagerOutpost.steps(centre, findExpedition('pillager_outpost'), 42);
+  const world = play(steps);
+  const at = (dx, y, dz) => world.get(`${centre.x + dx},${y},${centre.z + dz}`);
+  const ladders = steps.filter(step => step.block === 'minecraft:ladder');
+  assert.equal(ladders.length, DECK_FLOOR);
+  for (const rung of ladders) {
+    assert.equal(rung.states.facing_direction, 3);
+    assert.ok(/planks/.test(at(rung.at.x - centre.x, rung.at.y, rung.at.z - 1 - centre.z)), `the rung at y ${rung.at.y} hangs on a wall`);
+  }
+  assert.equal(at(0, 64, 3) ?? 'minecraft:air', 'minecraft:air', 'the door is open');
+  const chest = steps.find(step => step.block === 'minecraft:chest');
+  assert.equal(chest.at.y, 63 + DECK_FLOOR + 1);
+  assert.deepEqual(steps[steps.indexOf(chest) + 1], { op: 'loot', at: chest.at, table: 'chests/pillager_outpost' });
+  const mobs = steps.filter(step => step.op === 'mob');
+  assert.deepEqual(mobs.map(step => step.type), ['minecraft:allay', CAPTAIN_TYPE]);
+  assert.equal(Math.floor(mobs[0].at.x) - centre.x, CAGE.dx);
+  assert.equal(mobs[1].at.y, 63 + DECK_FLOOR + 1, 'the captain waits on the deck');
+  assert.ok(steps.indexOf(mobs[0]) > steps.findLastIndex(step => step.op !== 'mob'), 'mobs come after their ground and cage');
+  for (const anchor of pillagerOutpost.layout(centre).anchors) {
+    assert.equal(world.get(`${anchor.x},${anchor.y},${anchor.z}`), undefined, 'pillagers appear in the open');
+    assert.ok(world.get(`${anchor.x},${anchor.y - 1},${anchor.z}`), 'on solid ground');
+  }
+  assert.equal(MOB_RULES.pillager_outpost.types[0], 'minecraft:pillager');
+  assert.equal(findExpedition('pillager_outpost').unlock.tier, 'builder');
+  assert.equal(removesSpawnedMob(findExpedition('pillager_outpost'), { isMob: true, isMonster: true, ours: false, cause: 'Spawned' }), true, 'wild pillagers are removed');
 });
 
 test('the exit arch box covers every block of every exit', async () => {

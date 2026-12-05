@@ -77,6 +77,10 @@ export const EXPEDITIONS = Object.freeze([
     gateBlock: 'minecraft:hardened_clay', veil: 'minecraft:orange_stained_glass',
     structure: 'minecraft:trail_ruins',
   }),
+  expedition('pillager_outpost', 'Pillager Outpost', BUILT, tierRank('builder'), {
+    blurb: 'A pillager watchtower on a grassy hill: its captain waits on the lookout deck with the loot, an allay sits caged in the yard, and pillagers keep coming while you are there.',
+    gateBlock: 'minecraft:dark_oak_log', veil: 'minecraft:black_stained_glass',
+  }),
   expedition('trial_chamber', 'Trial Chamber', JIGSAW, tierRank('builder'), {
     blurb: 'A real trial chamber deep in stone: trial spawners, vaults, and the breeze.',
     gateBlock: 'minecraft:tuff_bricks', veil: 'minecraft:light_gray_stained_glass',

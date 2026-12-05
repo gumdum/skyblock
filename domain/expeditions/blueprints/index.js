@@ -3,6 +3,7 @@ import { amethystGeode, trailRuins, trialChamber } from './underground.js';
 import { dungeon } from './dungeon.js';
 import { camp, ruinedPortal } from './surface.js';
 import { stronghold } from './stronghold.js';
+import { pillagerOutpost } from './outpost.js';
 
 export const BLUEPRINTS = Object.freeze({
   trial_chamber: trialChamber,
@@ -12,6 +13,7 @@ export const BLUEPRINTS = Object.freeze({
   ruined_portal: ruinedPortal,
   camp,
   stronghold,
+  pillager_outpost: pillagerOutpost,
 });
 
 export function blueprintFor(expeditionId) {

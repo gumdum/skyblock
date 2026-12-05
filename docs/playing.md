@@ -191,8 +191,8 @@ from every island. Every detail is in [Expeditions](expeditions.md).
 - The ground is **bedrock**: only what belongs to the structure can be taken home.
   Buried ones have a stairway down; break through the wall at the bottom.
 - Nothing wild spawns in an expedition: no stray monsters, animals, or bats. Only the
-  mobs that belong there turn up, such as the dungeon's spawner and a trial chamber's
-  spawners. (A spawn egg used inside counts as wild too.)
+  mobs that belong there turn up, such as the dungeon's spawner, a trial chamber's
+  spawners, and the pillager outpost's pillagers. (A spawn egg used inside counts as wild too.)
 - Hardcore players can go on expeditions too. Dying inside is a real Hardcore death.
 - Expedition Island can't be built on.
 
@@ -206,11 +206,11 @@ closes them again):
 | Amethyst Geode | you rank up Sprout | a real geode deep down: take the stairs and tunnel to it |
 | Camp | you rank up Sprout | an abandoned camp in the spruce woods, with a chest and a barrel |
 | Trail Ruins | you rank up Settler | real trail ruins under a hill: bring a brush for the suspicious gravel |
+| Pillager Outpost | you rank up Builder | a watchtower with its captain and loot chest on the lookout deck, a caged allay, and pillagers that keep coming while you are there |
 | Trial Chamber | you rank up Builder | a real trial chamber deep in stone, with trial spawners and vaults |
 | Stronghold | you rank up Master | the End portal room and a library: bring 12 Eyes of Ender to open the End |
 
-More gates stand barred for later: village, pillager outpost, shipwreck and buried
-treasure, desert and jungle temples, mineshaft, ocean monument, woodland mansion, and
+More gates stand barred for later: village, shipwreck and buried treasure, desert and jungle temples, mineshaft, ocean monument, woodland mansion, and
 ancient city. The real Nether already has its fortresses and bastions, and the End has
 its End cities and gateways, so those need no gate.
 

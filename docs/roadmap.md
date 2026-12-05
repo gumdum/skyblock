@@ -46,7 +46,9 @@
   first copy they enter until a Hardcore death (with a one-time warning), turns every
   expedition's ground to bedrock, gives the dungeon a real monster spawner, takes most
   of the camp's wool away, and hangs a glowing sign over every gate (see
-  [Expeditions](expeditions.md)).
+  [Expeditions](expeditions.md)). 0.3.0 opens the Pillager Outpost gate at the
+  Builder rank: a watchtower with its captain, loot chest, caged allay, and
+  returning pillagers.
 
 ## Planned
 
@@ -62,6 +64,6 @@ its own `gumdum_skyblock_<name>` add-on.
 - `gumdum_skyblock_achievements`: achievements across Gumdum servers.
 - `gumdum_skyblock_economy`: island coins, a shop, player trading, and an auction house.
 - A Skyblock-style Nether.
-- More expeditions: village, pillager outpost, shipwreck with a treasure map and
+- More expeditions: village, shipwreck with a treasure map and
   buried treasure, desert and jungle temples, mineshaft, ocean monument, woodland
   mansion, and ancient city.

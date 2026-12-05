@@ -414,6 +414,24 @@ test('a player travels to Expedition Island, opens a gate with challenges, and r
   sam.isOnGround = false;
 });
 
+test('an operator test copy of the pillager outpost brings its captain, its allay, and its loot', async () => {
+  const persistent = type => fake.entities.find(entity => entity.type === type && entity.options?.initialPersistence === true);
+  fake.system.sendScriptEvent('skyblock_expeditions:test', 'pillager_outpost');
+  await until(() => persistent('minecraft:pillager<minecraft:spawn_as_illager_captain>'), 6000);
+  const captain = persistent('minecraft:pillager<minecraft:spawn_as_illager_captain>');
+  const allay = persistent('minecraft:allay');
+  assert.ok(captain.tags.has('gsb_expedition_mob') && allay?.tags.has('gsb_expedition_mob'), 'its own mobs are tagged, so the no-wild-mobs check keeps them');
+  const square = instanceIndexAt(captain.location, 'minecraft:overworld');
+  const centre = instanceCentre(square);
+  assert.equal(captain.location.y, 63 + 11, 'the captain waits on the lookout deck');
+  assert.ok(fake.commands.some(command => command.includes('loot "chests/pillager_outpost"')));
+  assert.equal(fake.world.getDimension().getBlock({ x: centre.x, y: 64, z: centre.z - 2 })?.typeId, 'minecraft:ladder');
+  assert.deepEqual(fake.blockStates.get(`${centre.x},64,${centre.z - 2}`), { facing_direction: 3 }, 'the ladder faces away from its wall');
+  assert.equal(fake.world.getDimension().getBlock({ x: centre.x, y: 63, z: centre.z })?.typeId, 'minecraft:cobblestone');
+  fake.system.sendScriptEvent('skyblock_expeditions:end', '');
+  await fake.advanceTicks(2);
+});
+
 test.after(() => {
   console.log = realLog;
   console.warn = realWarn;

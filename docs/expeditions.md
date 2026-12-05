@@ -42,6 +42,7 @@ coloured pad to see what it leads to and whether it is open for you.
 | 💜 Amethyst Geode | you rank up Sprout | a real geode deep down: take the stairs and the tunnel to it |
 | 🌲 Camp | you rank up Sprout | an abandoned camp in the spruce woods: plank tents with one wool flap each, a chest, and a barrel |
 | 🏺 Trail Ruins | you rank up Settler | real trail ruins deep down: take the stairs, and bring a brush for the suspicious gravel |
+| 🏰 Pillager Outpost | you rank up Builder | a dark oak watchtower on a hill: climb the ladder to the lookout deck, where the captain guards the outpost's chest. An allay waits in a fenced cage in the yard. Pillagers keep coming round the tower while you are there |
 | ⚔️ Trial Chamber | you rank up Builder | a real trial chamber deep down, with trial spawners and vaults: take the long stairway |
 | 👁️ Stronghold | you rank up Master | the End portal room and a library, sealed in bedrock: bring Eyes of Ender to open the End |
 
@@ -50,8 +51,8 @@ coloured pad to see what it leads to and whether it is open for you.
   Master 40). See [⭐ Rank Up](challenges.md#-rank-up).
 - Gates belong to your **current run**: a Hardcore restart closes them until you
   finish the challenges and rank up again.
-- More gates stand **barred with iron bars** for later releases: village, pillager
-  outpost, shipwreck and buried treasure, desert and jungle temples, mineshaft, ocean
+- More gates stand **barred with iron bars** for later releases: village,
+  shipwreck and buried treasure, desert and jungle temples, mineshaft, ocean
   monument, woodland mansion, and ancient city.
 - The real **Nether** already has its fortresses and bastions, and the **End** has its
   End cities and gateways, so those need no gate.
@@ -99,6 +100,10 @@ everything in Survival.*
   - the **Dungeon**'s monsters from its spawner, and the **Trial Chamber**'s from its
     trial spawners;
   - the **Stronghold**'s silverfish (up to 3), added while someone is inside;
+  - the **Pillager Outpost**'s captain, there once (a copy is never reset, so a fallen
+    captain stays fallen), its caged allay, and its pillagers: up to 5 round the tower
+    while someone is inside, the captain counting as one while it lives, one more
+    every 10 seconds;
   - animals you breed there.
 - A monster from a **spawn egg** used inside counts as wild and is removed.
 - Items, arrows, and armour stands are never touched.
