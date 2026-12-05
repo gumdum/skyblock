@@ -704,9 +704,13 @@ How 0.2.0 does it:
 - `domain/expeditions/expedition-bindings.js`: each player's record (life, bindings,
   warning setting), who is on whose team, and the team choices at a gate.
 - `instance-pool.js`: a copy belongs to a team owner, an expedition, and the owner's
-  life; one each, in the lowest free square. Copies from before 0.2.0 read as life 0,
-  so open ones became their starter's team's copies, with nobody bound until they
-  next enter.
+  life; one each, in the lowest free square. Each copy records the blueprint revision
+  that built it (2: bedrock ground).
+- Changed from Claude's earlier default: copies open when 0.2.0 starts are cleared,
+  not kept, because they stand on grass and stone and would give free ground blocks
+  for good. Nobody can be bound to a copy before 0.2.0, so nothing is lost; the team
+  simply starts a fresh copy. (On Gumdum's server that was his own test copy in
+  square 0.)
 - Saved as `gsb_expeditions:explorer:<playerId>`.
 - The Hardcore death is read from the player's last `player_fact` (mode hardcore,
   active) when Bedrock reports the death.

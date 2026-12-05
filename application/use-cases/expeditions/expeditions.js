@@ -8,7 +8,7 @@ import {
   ISLAND_ARRIVAL, buildIslandBlueprint, gateAt, gateLayout, isOnIsland, islandSignature,
 } from '../../../domain/expeditions/expedition-island.js';
 import {
-  InstanceState, instanceArea, instanceCentre, instanceIndexAt, isDueForClearing, markOpen,
+  COPY_REVISION, InstanceState, instanceArea, instanceCentre, instanceIndexAt, isDueForClearing, markOpen,
   noteOccupancy, openInstance, startClearing, teamCopy, withExtraBounds,
 } from '../../../domain/expeditions/instance-pool.js';
 import {
@@ -118,6 +118,8 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
   }
 
   // At startup: build the island if it changed, and finish anything a restart interrupted.
+  // Returns the copies it clears because they were built by older blueprints and nobody is bound
+  // to them yet.
   function resume() {
     const signature = islandSignature();
     if (islandState.get() !== signature) {
@@ -129,13 +131,19 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
         queueClear(startClearing(instance));
       }
     }
+    const bound = boundIndexes();
+    const outdated = instances.all().filter(instance => isLiveCopy(instance) && instance.revision < COPY_REVISION && !bound.has(instance.index));
+    outdated.forEach(instance => queueClear(startClearing(instance)));
     retireOrphans();
+    return outdated;
   }
+
+  const boundIndexes = () => new Set(explorers.all().flatMap(explorer => Object.values(explorer.bindings)));
 
   // Copies from an owner's earlier life that nobody is bound to any more are cleared: after a
   // Hardcore death nobody can ever use them again.
   function retireOrphans() {
-    const bound = new Set(explorers.all().flatMap(explorer => Object.values(explorer.bindings)));
+    const bound = boundIndexes();
     const retired = [];
     for (const instance of instances.all()) {
       if (isLiveCopy(instance) && instance.ownerId !== OPERATOR && instance.life < lifeOf(instance.ownerId) && !bound.has(instance.index)) {

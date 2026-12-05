@@ -401,6 +401,8 @@ function start() {
     }
   });
   module.start();
-  expeditions.resume();
+  for (const outdated of expeditions.resume()) {
+    log.info(`Clearing ${outdated.ownerName}'s ${outdated.expeditionId} in square ${outdated.index}: built before bedrock ground, and nobody is bound to it.`);
+  }
   bus.publish(FACTS_REQUEST_ROUTE, 'refresh');
 }

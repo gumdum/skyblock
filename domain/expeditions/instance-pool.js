@@ -19,6 +19,9 @@ export const INSTANCE_FLOOR_Y = 0;
 export const INSTANCE_CEILING_Y = 127;
 export const EMPTY_MS = 5 * 60 * 1000;
 const MAX_INDEX = 4096;
+// Which blueprints built a copy. 2 (0.2.0): bedrock ground. A copy from an older revision that
+// nobody is bound to is cleared at startup, so no kept copy gives away dirt, grass, or stone.
+export const COPY_REVISION = 2;
 
 export function instanceArea(index) {
   const x = index * INSTANCE_SPACING;
@@ -69,6 +72,7 @@ export function normalizeInstance(source) {
     life: Number.isInteger(input.life) && input.life >= 0 ? input.life : 0,
     // Who started it: told when it is ready.
     startedBy: String(input.startedBy ?? '').trim() || ownerId,
+    revision: Number.isInteger(input.revision) && input.revision >= 1 ? input.revision : 1,
     seed: Number.isInteger(input.seed) ? input.seed : 0,
     state,
     createdAt: Number.isFinite(input.createdAt) ? input.createdAt : 0,
@@ -99,7 +103,7 @@ export function openInstance(instances, { expeditionId, ownerId, ownerName, life
   if (index >= MAX_INDEX) {
     throw new DomainError('pool_full', 'There is no room for another expedition on this server.');
   }
-  return normalizeInstance({ index, expeditionId, ownerId, ownerName, life, startedBy, seed, state: InstanceState.BUILDING, createdAt: now, emptySince: now });
+  return normalizeInstance({ index, expeditionId, ownerId, ownerName, life, startedBy, revision: COPY_REVISION, seed, state: InstanceState.BUILDING, createdAt: now, emptySince: now });
 }
 
 export function markOpen(instance, now) {

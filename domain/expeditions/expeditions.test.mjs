@@ -84,7 +84,8 @@ test('one copy per team, expedition, and life, in the lowest free square', () =>
   assert.equal(openInstance([startClearing(first)], { expeditionId: 'dungeon', ownerId: 'a', seed: 4, now }).index, 1, 'a clearing square is not reused until gone');
   assert.deepEqual(normalizeInstance(JSON.parse(JSON.stringify(first))), first);
   const old = normalizeInstance({ index: 4, expeditionId: 'camp', ownerId: 'a', state: 'open', parked: [{ playerId: 'a', since: 1 }] });
-  assert.deepEqual([old.life, old.startedBy, old.parked], [0, 'a', undefined], 'a copy from before 0.2.0 reads as life 0');
+  assert.deepEqual([old.life, old.startedBy, old.revision, old.parked], [0, 'a', 1, undefined], 'a copy from before 0.2.0 reads as life 0, revision 1');
+  assert.equal(first.revision, 2, 'new copies stand on bedrock');
 });
 
 test('operator test copies are cleared once empty for a while', () => {

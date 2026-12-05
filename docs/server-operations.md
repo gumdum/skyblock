@@ -41,8 +41,9 @@
   used up as teams start expeditions (4,096 at most).
 - Players' copies are **never cleared**. Only the Operator's test copies (once empty
   for 5 minutes, or at once with `skyblock_expeditions:end`), builds that failed or
-  were cut short by a restart, and copies from before a Hardcore death that nobody is
-  bound to any more are cleared.
+  were cut short by a restart, copies from before a Hardcore death that nobody is
+  bound to any more, and copies built before 0.2.0 (on grass and stone) that nobody is
+  bound to are cleared. The log names each one.
 - The ground of every copy is bedrock: the builder lays the usual stone, dirt, and
   grass, places the structure, digs the stairway down through ground only, then turns
   every remaining ground block to bedrock with a filtered fill.

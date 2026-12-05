@@ -5,7 +5,8 @@ import { createExpeditions } from './expeditions/expeditions.js';
 import { createInstanceBuilder } from './expeditions/instance-builder.js';
 import { WriteResult } from '../ports/ports.js';
 import { challengesIn } from '../../domain/challenges/challenge-catalog.js';
-import { EMPTY_MS, InstanceState, instanceArea, instanceCentre } from '../../domain/expeditions/instance-pool.js';
+import { COPY_REVISION, EMPTY_MS, InstanceState, instanceArea, instanceCentre, normalizeInstance } from '../../domain/expeditions/instance-pool.js';
+import { normalizeExplorer } from '../../domain/expeditions/expedition-bindings.js';
 import { ISLAND_ARRIVAL, gateLayout } from '../../domain/expeditions/expedition-island.js';
 import { BLUEPRINTS } from '../../domain/expeditions/blueprints/index.js';
 
@@ -210,6 +211,20 @@ test('the binding warning can be turned off for good', () => {
   runBuilder();
   expeditions.enter({ playerId: 'ann', index: camp.index, onGround: true, skipWarning: true });
   assert.equal(expeditions.gateView('ann', 'dungeon').skipWarning, true);
+});
+
+test('copies from before 0.2.0 are cleared at startup unless someone is bound to them', () => {
+  const { expeditions, shared, runBuilder } = team();
+  const old = { expeditionId: 'camp', ownerId: 'ann', ownerName: 'Ann', state: InstanceState.OPEN };
+  shared.instances.save(normalizeInstance({ ...old, index: 0 }));
+  shared.instances.save(normalizeInstance({ ...old, index: 1, expeditionId: 'dungeon' }));
+  shared.explorers.save(normalizeExplorer({ playerId: 'bo', bindings: { dungeon: 1 } }));
+  assert.deepEqual(expeditions.resume().map(instance => instance.index), [0]);
+  runBuilder();
+  assert.equal(shared.instances.get(0), null, 'the grass-floored camp is gone');
+  assert.equal(shared.instances.get(1).state, InstanceState.OPEN, 'a copy someone is bound to stays');
+  assert.equal(expeditions.gateView('ann', 'camp').choices[0].copy, null, 'Ann can start a fresh camp');
+  assert.equal(expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' }).revision, COPY_REVISION);
 });
 
 test('a restart clears half-built copies, and a lost one can be started again', () => {
