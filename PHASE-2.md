@@ -639,3 +639,40 @@ Live 2026-12-04 with Gumdum's go-ahead: a fresh kit passed the throwaway check a
 the Expedition Island site was confirmed empty first, and every add-on started with
 no script errors. The one warning was the trail ruins gate's terracotta, fixed in
 0.1.1 (the island rebuilds once when 0.1.1 starts).
+
+### Permanent copies (Gumdum decided, 2026-12-04; not built yet)
+
+Why: in 0.1.x you could loot an expedition, end it, and start a fresh one with fresh
+loot. Gumdum: an expedition locks to its loot when you first enter and stays the way
+you leave it, saved to you and your team. He chose all three recommended answers.
+
+The rules:
+- **One permanent copy per expedition per team.** A team is an island owner's team
+  (every player owns one, and may also be a member of others). The copy is built once,
+  its loot rolled once, and it is never cleared; "End My Expedition" goes away. Looted
+  chests stay looted, items left in chests stay, broken or burnt blocks stay. Nothing
+  runs while nobody is there, so a fire just sits there and picks up again when the
+  team comes back.
+- **Each player is bound to the first copy of each expedition they enter**, for life.
+  They can never enter or start another copy of that expedition. Start Over and
+  Hardcore deaths do not reset it (gates still reopen with the challenges of the new
+  run, then lead back to the same copy).
+- **Going in alone (answer A):** any member of the copy's team may enter at any time,
+  alone or together.
+- **Starting (answer A):** a player on more than one team who starts an expedition
+  the team has no copy of is asked which team it is for; otherwise it is for their
+  only team. If the team already has a copy, the gate offers that copy.
+- **Leaving (answer A):** a player who leaves or is removed from a team keeps their
+  binding but cannot enter the copy while off the team, and never gets another copy
+  of that expedition; the gate says which team they explored it with. Re-invited, they
+  may enter again. A newcomer joins the team's copy as it is; a newcomer already
+  bound to another copy of that expedition finds that gate closed.
+- Not covered by any rule: a brand-new Xbox account starts fresh, as everywhere.
+
+Claude's defaults for the switch (change any):
+- Expeditions open when the update goes live become permanent copies of their
+  starter's own team; nobody is bound until they next enter. Ones already being
+  cleared finish clearing.
+- The 16-at-once limit goes; squares are only ever added. Each copy keeps its
+  monsters rule (dungeon, stronghold) and the no-wild-mobs rule.
+- The village (0.2.0) is permanent in the same way, which keeps its villagers' trades.
