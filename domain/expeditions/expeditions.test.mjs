@@ -359,7 +359,7 @@ test('the shipwreck: a beached ship with three chests, and treasure buried under
     assert.deepEqual(shipwreck.layout(centre, seed).treasure, treasure, 'the same seed, the same X');
     // The X: a chest of buried treasure under two sand, bedrock beside and under it.
     assert.equal(world.get(key(treasure)), 'minecraft:chest');
-    assert.ok(steps.some(step => step.op === 'loot' && key(step.at) === key(treasure) && step.table === 'chests/buried_treasure'));
+    assert.ok(steps.some(step => step.op === 'loot' && key(step.at) === key(treasure) && step.table === 'chests/buriedtreasure'));
     assert.equal(layout.digSpots.length, TREASURE_DEPTH);
     for (const spot of layout.digSpots) {
       assert.equal(world.get(key(spot)), SAND, 'sand over the treasure');
@@ -377,8 +377,8 @@ test('the shipwreck: a beached ship with three chests, and treasure buried under
     // The ship: three chests where they belong, the map chest holding the map.
     const at = (cell, dy = 0) => ({ x: centre.x + cell.dx, y: 63 + cell.dy + dy, z: centre.z + cell.dz });
     const tables = new Map(steps.filter(step => step.op === 'loot').map(step => [key(step.at), step.table]));
-    assert.equal(tables.get(key(at(SUPPLY_CHEST))), 'chests/shipwreck_supply');
-    assert.equal(tables.get(key(at(TREASURE_CHEST))), 'chests/shipwreck_treasure');
+    assert.equal(tables.get(key(at(SUPPLY_CHEST))), 'chests/shipwrecksupply');
+    assert.equal(tables.get(key(at(TREASURE_CHEST))), 'chests/shipwrecktreasure');
     assert.equal(tables.has(key(at(MAP_CHEST))), false, 'not Bedrock\'s explorer map, which searches a void for treasure');
     for (const chest of [SUPPLY_CHEST, TREASURE_CHEST, MAP_CHEST]) {
       assert.equal(world.get(key(at(chest))), 'minecraft:chest');

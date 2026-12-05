@@ -972,12 +972,12 @@ each of the other six jobs, its iron golem, and the fence; it was cleared afterw
   wobble) of sand over three layers of bedrock, a small lagoon, and a ship 19 long in
   spruce, oak, or dark oak: hull sunk into the sand, a two-high hold, a deck with
   worn holes and broken rails, a hatch with a ladder, a mast stump and the fallen mast
-  on the sand, and a cabin at the stern. Chests: `chests/shipwreck_supply` in the bow,
-  `chests/shipwreck_treasure` aft in the hold, and a map chest in the cabin with the
-  add-on's Treasure Map, paper, and feathers. Bedrock's own `chests/shipwreck_map` is
+  on the sand, and a cabin at the stern. Chests: `chests/shipwrecksupply` in the bow,
+  `chests/shipwrecktreasure` aft in the hold, and a map chest in the cabin with the
+  add-on's Treasure Map, paper, and feathers. Bedrock's own map chest (`chests/shipwreck`) is
   not used: its explorer map searches the world for buried treasure, which the void
   does not have.
-- The buried chest (`chests/buried_treasure`) lies under two sand at a seeded spot on
+- The buried chest (`chests/buriedtreasure`) lies under two sand at a seeded spot on
   the open beach, within 17 of the middle and clear of the ship, mast, lagoon, and the
   way in, with bedrock beside and under it. Those two sand blocks are the copy's
   `digSpots`.

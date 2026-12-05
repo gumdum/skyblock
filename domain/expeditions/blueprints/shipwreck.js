@@ -166,8 +166,8 @@ function ship(base, random, wood) {
   const supply = at(SUPPLY_CHEST.dx, SUPPLY_CHEST.dy, SUPPLY_CHEST.dz);
   const treasure = at(TREASURE_CHEST.dx, TREASURE_CHEST.dy, TREASURE_CHEST.dz);
   const map = at(MAP_CHEST.dx, MAP_CHEST.dy, MAP_CHEST.dz);
-  steps.push(block(supply, 'minecraft:chest'), loot(supply, 'chests/shipwreck_supply'));
-  steps.push(block(treasure, 'minecraft:chest'), loot(treasure, 'chests/shipwreck_treasure'));
+  steps.push(block(supply, 'minecraft:chest'), loot(supply, 'chests/shipwrecksupply'));
+  steps.push(block(treasure, 'minecraft:chest'), loot(treasure, 'chests/shipwrecktreasure'));
   // Not Bedrock's own map chest: its explorer map searches the world for buried treasure, and the
   // void has none. The add-on's own map points at this copy's buried chest instead.
   steps.push(block(map, 'minecraft:chest'));
@@ -197,7 +197,7 @@ export const shipwreck = Object.freeze({
     for (const spot of digSpots) {
       steps.push(block(spot, SAND));
     }
-    steps.push(block(treasure, 'minecraft:chest'), loot(treasure, 'chests/buried_treasure'));
+    steps.push(block(treasure, 'minecraft:chest'), loot(treasure, 'chests/buriedtreasure'));
     // Dead bushes here and there on the open beach.
     const beach = openBeach(TREASURE_REACH + 1, 1).filter(([dx, dz]) => centre.x + dx !== treasure.x || centre.z + dz !== treasure.z);
     for (let index = 0; index < 6; index += 1) {
