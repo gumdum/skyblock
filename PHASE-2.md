@@ -923,3 +923,8 @@ take home.
   villagers were about), iron golems spawning, restocking, and the whole exit pad
   menu with payment and a real spawn point.
 
+**Deployed 2026-12-05** (nobody online), backup
+`20261205T140709Z-pre-expeditions-0.4.0`; every add-on ready and Expedition Island
+rebuilt with the Village gate open. A console test copy had both farmers and one
+each of the other six jobs, its iron golem, and the fence; it was cleared afterwards.
+
