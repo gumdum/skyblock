@@ -145,7 +145,7 @@ export function createExpeditionWriter({ dimension, BlockVolume, BlockPermutatio
         try {
           cart = dimension.spawnEntity('minecraft:chest_minecart', { x: x + 0.5, y, z: z + 0.5 });
           cart.addTag?.(EXPEDITION_MOB_TAG);
-          cart.runCommand(`loot replace entity @s slot.container 0 loot "${step.table}"`);
+          cart.runCommand(`loot replace entity @s slot.inventory 0 loot "${step.table}"`);
           const container = cart.getComponent('minecraft:inventory')?.container;
           if (!container || container.emptySlotsCount === container.size) {
             throw new Error(`${step.table} left the cart empty`);

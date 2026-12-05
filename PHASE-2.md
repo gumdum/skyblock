@@ -1047,17 +1047,14 @@ error, and Expedition Island rebuilt with the Shipwreck gate open.
   coal, iron, copper, gold, redstone, lapis, and rarely diamond. Copies are never reset,
   so the ore is a fixed amount per copy.
 - The writer's `cart` step spawns `minecraft:chest_minecart` on the rail, tags it as the
-  expedition's own, and fills it with `loot replace entity @s slot.container 0 loot`;
+  expedition's own, and fills it with `loot replace entity @s slot.inventory 0 loot`
+  (Bedrock's slot for a minecart's chest; `slot.container` is a syntax error there);
   if that leaves it empty or fails, it removes the cart and puts a chest with the same
   loot table on that spot instead (one warning in the log). Clearing an Operator copy
   sweeps carts with the other entities.
 
 #### Not settled without a server and a player
 
-- That `loot replace entity @s slot.container 0` fills a chest minecart on BDS
-  1.26.66.1, and that `chests/abandoned_mineshaft` is Bedrock's name for the table (a
-  warning in the log says if the chest fallback was used, and another if the table left
-  it empty).
 - The torches' `torch_facing_direction` and the rails' look; the cave spider spawner
   structure loading; how the tunnels feel to explore.
 

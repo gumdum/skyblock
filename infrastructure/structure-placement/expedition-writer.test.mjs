@@ -53,7 +53,7 @@ test('a chest minecart is filled from its loot table', () => {
   assert.deepEqual(carts[0].at, { x: 10.5, y: 41, z: -4.5 }, 'in the middle of its rail');
   assert.equal(carts[0].removed, false);
   assert.ok(carts[0].tags.length > 0, 'tagged as the expedition\'s own');
-  assert.deepEqual(commands, ['loot replace entity @s slot.container 0 loot "chests/abandoned_mineshaft"']);
+  assert.deepEqual(commands, ['loot replace entity @s slot.inventory 0 loot "chests/abandoned_mineshaft"']);
   assert.deepEqual(blocks, []);
   assert.deepEqual(warnings, []);
 });
