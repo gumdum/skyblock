@@ -258,7 +258,7 @@ add-on.
   hub and the tunnels, the chest minecarts' loot, the rails, the ore, the cave spider
   spawner, and that the dirt floor will not break.
 - [x] Expeditions 0.7.0: the Desert Temple at the Builder rank (see "Desert Temple"
-  below). Checked on a throwaway server 2026-12-05; the deploy waits for nobody online.
+  below). Checked on a throwaway server and deployed 2026-12-05 with main 0.1.10.
 - [ ] Gumdum checks the Desert Temple in game: the gate opening at the Builder rank,
   the temple's look, the shaft under the blue terracotta, the four chests' loot, the
   TNT trap going off when the plate is stepped on, and the sand refusing to break.
@@ -1129,4 +1129,10 @@ error, and Expedition Island rebuilt with the Shipwreck gate open.
 - A pig summoned on the plate set the trap off: the TNT, the plate, the floor, and the
   nearest chest went, and the bedrock under it and the arrival's sand stayed.
 - Not settled without a player: the gate at the Builder rank and the look.
-- The production deploy waited: one player was online.
+- The first production attempt waited: one player was online.
+
+**Deployed 2026-12-05** with main 0.1.10 (the Realm Book Help page with link icons),
+nobody online, backup `20261205T220745Z-pre-expeditions-0.7.0-main-0.1.10` (tar SHA-256
+`36ad165ca45bdae9a62f9ca2690cc52477ec9e0b21a2ee892768bb3016f13ed6`, rollback-packs
+expeditions 0.6.0 and main 0.1.9 BP and RP); every add-on ready, expeditions 0.7.0 and
+main 0.1.10 in the Pack Stack, no warning or error, and Expedition Island rebuilt.
