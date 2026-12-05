@@ -38,15 +38,20 @@ test('gates open with the challenge tiers', () => {
   const dungeon = findExpedition('dungeon');
   const trial = findExpedition('trial_chamber');
   const stronghold = findExpedition('stronghold');
+  // Gumdum, 2026-12-04: a gate needs the whole tier (its full title), not just the next tier open.
   assert.equal(isUnlocked(dungeon, []), false);
-  assert.equal(isUnlocked(dungeon, ids('sprout').slice(0, 5)), true, 'Settler opens after 5 Sprout');
-  const throughBuilder = [...ids('sprout').slice(0, 5), ...ids('settler').slice(0, 5), ...ids('builder').slice(0, 5)];
-  assert.equal(isUnlocked(trial, throughBuilder), true, 'Master opens after 5 Builder');
-  assert.equal(isUnlocked(stronghold, throughBuilder), false);
-  assert.equal(isUnlocked(stronghold, [...throughBuilder, ...ids('master').slice(0, 5)]), true);
+  assert.equal(isUnlocked(dungeon, ids('sprout').slice(0, 5)), false, '5 Sprout is not enough');
+  assert.equal(isUnlocked(dungeon, ids('sprout')), true, 'every Sprout challenge opens the Settler gates');
+  const throughBuilder = [...ids('sprout'), ...ids('settler'), ...ids('builder')];
+  assert.equal(isUnlocked(findExpedition('trail_ruins'), ids('sprout')), false);
+  assert.equal(isUnlocked(findExpedition('trail_ruins'), [...ids('sprout'), ...ids('settler')]), true);
+  assert.equal(isUnlocked(trial, throughBuilder.slice(0, -1)), false);
+  assert.equal(isUnlocked(trial, throughBuilder), true, 'every Builder challenge opens the trial chamber');
+  assert.equal(isUnlocked(stronghold, [...throughBuilder, ...ids('master').slice(0, 5)]), false);
+  assert.equal(isUnlocked(stronghold, [...throughBuilder, ...ids('master')]), true);
   assert.equal(isUnlocked(dungeon, ['made_up', 'timber']), false, 'unknown ids count for nothing');
-  assert.match(unlockText(stronghold), /5 Master/);
-  assert.match(unlockText(dungeon), /Settler/);
+  assert.match(unlockText(stronghold), /every Master challenge/);
+  assert.match(unlockText(dungeon), /every Sprout challenge/);
 });
 
 test('challenges only count for the run they belong to', () => {
@@ -143,8 +148,8 @@ test('Expedition Island: pads, arrival, the bridge, and a solid gate veil', () =
   const dungeonSign = signs.find(step => step.text === gateSignText('dungeon'));
   assert.equal(dungeonSign.facing, 'south', 'north-wall signs face the middle');
   assert.equal(dungeonSign.at.y, ISLAND_CENTRE.y + 5);
-  assert.equal(gateSignText('dungeon').replace(/§./g, ''), 'Dungeon\nSettler tier');
-  assert.equal(gateSignText('stronghold').replace(/§./g, ''), 'Stronghold\n5 Master');
+  assert.equal(gateSignText('dungeon').replace(/§./g, ''), 'Dungeon\nAll Sprout');
+  assert.equal(gateSignText('stronghold').replace(/§./g, ''), 'Stronghold\nAll Master');
   assert.equal(gateSignText('pillager_outpost'), 'Pillager Outpost\nComing later');
 });
 

@@ -50,38 +50,40 @@ function expedition(id, title, kind, unlock, details) {
 
 const { JIGSAW, FEATURE, BUILT } = ExpeditionKind;
 
-// The expeditions this release builds. gateBlock frames the gate; veil fills its opening.
+// The expeditions this release builds. gateBlock frames the gate; veil fills its opening. Every gate
+// opens only once a whole challenge tier is done (Gumdum, 2026-12-04: the full Sprout title, and so on),
+// not when the next tier opens.
 export const EXPEDITIONS = Object.freeze([
-  expedition('ruined_portal', 'Ruined Portal', BUILT, tierOpen('settler'), {
+  expedition('ruined_portal', 'Ruined Portal', BUILT, tierAll('sprout'), {
     blurb: 'A broken Nether portal on a scrap of netherrack: obsidian, gold, lava, and a chest worth looting.',
     gateBlock: 'minecraft:crying_obsidian', veil: 'minecraft:magenta_stained_glass',
   }),
-  expedition('dungeon', 'Dungeon', BUILT, tierOpen('settler'), {
+  expedition('dungeon', 'Dungeon', BUILT, tierAll('sprout'), {
     blurb: 'A mossy room buried deep, with a monster spawner. Take the stairs down, break in, take the loot.',
     gateBlock: 'minecraft:mossy_cobblestone', veil: 'minecraft:gray_stained_glass',
     wildMobs: WildMobs.SPAWNER_MONSTERS,
   }),
-  expedition('amethyst_geode', 'Amethyst Geode', FEATURE, tierOpen('settler'), {
+  expedition('amethyst_geode', 'Amethyst Geode', FEATURE, tierAll('sprout'), {
     blurb: 'A real geode hidden in stone: amethyst, calcite, and budding amethyst.',
     gateBlock: 'minecraft:amethyst_block', veil: 'minecraft:purple_stained_glass',
     feature: 'minecraft:amethyst_geode_feature',
   }),
-  expedition('camp', 'Camp', BUILT, tierOpen('settler'), {
+  expedition('camp', 'Camp', BUILT, tierAll('sprout'), {
     blurb: 'An abandoned camp in the woods, with a chest left behind.',
     gateBlock: 'minecraft:spruce_log', veil: 'minecraft:brown_stained_glass',
   }),
-  expedition('trail_ruins', 'Trail Ruins', JIGSAW, tierOpen('builder'), {
+  expedition('trail_ruins', 'Trail Ruins', JIGSAW, tierAll('settler'), {
     blurb: 'Real trail ruins under a hill. Bring a brush for the suspicious gravel.',
     gateBlock: 'minecraft:hardened_clay', veil: 'minecraft:orange_stained_glass',
     structure: 'minecraft:trail_ruins',
   }),
-  expedition('trial_chamber', 'Trial Chamber', JIGSAW, tierOpen('master'), {
+  expedition('trial_chamber', 'Trial Chamber', JIGSAW, tierAll('builder'), {
     blurb: 'A real trial chamber deep in stone: trial spawners, vaults, and the breeze.',
     gateBlock: 'minecraft:tuff_bricks', veil: 'minecraft:light_gray_stained_glass',
     structure: 'minecraft:trial_chambers',
     wildMobs: WildMobs.SPAWNER_MONSTERS,
   }),
-  expedition('stronghold', 'Stronghold', BUILT, tierCount('master', 5), {
+  expedition('stronghold', 'Stronghold', BUILT, tierAll('master'), {
     blurb: 'The End portal room and a library. Bring Eyes of Ender to open the End.',
     gateBlock: 'minecraft:stone_bricks', veil: 'minecraft:green_stained_glass',
   }),

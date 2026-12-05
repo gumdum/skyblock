@@ -605,10 +605,12 @@ Gumdum's answers (all recommended):
 
 ### How it is built (0.1.0)
 
-- Gates open with the challenge tiers on the current run (`domain/expeditions/expedition-unlocks.js`):
-  Ruined Portal, Dungeon, Amethyst Geode, and Camp when the Settler tier opens; Trail
-  Ruins when Builder opens; Trial Chamber when Master opens; Stronghold after 5
-  Master challenges. Later: Village, Mineshaft (Settler); Pillager Outpost,
+- Gates open with the challenge tiers on the current run (`domain/expeditions/expedition-unlocks.js`).
+  Since 0.2.0 (Gumdum, 2026-12-04: "require all of them, the full title") a gate needs
+  a whole tier: Ruined Portal, Dungeon, Amethyst Geode, and Camp after every Sprout
+  challenge; Trail Ruins after every Settler challenge; Trial Chamber after every
+  Builder challenge; Stronghold after every Master challenge. (0.1.x opened them when
+  the next tier opened, after 5, and the Stronghold after 5 Master.) Later: Village, Mineshaft (Settler); Pillager Outpost,
   Shipwreck, Desert and Jungle Temples (Builder); Monument, Mansion (Master); Ancient
   City (every Master challenge).
 - The challenges add-on publishes a `challenge_fact` (contract 1.3.0) whenever a
@@ -733,6 +735,8 @@ How 0.2.0 does it:
   `infrastructure/packaging/generators/expedition_structures.py`). The dungeon now
   lets its spawner's monsters stay, like the trial chamber, and no longer adds
   scripted ones.
+- **Gates need a whole tier** ("must have the full title of Sprout"): see the unlock
+  line above. The challenge tiers themselves still open after 5, as before.
 - **Glowing signs over every gate**, naming it and when it opens ("Coming later"
   for the barred ones). A script cannot make sign text glow, so each is a waxed
   spruce wall sign from a structure file with glowing text, and the script writes

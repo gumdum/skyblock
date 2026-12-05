@@ -354,7 +354,7 @@ test('a player travels to Expedition Island, opens a gate with challenges, and r
   fake.world.beforeEvents.playerBreakBlock.fire(broken);
   assert.equal(broken.cancel, true, 'the island is locked');
 
-  const sprout = challengesIn('sprout').slice(0, 5).map(entry => entry.id);
+  const sprout = challengesIn('sprout').map(entry => entry.id);
   fake.system.sendScriptEvent('gumdum_skyblock:challenge_fact', JSON.stringify({ playerId: sam.id, run: 1, completed: sprout }));
   sam.location = { ...ISLAND_ARRIVAL };
   await fake.advanceTicks(12);

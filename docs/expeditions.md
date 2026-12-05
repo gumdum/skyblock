@@ -37,14 +37,16 @@ coloured pad to see what it leads to and whether it is open for you.
 
 | Gate | Opens when | What is there |
 |---|---|---|
-| 🟣 Ruined Portal | the Settler challenges open | a broken Nether portal on a floating scrap of bedrock: obsidian and crying obsidian, a little netherrack and magma round the frame, a little lava, a gold block, and a chest |
-| 🟫 Dungeon | the Settler challenges open | a mossy room deep down, with a monster spawner (zombie, skeleton, or spider) and two chests: take the stairs down and break in through the wall |
-| 💜 Amethyst Geode | the Settler challenges open | a real geode deep down: take the stairs and the tunnel to it |
-| 🌲 Camp | the Settler challenges open | an abandoned camp in the spruce woods: plank tents with one wool flap each, a chest, and a barrel |
-| 🏺 Trail Ruins | the Builder challenges open | real trail ruins deep down: take the stairs, and bring a brush for the suspicious gravel |
-| ⚔️ Trial Chamber | the Master challenges open | a real trial chamber deep down, with trial spawners and vaults: take the long stairway |
-| 👁️ Stronghold | 5 Master challenges are done | the End portal room and a library, sealed in bedrock: bring Eyes of Ender to open the End |
+| 🟣 Ruined Portal | every Sprout challenge is done | a broken Nether portal on a floating scrap of bedrock: obsidian and crying obsidian, a little netherrack and magma round the frame, a little lava, a gold block, and a chest |
+| 🟫 Dungeon | every Sprout challenge is done | a mossy room deep down, with a monster spawner (zombie, skeleton, or spider) and two chests: take the stairs down and break in through the wall |
+| 💜 Amethyst Geode | every Sprout challenge is done | a real geode deep down: take the stairs and the tunnel to it |
+| 🌲 Camp | every Sprout challenge is done | an abandoned camp in the spruce woods: plank tents with one wool flap each, a chest, and a barrel |
+| 🏺 Trail Ruins | every Settler challenge is done | real trail ruins deep down: take the stairs, and bring a brush for the suspicious gravel |
+| ⚔️ Trial Chamber | every Builder challenge is done | a real trial chamber deep down, with trial spawners and vaults: take the long stairway |
+| 👁️ Stronghold | every Master challenge is done | the End portal room and a library, sealed in bedrock: bring Eyes of Ender to open the End |
 
+- A gate opens only when you have finished **every** challenge of a tier (its whole
+  title), not just enough to open the next tier.
 - Gates belong to your **current run**: a Hardcore restart closes them until you
   finish the challenges again.
 - More gates stand **barred with iron bars** for later releases: village, pillager

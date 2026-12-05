@@ -55,7 +55,7 @@ function setup(shared = { instances: memory(instance => instance.index), explore
   return { expeditions, state, runBuilder, islandSaved: () => saved, shared };
 }
 
-const sprout = challengesIn('sprout').slice(0, 5).map(entry => entry.id);
+const sprout = challengesIn('sprout').map(entry => entry.id); // the whole Sprout tier opens the Settler gates
 const fact = (playerId, run = 1, mode = 'survival') => ({ playerId, name: playerId, active: true, mode, slot: 3, run });
 const here = (playerId, position, onGround = true) => ({ playerId, position, dimensionId: OVERWORLD, onGround });
 
@@ -79,6 +79,8 @@ test('travel there and back, a locked gate, then a dungeon start to finish', () 
   assert.equal(expeditions.gateView('ann', 'dungeon').unlocked, false);
   assert.throws(() => expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'dungeon' }), { code: 'locked' });
 
+  expeditions.recordChallenge({ playerId: 'ann', run: 1, completed: sprout.slice(0, -1) });
+  assert.equal(expeditions.gateView('ann', 'dungeon').unlocked, false, 'all but one Sprout challenge is not enough');
   expeditions.recordChallenge({ playerId: 'ann', run: 1, completed: sprout });
   assert.equal(expeditions.gateView('ann', 'dungeon').unlocked, true);
   const instance = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'dungeon' });

@@ -199,13 +199,13 @@ them again):
 
 | Gate | Opens when | What is there |
 |---|---|---|
-| Ruined Portal | the Settler challenges open | a broken Nether portal on a scrap of bedrock: obsidian, a little netherrack, gold, lava, and a chest |
-| Dungeon | the Settler challenges open | a mossy room deep down with a monster spawner and two chests: take the stairs down and break in |
-| Amethyst Geode | the Settler challenges open | a real geode deep down: take the stairs and tunnel to it |
-| Camp | the Settler challenges open | an abandoned camp in the spruce woods, with a chest and a barrel |
-| Trail Ruins | the Builder challenges open | real trail ruins under a hill: bring a brush for the suspicious gravel |
-| Trial Chamber | the Master challenges open | a real trial chamber deep in stone, with trial spawners and vaults |
-| Stronghold | 5 Master challenges are done | the End portal room and a library: bring 12 Eyes of Ender to open the End |
+| Ruined Portal | every Sprout challenge is done | a broken Nether portal on a scrap of bedrock: obsidian, a little netherrack, gold, lava, and a chest |
+| Dungeon | every Sprout challenge is done | a mossy room deep down with a monster spawner and two chests: take the stairs down and break in |
+| Amethyst Geode | every Sprout challenge is done | a real geode deep down: take the stairs and tunnel to it |
+| Camp | every Sprout challenge is done | an abandoned camp in the spruce woods, with a chest and a barrel |
+| Trail Ruins | every Settler challenge is done | real trail ruins under a hill: bring a brush for the suspicious gravel |
+| Trial Chamber | every Builder challenge is done | a real trial chamber deep in stone, with trial spawners and vaults |
+| Stronghold | every Master challenge is done | the End portal room and a library: bring 12 Eyes of Ender to open the End |
 
 More gates stand barred for later: village, pillager outpost, shipwreck and buried
 treasure, desert and jungle temples, mineshaft, ocean monument, woodland mansion, and

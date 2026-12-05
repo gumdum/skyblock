@@ -45,7 +45,7 @@ export function unlockText(expedition) {
     case UnlockRule.TIER_COUNT:
       return `Opens after ${count} ${tierName(tier)} challenges.`;
     case UnlockRule.TIER_ALL:
-      return `Opens after every ${tierName(tier)} challenge.`;
+      return `Opens when you finish every ${tierName(tier)} challenge.`;
     default:
       return 'Not open yet.';
   }
