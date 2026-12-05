@@ -102,6 +102,10 @@ export const EXPEDITIONS = Object.freeze([
     blurb: 'A wrecked ship beached on a sandy island: supplies in the bow, treasure in the hold, and a treasure map in the captain\'s cabin. The map leads to a chest buried in the sand.',
     gateBlock: 'minecraft:spruce_planks', veil: 'minecraft:light_blue_stained_glass',
   }),
+  expedition('desert_temple', 'Desert Temple', BUILT, tierRank('builder'), {
+    blurb: 'A sandstone temple in the desert. Under the blue terracotta in the hall a shaft drops into a hidden chamber with four chests, and a pressure plate on nine TNT waits at the bottom.',
+    gateBlock: 'minecraft:chiseled_sandstone', veil: 'minecraft:blue_stained_glass',
+  }),
   expedition('trial_chamber', 'Trial Chamber', JIGSAW, tierRank('builder'), {
     blurb: 'A real trial chamber deep in stone: trial spawners, vaults, and the breeze.',
     gateBlock: 'minecraft:tuff_bricks', veil: 'minecraft:light_gray_stained_glass',

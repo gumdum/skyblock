@@ -158,7 +158,8 @@ test('Expedition Island: pads, arrival, the bridge, and a solid gate veil', () =
   assert.equal(gateSignText('pillager_outpost').replace(/§./g, ''), 'Pillager Outpost\nBuilder rank');
   assert.equal(gateSignText('shipwreck').replace(/§./g, ''), 'Shipwreck\nBuilder rank');
   assert.equal(gateSignText('mineshaft').replace(/§./g, ''), 'Mineshaft\nSettler rank');
-  assert.equal(gateSignText('desert_temple'), 'Desert Temple\nComing later');
+  assert.equal(gateSignText('desert_temple').replace(/§./g, ''), 'Desert Temple\nBuilder rank');
+  assert.equal(gateSignText('jungle_temple'), 'Jungle Temple\nComing later');
 });
 
 test('every blueprint stays inside its square and within Bedrock fill limits', () => {
@@ -492,6 +493,67 @@ test('the mineshaft: seeded tunnels with rails, carts, ore, and one cave spider 
   }
   assert.equal(shapes.size, 6, 'every seed digs a different mine');
   assert.ok(carts >= 6, `chest minecarts turn up (${carts})`);
+});
+
+test('the desert temple: a hidden chamber of four chests, and the shaft lands on the trap', async () => {
+  const {
+    desertTemple, trapCells, GROUND, SAND, BLUE, PLATE, TNT, CHAMBER, CHESTS, CHEST_TABLE, TEMPLE,
+  } = await import('./blueprints/desert-temple.js');
+  const expedition = findExpedition('desert_temple');
+  assert.equal(expedition.unlock.tier, 'builder');
+  assert.equal(expedition.unlock.rule, 'tier_rank');
+  const centre = instanceCentre(6);
+  const key = at => `${at.x},${at.y},${at.z}`;
+  const shapes = new Set();
+  for (const seed of [1, 42, 99]) {
+    const layout = desertTemple.layout(centre, seed);
+    const steps = desertTemple.steps(centre, expedition, seed);
+    const world = play(steps);
+    shapes.add(JSON.stringify(steps));
+    const at = (dx, dy, dz) => key({ x: centre.x + dx, y: GROUND + dy, z: centre.z + dz });
+    // Blue terracotta in the hall floor, the shaft under it straight down to the plate.
+    assert.equal(world.get(at(0, 0, 0)), BLUE);
+    assert.equal(world.get(at(0, 1, 0)), 'minecraft:air', 'nothing stands on the blue terracotta');
+    const top = CHAMBER.floor + CHAMBER.height + 1;
+    for (let dy = -1; dy >= CHAMBER.floor + 2; dy -= 1) {
+      assert.equal(world.get(at(0, dy, 0)), 'minecraft:air', `the shaft is open at ${dy}`);
+    }
+    for (let dy = -1; dy > top; dy -= 1) {
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        assert.equal(world.get(at(dx, dy, dz)), 'minecraft:sandstone', 'sandstone round the shaft');
+      }
+    }
+    // The trap: the plate under the shaft, nine TNT under the floor below it.
+    const trap = trapCells(centre);
+    assert.equal(world.get(key(trap.plate)), PLATE);
+    assert.equal(key(trap.plate), at(0, CHAMBER.floor + 1, 0));
+    assert.equal(trap.tnt.length, 9);
+    assert.ok(trap.tnt.every(cell => world.get(key(cell)) === TNT));
+    assert.ok(trap.tnt.some(cell => key(cell) === at(0, CHAMBER.floor - 1, 0)), 'TNT right under the plate\'s block');
+    assert.equal(world.get(at(0, CHAMBER.floor, 0)), 'minecraft:cut_sandstone', 'the plate stands on the floor');
+    assert.ok(trap.tnt.every(cell => world.get(key({ ...cell, y: cell.y - 1 })) === BEDROCK), 'bedrock under the TNT');
+    // Four chests of desert pyramid loot with room to open them.
+    const tables = new Map(steps.filter(step => step.op === 'loot').map(step => [key(step.at), step.table]));
+    assert.equal(tables.size, 4);
+    for (const [dx, dz] of CHESTS) {
+      assert.equal(world.get(at(dx, CHAMBER.floor + 1, dz)), 'minecraft:chest');
+      assert.equal(tables.get(at(dx, CHAMBER.floor + 1, dz)), CHEST_TABLE);
+      assert.equal(world.get(at(dx, CHAMBER.floor + 2, dz)), 'minecraft:air');
+    }
+    // The chamber is sealed: sandstone, then bedrock, all round it.
+    for (const [dx, dz] of [[CHAMBER.half + 2, 0], [-(CHAMBER.half + 2), 0], [0, CHAMBER.half + 2], [0, -(CHAMBER.half + 2)]]) {
+      assert.equal(world.get(at(dx, CHAMBER.floor + 1, dz)), BEDROCK);
+    }
+    // The doorway faces the arrival; the arrival is on sand; the exit pads are on bedrock.
+    for (let dy = 1; dy <= 3; dy += 1) {
+      assert.equal(world.get(at(0, dy, TEMPLE.half)), 'minecraft:air', 'the doorway is open');
+    }
+    assert.equal(world.get(key({ x: Math.floor(layout.arrival.x), y: GROUND, z: Math.floor(layout.arrival.z) })), SAND);
+    assert.equal(layout.arrival.y, GROUND + 1);
+    assert.ok(layout.exitPad.every(cell => world.get(key({ ...cell, y: GROUND - 1 })) === BEDROCK));
+    assert.ok(!world.has(at(0, 1, TEMPLE.half + 3)) || world.get(at(0, 1, TEMPLE.half + 3)) === 'minecraft:air', 'nothing in the way in');
+  }
+  assert.ok(shapes.size > 1, 'the dead bushes move from copy to copy');
 });
 
 test('the treasure map counts the blocks to the X', () => {

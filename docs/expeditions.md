@@ -46,6 +46,7 @@ coloured pad to see what it leads to and whether it is open for you.
 | 🏺 Trail Ruins | you rank up Settler | real trail ruins deep down: take the stairs, and bring a brush for the suspicious gravel |
 | 🏰 Pillager Outpost | you rank up Builder | a dark oak watchtower on a grassy patch: climb the ladder to the lookout deck, where the captain guards the outpost's chest. An allay waits in a fenced cage in the yard. Pillagers keep coming round the tower while you are there |
 | 🏴‍☠️ Shipwreck | you rank up Builder | a wrecked ship beached on a sandy island, with a broken mast and a lagoon: supplies in the bow, treasure in the hold (down the hatch), and a **Treasure Map** in the captain's cabin that leads to a chest buried in the sand (see [Buried treasure](#-buried-treasure)) |
+| 🏜️ Desert Temple | you rank up Builder | a sandstone temple on a patch of desert, with two towers and a pillared hall. A blue terracotta block in the middle of the floor hides a shaft to a secret chamber with four chests, but the shaft drops you straight onto a pressure plate over nine TNT. Find a safer way down |
 | ⚔️ Trial Chamber | you rank up Builder | a real trial chamber deep down, with trial spawners and vaults: take the long stairway |
 | 👁️ Stronghold | you rank up Master | the End portal room and a library, sealed in bedrock: bring Eyes of Ender to open the End |
 
@@ -55,7 +56,7 @@ coloured pad to see what it leads to and whether it is open for you.
 - Gates belong to your **current run**: a Hardcore restart closes them until you
   finish the challenges and rank up again.
 - More gates stand **barred with iron bars** for later releases:
-  desert and jungle temples, ocean monument, woodland mansion, and ancient city.
+  jungle temple, ocean monument, woodland mansion, and ancient city.
 - The real **Nether** already has its fortresses and bastions, and the **End** has its
   End cities and gateways, so those need no gate.
 

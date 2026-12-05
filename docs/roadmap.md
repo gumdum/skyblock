@@ -59,7 +59,8 @@
   one block of grass or sand over bedrock, and no expedition's ground can be broken
   or blown up. 0.6.0 opens the Mineshaft gate at the Settler rank: branching tunnels
   sealed in bedrock, with rails, chest minecarts, ore in the walls, and a cave spider
-  spawner.
+  spawner. 0.7.0 opens the Desert Temple gate at the Builder rank: a sandstone temple
+  with a hidden chamber of four chests over a TNT trap.
 
 ## Planned
 
@@ -75,5 +76,5 @@ its own `gumdum_skyblock_<name>` add-on.
 - `gumdum_skyblock_achievements`: achievements across Gumdum servers.
 - `gumdum_skyblock_economy`: island coins, a shop, player trading, and an auction house.
 - A Skyblock-style Nether.
-- More expeditions: desert and jungle temples, ocean monument, woodland mansion, and
-  ancient city.
+- More expeditions: jungle temple, ocean monument, woodland mansion, and ancient
+  city.

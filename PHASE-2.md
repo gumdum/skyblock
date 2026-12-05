@@ -257,8 +257,13 @@ add-on.
 - [ ] Gumdum checks the Mineshaft in game: the gate opening at the Settler rank, the
   hub and the tunnels, the chest minecarts' loot, the rails, the ore, the cave spider
   spawner, and that the dirt floor will not break.
-- [ ] Later expeditions: desert and jungle temples, ocean monument (0.7.x), then
-  woodland mansion and ancient city.
+- [x] Expeditions 0.7.0: the Desert Temple at the Builder rank (see "Desert Temple"
+  below). Built and tested in source; not packaged or deployed yet.
+- [ ] Gumdum checks the Desert Temple in game: the gate opening at the Builder rank,
+  the temple's look, the shaft under the blue terracotta, the four chests' loot, the
+  TNT trap going off when the plate is stepped on, and the sand refusing to break.
+- [ ] Later expeditions: jungle temple, ocean monument (0.8.x), then woodland mansion
+  and ancient city.
 - [ ] Gumdum checks the visuals in game with Vibrant Visuals on, on a PC and a
   phone (morning, noon, sunset, night, and looking down off an island edge), and
   once with it off to confirm nothing changes. Then tune the numbers.
@@ -1081,3 +1086,32 @@ error, and Expedition Island rebuilt with the Shipwreck gate open.
 (tar SHA-256 `d5a4e888a3c44d036e68aaa86f12824debd03398e9238c6e2e86d98daacf8785`,
 `rollback-packs/gumdum_skyblock_expeditions_bp-0.5.0`); every add-on ready, expeditions
 0.6.0 in the Pack Stack, no warning or error, and Expedition Island rebuilt.
+
+### Desert Temple (Gumdum, 2026-12-05, built in 0.7.0)
+
+- Gumdum asked for the Desert Temple next. It opens at the Builder rank, as the gate
+  plan above has it (Pillager Outpost, Shipwreck, Desert and Jungle Temples), in the
+  gate place GATE_ORDER kept for it on the south side.
+- `domain/expeditions/blueprints/desert-temple.js`: a 48 x 48 desert of one block of
+  locked sand over 15 layers of bedrock. The temple is 21 x 21: a sandstone hall four
+  blocks tall inside with four cut sandstone pillars, a band of orange terracotta, a
+  stepped roof topped with chiseled sandstone, two towers at the front corners (ten
+  high, orange and blue terracotta faces), and a chiseled doorway facing the arrival.
+  Dead bushes (seeded) on the sand.
+- In the hall floor, blue terracotta in a ring of orange. Under it a one-wide shaft in
+  sandstone drops 13 blocks into a hidden chamber (5 x 5 inside, three tall) with a cut
+  sandstone floor and a chest of `chests/desert_pyramid` against each wall. The shaft
+  lands on a stone pressure plate; under the floor beneath it are nine TNT, so the
+  vanilla trap works: stepping on the plate sets them off. Bedrock surrounds the
+  chamber, so the only ways down are the shaft or the player's own care (blocks,
+  ladders, or water on the sandstone).
+- The explosion filter keeps sparing locked ground and the exit arch only; the trap's
+  blast breaks the chamber, the chests, and what is in them, as in the overworld.
+- No suspicious sand (it needs block-entity data a script cannot set) and no wild mobs.
+
+#### Not settled without a server and a player
+
+- That `chests/desert_pyramid` is Bedrock's table name and that
+  `minecraft:chiseled_sandstone`, `cut_sandstone`, and the coloured terracotta ids place
+  on BDS 1.26.66.1 (a warning in the log says if not).
+- That the plate primes the TNT through the floor block, and the temple's look.
