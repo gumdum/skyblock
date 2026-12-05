@@ -815,6 +815,12 @@ camp: `domain/expeditions/blueprints/outpost.js`.
   `spawnEvent: 'minecraft:spawn_as_illager_captain'` in the spawn options. The fake
   now refuses `type<event>` the same way. Nobody had started a Pillager Outpost
   before 0.3.1 went live.
+- **Deployed 2026-12-05** (nobody online): Expeditions 0.3.0 with Teams 0.1.1
+  (backup `20261205T102240Z-pre-expeditions-0.3.0-teams-0.1.1`), then 0.3.1
+  (backup `20261205T103334Z-pre-expeditions-0.3.1`). Every add-on ready. A console
+  test copy of 0.3.1 had the tagged captain on the deck and the allay in its cage,
+  the ladder from the ground floor to the deck, the chest, and bedrock ground; it was
+  cleared afterwards.
 - **Not settled without a player:** whether the spawned captain carries its banner.
 
 Teams 0.1.1 (same release): a player sent to the lobby is always told why when the
