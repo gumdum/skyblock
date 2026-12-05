@@ -363,6 +363,24 @@ test('a player travels to Expedition Island, opens a gate with challenges, and r
   const layout = blueprintFor('dungeon').layout(instanceCentre(instanceIndexAt(sam.location, 'minecraft:overworld')));
   assert.ok(near(sam.location, layout.arrival));
   assert.equal(fake.world.getDimension().getBlock(layout.exitPad[0])?.typeId, 'minecraft:lodestone');
+  const mined = blockEvent(sam, layout.exitPad[0]);
+  fake.world.beforeEvents.playerBreakBlock.fire(mined);
+  assert.equal(mined.cancel, true, 'the exit lodestones cannot be mined');
+
+  // A wild cow appearing in the dungeon is removed; the dungeon's own tagged zombie is not.
+  const mob = (typeId, families, tags = []) => ({
+    isValid: true, typeId, location: { ...layout.arrival }, dimension: { id: 'minecraft:overworld' }, removed: false,
+    getComponent: name => (name === 'minecraft:type_family' ? { hasTypeFamily: family => families.includes(family) } : undefined),
+    hasTag: tag => tags.includes(tag),
+    remove() { this.removed = true; },
+  });
+  const cow = mob('minecraft:cow', ['cow', 'mob']);
+  const zombie = mob('minecraft:zombie', ['zombie', 'monster', 'mob'], ['gsb_expedition_mob']);
+  const stand = mob('minecraft:armor_stand', ['armor_stand', 'inanimate', 'mob']);
+  for (const entity of [cow, zombie, stand]) {
+    fake.world.afterEvents.entitySpawn.fire({ entity, cause: 'Spawned' });
+  }
+  assert.deepEqual([cow.removed, zombie.removed, stand.removed], [true, false, false]);
 
   // The exit pad asks; Leave puts Sam back in front of the gate, and Return takes Sam home.
   fake.formAnswers.push({ selection: 0 });

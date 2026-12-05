@@ -2,7 +2,7 @@
 // joining, entering, and leaving a party's private instance, and clearing instances nobody uses.
 // Which gates a player has opened comes from the challenges add-on's CHALLENGE_FACT; who is on
 // whose team comes from protection's TEAM_FACT; islands and runs come from main's PLAYER_FACT.
-import { EXPEDITIONS, GATE_ORDER, findExpedition } from '../../../domain/expeditions/expedition-catalog.js';
+import { EXPEDITIONS, GATE_ORDER, findExpedition, removesSpawnedMob } from '../../../domain/expeditions/expedition-catalog.js';
 import { completedForRun, isUnlocked, unlockText } from '../../../domain/expeditions/expedition-unlocks.js';
 import {
   ISLAND_ARRIVAL, buildIslandBlueprint, gateAt, gateLayout, isOnIsland, islandSignature,
@@ -13,6 +13,7 @@ import {
 } from '../../../domain/expeditions/instance-pool.js';
 import { clearPlan } from '../../../domain/expeditions/instance-clearing.js';
 import { blueprintFor } from '../../../domain/expeditions/blueprints/index.js';
+import { exitArchBounds, isInBounds } from '../../../domain/expeditions/blueprints/blueprint-kit.js';
 import { checkMayEnter, checkMayTrip, normalizeReturnPoint } from '../../../domain/expeditions/expedition-trips.js';
 import { mobRuleFor } from '../../../domain/expeditions/expedition-mobs.js';
 import { normalizeRoster } from '../../../domain/protection/team-roster.js';
@@ -352,8 +353,21 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
     return index === null ? null : instances.get(index);
   }
 
+  // Whether a block belongs to an expedition's exit arch, which nobody may break or build on.
+  function isExitArch(position, dimensionId) {
+    const instance = instanceAt(position, dimensionId);
+    return Boolean(instance) && isInBounds(position, exitArchBounds(layoutOf(instance)));
+  }
+
+  // Whether a mob that just appeared here is a wild one to remove (see removesSpawnedMob).
+  function removesMob({ isMob, isMonster, ours, cause, position, dimensionId }) {
+    const instance = instanceAt(position, dimensionId);
+    return Boolean(instance) && removesSpawnedMob(findExpedition(instance.expeditionId), { isMob, isMonster, ours, cause });
+  }
+
   return Object.freeze({
     resume, startForOperator, endForOperator, recordPlayer, recordChallenge, recordTeam, gateView, gateAt, start, enter, leave, isOnExit, end,
     travel, returnBack, statusOf, upkeep, mobTargets, playerLeft, playerRejoined, playerDied, portalOf, instanceAt,
+    isExitArch, removesMob,
   });
 }

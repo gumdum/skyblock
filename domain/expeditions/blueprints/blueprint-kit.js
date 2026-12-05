@@ -65,11 +65,29 @@ export function exitSteps(layout) {
 }
 
 // The usual layout for an expedition on top of the ground: arrive facing north, exit pad behind.
-export function surfaceLayout(centre, surfaceY, extra = {}) {
+// `arrivalDz` and `exitDz` move both south of the centre for smaller builds.
+export function surfaceLayout(centre, surfaceY, extra = {}, { arrivalDz = 12, exitDz = 16 } = {}) {
   return Object.freeze({
-    arrival: Object.freeze({ x: centre.x + 0.5, y: surfaceY + 1, z: centre.z + 12.5, yaw: 180 }),
-    exitPad: Object.freeze([-1, 0, 1].map(dx => Object.freeze({ x: centre.x + dx, y: surfaceY, z: centre.z + 16 }))),
+    arrival: Object.freeze({ x: centre.x + 0.5, y: surfaceY + 1, z: centre.z + arrivalDz + 0.5, yaw: 180 }),
+    exitPad: Object.freeze([-1, 0, 1].map(dx => Object.freeze({ x: centre.x + dx, y: surfaceY, z: centre.z + exitDz }))),
     anchors: Object.freeze([]),
     ...extra,
+  });
+}
+
+// Every block exitSteps places: the pads, the pillars, the lanterns, and the lintel. Nobody may
+// break or build there, so the way out cannot be mined for lodestones or blocked.
+export function exitArchBounds(layout) {
+  const [first, , last] = layout.exitPad;
+  const along = first.x === last.x ? 'z' : 'x';
+  const min = { ...first, [along]: Math.min(first[along], last[along]) - 1 };
+  const max = { ...last, [along]: Math.max(first[along], last[along]) + 1, y: last.y + 4 };
+  return Object.freeze({ min: Object.freeze(min), max: Object.freeze(max) });
+}
+
+export function isInBounds(position, bounds) {
+  return ['x', 'y', 'z'].every(axis => {
+    const value = Math.floor(position[axis]);
+    return value >= bounds.min[axis] && value <= bounds.max[axis];
   });
 }

@@ -9,12 +9,15 @@ export function countMobsNear(dimension, location, radius, types) {
   }
 }
 
+// Mobs an expedition adds itself carry this tag, so the wild-spawn check leaves them alone.
+export const EXPEDITION_MOB_TAG = 'gsb_expedition_mob';
+
 export function spawnMob(dimension, type, location, log) {
   try {
     if (!dimension.isChunkLoaded(location)) {
       return false;
     }
-    dimension.spawnEntity(type, location);
+    dimension.spawnEntity(type, location)?.addTag?.(EXPEDITION_MOB_TAG);
     return true;
   } catch (error) {
     log?.warn(`Could not add ${type}: ${error}`);

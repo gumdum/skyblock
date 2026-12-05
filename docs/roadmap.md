@@ -40,7 +40,8 @@
   instances of a ruined portal, dungeon, amethyst geode, camp, trail ruins, trial
   chamber, and stronghold (with the End portal), opened by challenges (see
   [Expeditions](playing.md#expeditions)). 0.1.0 on Gumdum's server since
-  2026-12-04; 0.1.1 gives the trail ruins gate its terracotta frame.
+  2026-12-04; 0.1.2 gives the trail ruins gate its terracotta frame, shrinks the ruined
+  portal to a scrap of netherrack, keeps wild mobs out, and locks the exit arches.
 
 ## Planned
 

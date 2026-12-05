@@ -175,7 +175,11 @@ from every island.
 - **Start a New** expedition and it is built for you in a minute or two; you are told
   when it is ready. Step on the pad again and choose **Enter Your Expedition**.
 - Teammates who have opened the same gate can **Join** your expedition from it.
-- Stand on the lodestone pads inside to leave; you come out in front of the gate.
+- Stand on the lodestone pads inside to leave; you come out in front of the gate. The
+  exit arch can't be broken or built on.
+- Nothing wild spawns in an expedition: no stray monsters, animals, or bats. Only the
+  mobs that belong there turn up, such as a dungeon's monsters and a trial chamber's
+  spawners. (A spawn egg used inside counts as wild too.)
 - An expedition is cleared away once nobody has been inside for 5 minutes, so the
   next one is fresh, with new loot. If you log out inside it, it waits for you for a
   day. Owners can also end theirs early from the Realm Book.
@@ -187,7 +191,7 @@ them again):
 
 | Gate | Opens when | What is there |
 |---|---|---|
-| Ruined Portal | the Settler challenges open | a broken Nether portal, some gold, and a chest |
+| Ruined Portal | the Settler challenges open | a broken Nether portal on a scrap of netherrack: obsidian, gold, a little lava, and a chest |
 | Dungeon | the Settler challenges open | a mossy room buried in stone, with monsters and two chests: dig down from the mossy patch |
 | Amethyst Geode | the Settler challenges open | a real geode hidden in stone, under the amethyst marker |
 | Camp | the Settler challenges open | an abandoned camp in the spruce woods, with a chest and a barrel |

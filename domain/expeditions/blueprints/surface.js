@@ -1,25 +1,39 @@
-// Expeditions that stand on the ground: a ruined Nether portal and an abandoned camp. Both are our
-// own builds, varied by the instance's seed so no two parties see quite the same one.
+// Expeditions that stand on the ground: a ruined Nether portal on its own scrap of netherrack, and an
+// abandoned camp. Both are our own builds, varied by the instance's seed so no two parties see
+// quite the same one.
 import { treeBlocks } from '../../islands/tree-shapes.js';
 import { createRandom, deriveSeed } from '../../shared/value-objects/seeded-random.js';
 import { block, exitSteps, fill, hill, loot, offset, surfaceLayout } from './blueprint-kit.js';
 
 const GROUND = 63;
+export const PLATFORM_RADIUS = 8;
+const LAVA = Object.freeze([[-5, 2], [-5, 3], [-4, 3]]);
 
 export const ruinedPortal = Object.freeze({
-  layout: centre => surfaceLayout(centre, GROUND),
+  // A scrap of netherrack floating in the void: arrive on its south edge, exit just behind.
+  layout: centre => surfaceLayout(centre, GROUND, {}, { arrivalDz: 4, exitDz: 7 }),
   steps(centre, expedition, seed) {
     const random = createRandom(deriveSeed(seed, 'ruined_portal'));
     const layout = this.layout(centre);
     const ground = { ...centre, y: GROUND };
-    const steps = [...hill(centre, { half: 20, bottom: 52, top: GROUND })];
-    // A scorched patch of netherrack and magma around the portal.
-    for (let dx = -7; dx <= 7; dx += 1) {
-      for (let dz = -7; dz <= 7; dz += 1) {
-        if (Math.hypot(dx, dz) <= 6.5 && random.chance(0.6)) {
-          steps.push(block(offset(ground, dx, 0, dz), random.chance(0.15) ? 'minecraft:magma' : 'minecraft:netherrack'));
+    const steps = [];
+    // Only Nether things to take: netherrack, magma, obsidian, gold, lava, and the chest.
+    // Each layer down is narrower, so it hangs like a piece torn out of the Nether.
+    for (const [dy, radius] of [[0, PLATFORM_RADIUS], [-1, PLATFORM_RADIUS - 1], [-2, PLATFORM_RADIUS - 3], [-3, PLATFORM_RADIUS - 5]]) {
+      for (let dx = -PLATFORM_RADIUS; dx <= PLATFORM_RADIUS; dx += 1) {
+        for (let dz = -PLATFORM_RADIUS; dz <= PLATFORM_RADIUS; dz += 1) {
+          if (Math.hypot(dx, dz) > radius) {
+            continue;
+          }
+          // Magma burns, so none where players arrive and walk to the exit.
+          const magma = dy === 0 && dz < 2 && random.chance(0.12);
+          steps.push(block(offset(ground, dx, dy, dz), magma ? 'minecraft:magma' : 'minecraft:netherrack'));
         }
       }
+    }
+    // A small lava pool set into the netherrack, walled in on every side.
+    for (const [dx, dz] of LAVA) {
+      steps.push(block(offset(ground, dx, 0, dz), 'minecraft:lava'));
     }
     // The frame: 4 wide and 5 tall, some blocks crying, some missing.
     for (let dx = -1; dx <= 2; dx += 1) {

@@ -28,6 +28,21 @@ export const GATE_ORDER = Object.freeze([
   'monument', 'mansion', 'stronghold', 'ancient_city',
 ]);
 
+// Which wild mobs an expedition lets in (Gumdum, 2026-12-04: nothing spawns in an expedition but
+// the mobs that belong to it). NONE: no wild mobs at all. SPAWNER_MONSTERS: monsters stay, because
+// the structure's own spawners make them (trial spawners), but no animals or bats.
+export const WildMobs = Object.freeze({ NONE: 'none', SPAWNER_MONSTERS: 'spawner_monsters' });
+
+// Whether a mob that just appeared in an expedition is removed at once. Only living mobs that
+// spawned there count: never items, arrows, armour stands, mobs that walked or loaded in, mobs a
+// player bred, or the expedition's own mobs.
+export function removesSpawnedMob(expedition, { isMob, isMonster, ours, cause }) {
+  if (!expedition || isMob !== true || ours === true || cause !== 'Spawned') {
+    return false;
+  }
+  return expedition.wildMobs === WildMobs.SPAWNER_MONSTERS ? isMonster !== true : true;
+}
+
 function expedition(id, title, kind, unlock, details) {
   return Object.freeze({ id, title, kind, unlock, ...details });
 }
@@ -37,7 +52,7 @@ const { JIGSAW, FEATURE, BUILT } = ExpeditionKind;
 // The expeditions this release builds. gateBlock frames the gate; veil fills its opening.
 export const EXPEDITIONS = Object.freeze([
   expedition('ruined_portal', 'Ruined Portal', BUILT, tierOpen('settler'), {
-    blurb: 'A broken Nether portal, a little gold, and a chest worth looting.',
+    blurb: 'A broken Nether portal on a scrap of netherrack: obsidian, gold, lava, and a chest worth looting.',
     gateBlock: 'minecraft:crying_obsidian', veil: 'minecraft:magenta_stained_glass',
   }),
   expedition('dungeon', 'Dungeon', BUILT, tierOpen('settler'), {
@@ -62,6 +77,7 @@ export const EXPEDITIONS = Object.freeze([
     blurb: 'A real trial chamber deep in stone: trial spawners, vaults, and the breeze.',
     gateBlock: 'minecraft:tuff_bricks', veil: 'minecraft:light_gray_stained_glass',
     structure: 'minecraft:trial_chambers',
+    wildMobs: WildMobs.SPAWNER_MONSTERS,
   }),
   expedition('stronghold', 'Stronghold', BUILT, tierCount('master', 5), {
     blurb: 'The End portal room and a library. Bring Eyes of Ender to open the End.',

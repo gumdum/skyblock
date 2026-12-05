@@ -185,9 +185,19 @@ add-on.
   expedition built and cleared from the console with no errors.
 - [x] Expeditions 0.1.0 and challenges 0.1.3 live on Gumdum's server (2026-12-04,
   his option A), with one player sleeping enough to skip the night.
-- [ ] Expeditions 0.1.1 live: the trail ruins gate's frame and pad (0.1.0 asked for
-  `minecraft:terracotta`, which Bedrock calls `minecraft:hardened_clay`, so that
-  gate stands without them; the wall under it is whole).
+- [x] Gumdum's in-game check (2026-12-04): sleeping works, expeditions work. His
+  changes: the ruined portal's platform was too big and gave free dirt and grass;
+  nothing wild should spawn in an expedition, only the mobs that belong there.
+- [ ] Expeditions 0.1.2 live, Gumdum checks it in game (no throwaway, his call):
+  - the trail ruins gate's frame and pad (0.1.0 asked for `minecraft:terracotta`,
+    which Bedrock calls `minecraft:hardened_clay`);
+  - the ruined portal on a floating scrap of netherrack (radius 8, about 440 blocks)
+    with magma, a little lava, the obsidian frame, gold, and the chest; nothing else
+    to take;
+  - no wild mobs in any expedition: mobs that spawn there are removed at once, except
+    the add-on's own (tagged), monsters from the trial chamber's spawners, mobs players
+    breed, and anything that is not a living mob;
+  - exit arches locked against breaking and building.
 - [ ] Gumdum checks expeditions in game: travel and Return, a closed gate, a gate
   opening after the Settler challenges, building and entering, a teammate joining,
   the exit pads, a Hardcore player inside, loot in the chests, and twelve Eyes of

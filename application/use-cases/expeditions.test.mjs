@@ -232,3 +232,22 @@ test('a tile Bedrock is slow to load is asked for again, and a failed clearing i
   runBuilder();
   assert.equal(shared.instances.get(instance.index), null, 'the clearing ran again and finished');
 });
+
+test('exit arches are locked, and wild mobs are turned away', () => {
+  const { expeditions, runBuilder } = setup();
+  expeditions.recordPlayer(fact('ann'));
+  expeditions.recordChallenge({ playerId: 'ann', run: 1, completed: sprout });
+  const instance = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'ruined_portal' });
+  runBuilder();
+  const layout = BLUEPRINTS.ruined_portal.layout(instanceCentre(instance.index));
+  const pad = layout.exitPad[0];
+  assert.equal(expeditions.isExitArch(pad, OVERWORLD), true);
+  assert.equal(expeditions.isExitArch({ ...pad, x: pad.x - 1, y: pad.y + 4 }, OVERWORLD), true, 'the pillar lantern');
+  assert.equal(expeditions.isExitArch({ ...pad, z: pad.z - 2 }, OVERWORLD), false);
+  assert.equal(expeditions.isExitArch(pad, 'minecraft:nether'), false);
+  const spot = { position: layout.arrival, dimensionId: OVERWORLD };
+  const skeleton = { isMob: true, isMonster: true, ours: false, cause: 'Spawned' };
+  assert.equal(expeditions.removesMob({ ...skeleton, ...spot }), true);
+  assert.equal(expeditions.removesMob({ ...skeleton, isMob: false, ...spot }), false, 'an item');
+  assert.equal(expeditions.removesMob({ ...skeleton, position: { x: 0, y: 64, z: 0 }, dimensionId: OVERWORLD }), false, 'outside expeditions');
+});

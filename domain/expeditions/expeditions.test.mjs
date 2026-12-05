@@ -178,3 +178,62 @@ test('monsters stop at the cap; trips need solid ground and an open gate', () =>
   assert.throws(() => checkMayEnter({ active: false, unlocked: true, expedition: findExpedition('camp') }), { code: 'no_island' });
   assert.equal(normalizeReturnPoint({ playerId: 'p', location: { x: 1, y: 2 } }).location, null);
 });
+
+test('the ruined portal is a small scrap of the Nether: nothing to take but Nether things', async () => {
+  const { ruinedPortal, PLATFORM_RADIUS } = await import('./blueprints/surface.js');
+  const { exitArchBounds, isInBounds } = await import('./blueprints/blueprint-kit.js');
+  const { instanceCentre } = await import('./instance-pool.js');
+  const centre = instanceCentre(3);
+  const steps = ruinedPortal.steps(centre, null, 42);
+  const arch = exitArchBounds(ruinedPortal.layout(centre));
+  const nether = new Set(['minecraft:netherrack', 'minecraft:magma', 'minecraft:lava', 'minecraft:obsidian', 'minecraft:crying_obsidian', 'minecraft:gold_block', 'minecraft:chest']);
+  for (const step of steps.filter(entry => entry.op === 'block' || entry.op === 'fill')) {
+    const at = step.at ?? step.from;
+    if (isInBounds(at, arch)) {
+      continue; // the locked exit arch
+    }
+    assert.ok(nether.has(step.block), `${step.block} is not a Nether block`);
+    assert.ok(Math.hypot(at.x - centre.x, at.z - centre.z) <= PLATFORM_RADIUS, 'within the platform');
+  }
+  const floor = new Set(steps.filter(step => step.op === 'block' && step.at.y === 63).map(step => `${step.at.x},${step.at.z}`));
+  const { arrival } = ruinedPortal.layout(centre);
+  assert.ok(floor.has(`${Math.floor(arrival.x)},${Math.floor(arrival.z)}`), 'players arrive on solid ground');
+  for (let dx = -2; dx <= 2; dx += 1) {
+    assert.ok(floor.has(`${centre.x + dx},${centre.z + 7}`), 'the exit arch stands on the platform');
+  }
+});
+
+test('the exit arch box covers every block of every exit', async () => {
+  const { BLUEPRINTS } = await import('./blueprints/index.js');
+  const { exitArchBounds, exitSteps, isInBounds } = await import('./blueprints/blueprint-kit.js');
+  const { instanceCentre } = await import('./instance-pool.js');
+  for (const [id, blueprint] of Object.entries(BLUEPRINTS)) {
+    const layout = blueprint.layout(instanceCentre(1));
+    const bounds = exitArchBounds(layout);
+    for (const step of exitSteps(layout)) {
+      for (const corner of [step.at ?? step.from, step.to ?? step.at]) {
+        assert.ok(isInBounds(corner, bounds), `${id}: ${JSON.stringify(corner)} outside the arch box`);
+      }
+    }
+    assert.equal(isInBounds(layout.arrival, bounds), false, `${id}: players do not arrive inside the arch`);
+  }
+});
+
+test('no wild mobs in expeditions, but their own mobs, bred ones, and items stay', async () => {
+  const { findExpedition, removesSpawnedMob } = await import('./expedition-catalog.js');
+  const wild = (extra = {}) => ({ isMob: true, isMonster: false, ours: false, cause: 'Spawned', ...extra });
+  for (const id of ['ruined_portal', 'dungeon', 'amethyst_geode', 'camp', 'trail_ruins', 'stronghold']) {
+    const expedition = findExpedition(id);
+    assert.equal(removesSpawnedMob(expedition, wild({ isMonster: true })), true, `${id}: a wild zombie`);
+    assert.equal(removesSpawnedMob(expedition, wild()), true, `${id}: a wild cow or bat`);
+  }
+  const portal = findExpedition('ruined_portal');
+  assert.equal(removesSpawnedMob(portal, wild({ isMonster: true, ours: true })), false, 'the expedition\'s own monsters');
+  assert.equal(removesSpawnedMob(portal, wild({ cause: 'Born' })), false, 'bred by players');
+  assert.equal(removesSpawnedMob(portal, wild({ cause: 'Loaded' })), false, 'already there');
+  assert.equal(removesSpawnedMob(portal, wild({ isMob: false })), false, 'items, arrows, armour stands');
+  const chamber = findExpedition('trial_chamber');
+  assert.equal(removesSpawnedMob(chamber, wild({ isMonster: true })), false, 'trial spawner monsters stay');
+  assert.equal(removesSpawnedMob(chamber, wild()), true, 'but no animals or bats');
+  assert.equal(removesSpawnedMob(null, wild()), false, 'outside expeditions');
+});

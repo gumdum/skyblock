@@ -13,7 +13,7 @@ import {
 } from '../../../infrastructure/persistence/dynamic-properties/expedition-repositories.js';
 import { createCompanionBus } from '../../../infrastructure/bedrock/script-events/companion-bus.js';
 import { createMover, presenceOf } from '../../../infrastructure/bedrock/players/teams-gateways.js';
-import { countMobsNear, frameEyes, spawnMob } from '../../../infrastructure/bedrock/world/expedition-gateways.js';
+import { EXPEDITION_MOB_TAG, countMobsNear, frameEyes, spawnMob } from '../../../infrastructure/bedrock/world/expedition-gateways.js';
 import { createTickingAreaLoader } from '../../../infrastructure/chunk-loading/ticking-area-loader.js';
 import { createExpeditionWriter } from '../../../infrastructure/structure-placement/expedition-writer.js';
 import { createConsoleLog } from '../../../infrastructure/server/report-line.js';
@@ -268,17 +268,23 @@ function start() {
     }
   });
 
-  // ---- Expedition Island is not for building on ------------------------------------------------
+  // ---- Expedition Island and the exit arches are not for building on ---------------------------
   const lastWarning = new Map();
   function guard(event, player, block) {
-    if (!block?.location || !isExpeditionGround(block.location, block.dimension?.id)) {
+    if (!block?.location) {
+      return;
+    }
+    const dimensionId = block.dimension?.id;
+    const island = isExpeditionGround(block.location, dimensionId);
+    if (!island && !expeditions.isExitArch(block.location, dimensionId)) {
       return;
     }
     event.cancel = true;
     const now = system.currentTick;
     if (now - (lastWarning.get(player.id) ?? -WARNING_COOLDOWN_TICKS) >= WARNING_COOLDOWN_TICKS) {
       lastWarning.set(player.id, now);
-      system.run(() => player.sendMessage(say('§7Expedition Island is not for building on.')));
+      const text = island ? '§7Expedition Island is not for building on.' : '§7The way out stays as it is.';
+      system.run(() => player.sendMessage(say(text)));
     }
   }
   world.beforeEvents.playerBreakBlock.subscribe(event => guard(event, event.player, event.block));
@@ -300,6 +306,33 @@ function start() {
           player.sendMessage(say('§7Your expedition was cleared while you were away, so you are back at its gate.'));
         }
       }, 20);
+    }
+  });
+  // No wild mobs in an expedition: anything that spawns there and does not belong is removed at once.
+  world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
+    try {
+      if (!entity?.isValid || entity.typeId === 'minecraft:player') {
+        return;
+      }
+      const dimensionId = entity.dimension.id;
+      if (!expeditions.instanceAt(entity.location, dimensionId)) {
+        return;
+      }
+      const family = entity.getComponent('minecraft:type_family');
+      const has = name => family?.hasTypeFamily(name) === true;
+      const wild = expeditions.removesMob({
+        isMob: has('mob') && !has('inanimate'), // armour stands are "mob" too
+        isMonster: has('monster'),
+        ours: entity.hasTag(EXPEDITION_MOB_TAG),
+        cause,
+        position: entity.location,
+        dimensionId,
+      });
+      if (wild) {
+        entity.remove();
+      }
+    } catch {
+      // An entity that is already gone needs nothing done.
     }
   });
   world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
