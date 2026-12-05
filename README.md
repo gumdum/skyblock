@@ -15,13 +15,14 @@ animals. Bridge out to them, gather what you need, and grow your corner of the s
 - **Your islands, protected.** Only you and your team can build on them.
 - **Teams and visiting.** Invite friends as members or co-owners, warp to other
   players' open islands, close yours to visitors, kick or ban, and chat with your team.
-- **Expeditions.** Gates on Expedition Island lead to private dungeons, trial
+- **Expeditions.** Gates on Expedition Island lead to a floating dungeon, trial
   chambers, trail ruins, a stronghold with the End portal, and more, opened as you
-  finish challenges. Each team keeps its own copy of each for good.
+  rank up the challenge tiers. Each team keeps its own copy of each for good.
 - **Ore generators.** Your cobblestone generator sometimes makes ore; upgrade it
   through five tiers, all the way to diamonds.
-- **Challenges and daily rewards.** 31 challenges with rewards, a daily reward
-  streak, and a starter kit for new players.
+- **Challenges and daily rewards.** 31 challenges with rewards in four tiers,
+  each finished with a Rank Up that spends experience levels for the tier's title,
+  plus a daily reward streak and a starter kit for new players.
 - **Waypoints and hardcore hearts.** Save spots and follow the arrow home; Hardcore
   players see hardcore hearts.
 - **Its own Vibrant Visuals look.** Golden sunrises and sunsets, soft haze below
