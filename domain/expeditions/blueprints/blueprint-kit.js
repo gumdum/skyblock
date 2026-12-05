@@ -6,9 +6,9 @@
 //   { op: 'replace', from, to, block, only }  a fill that only changes blocks listed in `only`
 //   { op: 'structure', at, name }        one of the add-on's own .mcstructure files (a configured
 //                                        monster spawner, a glowing sign)
-//   { op: 'mob', at, type }              one of the expedition's own mobs, kept for good (the
-//                                        outpost's captain and its caged allay); `type` may carry
-//                                        a spawn event, as in minecraft:pillager<event>
+//   { op: 'mob', at, type, event? }      one of the expedition's own mobs, kept for good (the
+//                                        outpost's captain and its caged allay); `event` is a
+//                                        spawn event, such as the one that makes a captain
 // and a layout: where players arrive, the exit pad that sends them back to their gate, and the
 // spots where the expedition's own monsters appear.
 
@@ -20,7 +20,7 @@ export const loot = (at, table) => ({ op: 'loot', at, table });
 export const offset = (centre, dx, dy, dz) => ({ x: centre.x + dx, y: centre.y + dy, z: centre.z + dz });
 export const replace = (from, to, id, only) => ({ op: 'replace', from, to, block: id, only });
 export const structure = (at, name) => ({ op: 'structure', at, name });
-export const mob = (at, type) => ({ op: 'mob', at, type });
+export const mob = (at, type, event) => (event ? { op: 'mob', at, type, event } : { op: 'mob', at, type });
 
 // Ground is only there to stand on (Gumdum, 2026-12-04): every expedition's ground ends up as
 // bedrock, so nobody carries home dirt, grass, or stone they did not earn. Blueprints build their

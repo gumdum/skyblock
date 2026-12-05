@@ -48,7 +48,7 @@
   of the camp's wool away, and hangs a glowing sign over every gate (see
   [Expeditions](expeditions.md)). 0.3.0 opens the Pillager Outpost gate at the
   Builder rank: a watchtower with its captain, loot chest, caged allay, and
-  returning pillagers.
+  returning pillagers; 0.3.1 makes the captain appear on Bedrock 1.26.
 
 ## Planned
 

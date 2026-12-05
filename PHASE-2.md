@@ -809,9 +809,13 @@ camp: `domain/expeditions/blueprints/outpost.js`.
 - **Defaults Claude chose (change any):** the vanilla loot table (crossbow, arrows,
   wheat, carrots, potatoes, dark oak logs, and the rest; logs and crops could help a
   challenge or two), 5 pillagers, the allay, and the tower's shape.
-- **Not settled without a player:** whether the spawned captain carries its banner,
-  and whether `minecraft:pillager<minecraft:spawn_as_illager_captain>` works in
-  `spawnEntity` (if not, the writer logs a warning once and the deck has no captain).
+- **Live check (0.3.0, 2026-12-05):** an operator test copy built, but Bedrock
+  1.26.66.1 refused the captain: "Spawn event set via the entity identifier is
+  deprecated, use spawnEvent in SpawnEntityOptions instead". 0.3.1 passes
+  `spawnEvent: 'minecraft:spawn_as_illager_captain'` in the spawn options. The fake
+  now refuses `type<event>` the same way. Nobody had started a Pillager Outpost
+  before 0.3.1 went live.
+- **Not settled without a player:** whether the spawned captain carries its banner.
 
 Teams 0.1.1 (same release): a player sent to the lobby is always told why when the
 reason changes (closed, then banned, within 5 seconds, showed only the first); and the

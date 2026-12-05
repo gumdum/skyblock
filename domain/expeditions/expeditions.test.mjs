@@ -336,7 +336,7 @@ test('the camp holds two wool at most', () => {
 });
 
 test('the pillager outpost: a tower with a ladder, the loot chest and captain on its deck, a caged allay', async () => {
-  const { pillagerOutpost, CAPTAIN_TYPE, CAGE, DECK_FLOOR } = await import('./blueprints/outpost.js');
+  const { pillagerOutpost, CAPTAIN_EVENT, CAGE, DECK_FLOOR } = await import('./blueprints/outpost.js');
   const centre = instanceCentre(2);
   const steps = pillagerOutpost.steps(centre, findExpedition('pillager_outpost'), 42);
   const world = play(steps);
@@ -352,7 +352,8 @@ test('the pillager outpost: a tower with a ladder, the loot chest and captain on
   assert.equal(chest.at.y, 63 + DECK_FLOOR + 1);
   assert.deepEqual(steps[steps.indexOf(chest) + 1], { op: 'loot', at: chest.at, table: 'chests/pillager_outpost' });
   const mobs = steps.filter(step => step.op === 'mob');
-  assert.deepEqual(mobs.map(step => step.type), ['minecraft:allay', CAPTAIN_TYPE]);
+  assert.deepEqual(mobs.map(step => [step.type, step.event]), [['minecraft:allay', undefined], ['minecraft:pillager', CAPTAIN_EVENT]]);
+  assert.ok(mobs.every(step => !step.type.includes('<')), 'Bedrock 1.26 refuses type<event>');
   assert.equal(Math.floor(mobs[0].at.x) - centre.x, CAGE.dx);
   assert.equal(mobs[1].at.y, 63 + DECK_FLOOR + 1, 'the captain waits on the deck');
   assert.ok(steps.indexOf(mobs[0]) > steps.findLastIndex(step => step.op !== 'mob'), 'mobs come after their ground and cage');

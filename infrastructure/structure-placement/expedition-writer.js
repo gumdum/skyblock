@@ -119,14 +119,15 @@ export function createExpeditionWriter({ dimension, BlockVolume, BlockPermutatio
           return WriteResult.UNLOADED;
         }
         try {
+          const event = step.event ? { spawnEvent: step.event } : {};
           let entity;
           try {
-            entity = dimension.spawnEntity(step.type, step.at, { initialPersistence: true });
+            entity = dimension.spawnEntity(step.type, step.at, { initialPersistence: true, ...event });
           } catch (error) {
             if (/unloaded/i.test(String(error))) {
               return WriteResult.UNLOADED;
             }
-            entity = dimension.spawnEntity(step.type, step.at);
+            entity = dimension.spawnEntity(step.type, step.at, event);
           }
           entity?.addTag?.(EXPEDITION_MOB_TAG);
           return WriteResult.OK;

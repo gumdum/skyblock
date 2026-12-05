@@ -17,7 +17,8 @@ export const ROOF = 15;
 export const CAGE = Object.freeze({ dx: 8, dz: 0 });
 export const CHEST = Object.freeze({ dx: -2, dz: 2 });
 export const CAPTAIN = Object.freeze({ dx: 1, dz: 1 });
-export const CAPTAIN_TYPE = 'minecraft:pillager<minecraft:spawn_as_illager_captain>';
+// Bedrock 1.26 refuses 'type<event>' in spawnEntity; the event goes in the spawn options.
+export const CAPTAIN_EVENT = 'minecraft:spawn_as_illager_captain';
 // Open ground round the tower where pillagers appear.
 export const PILLAGER_SPOTS = Object.freeze([[-6, 0], [0, -6], [-5, -5], [5, -4], [-5, 5]]);
 
@@ -107,7 +108,7 @@ export const pillagerOutpost = Object.freeze({
     steps.push(...exitSteps(layout));
     // Its own mobs last, once there is ground and a cage to hold them: the allay and the captain.
     steps.push(mob({ x: base.x + CAGE.dx + 0.5, y: GROUND + 1, z: base.z + CAGE.dz + 0.5 }, 'minecraft:allay'));
-    steps.push(mob({ x: base.x + CAPTAIN.dx + 0.5, y: GROUND + DECK_FLOOR + 1, z: base.z + CAPTAIN.dz + 0.5 }, CAPTAIN_TYPE));
+    steps.push(mob({ x: base.x + CAPTAIN.dx + 0.5, y: GROUND + DECK_FLOOR + 1, z: base.z + CAPTAIN.dz + 0.5 }, 'minecraft:pillager', CAPTAIN_EVENT));
     return steps;
   },
 });

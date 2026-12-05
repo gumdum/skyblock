@@ -111,8 +111,11 @@ const overworld = {
     }
   },
   placeFeature: () => false,
-  // Keeps the spawn options and tags; 'minecraft:pillager<event>' keeps its event in `type`.
+  // Keeps the spawn options and tags. Like Bedrock 1.26, refuses a spawn event in the type.
   spawnEntity(type, location, options) {
+    if (type.includes('<')) {
+      throw new Error('Invalid identifier: Spawn event set via the entity identifier is deprecated, use spawnEvent in SpawnEntityOptions instead.');
+    }
     const entity = { type, location: { ...location }, options, tags: new Set(), addTag(tag) { this.tags.add(tag); } };
     entities.push(entity);
     return entity;

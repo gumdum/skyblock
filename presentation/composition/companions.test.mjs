@@ -417,8 +417,9 @@ test('a player travels to Expedition Island, opens a gate with challenges, and r
 test('an operator test copy of the pillager outpost brings its captain, its allay, and its loot', async () => {
   const persistent = type => fake.entities.find(entity => entity.type === type && entity.options?.initialPersistence === true);
   fake.system.sendScriptEvent('skyblock_expeditions:test', 'pillager_outpost');
-  await until(() => persistent('minecraft:pillager<minecraft:spawn_as_illager_captain>'), 6000);
-  const captain = persistent('minecraft:pillager<minecraft:spawn_as_illager_captain>');
+  await until(() => persistent('minecraft:pillager'), 6000);
+  const captain = persistent('minecraft:pillager');
+  assert.equal(captain.options.spawnEvent, 'minecraft:spawn_as_illager_captain');
   const allay = persistent('minecraft:allay');
   assert.ok(captain.tags.has('gsb_expedition_mob') && allay?.tags.has('gsb_expedition_mob'), 'its own mobs are tagged, so the no-wild-mobs check keeps them');
   const square = instanceIndexAt(captain.location, 'minecraft:overworld');
