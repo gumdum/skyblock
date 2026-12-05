@@ -36,9 +36,13 @@ export const WildMobs = Object.freeze({ NONE: 'none', SPAWNER_MONSTERS: 'spawner
 
 // Whether a mob that just appeared in an expedition is removed at once. Only living mobs that
 // spawned there count: never items, arrows, armour stands, mobs that walked or loaded in, mobs a
-// player bred, or the expedition's own mobs.
-export function removesSpawnedMob(expedition, { isMob, isMonster, ours, cause }) {
+// player bred, the expedition's own mobs, or the kinds it keeps (`keepsMobs`: the village's iron
+// golems and cats, so an iron farm there works).
+export function removesSpawnedMob(expedition, { isMob, isMonster, ours, cause, typeId }) {
   if (!expedition || isMob !== true || ours === true || cause !== 'Spawned') {
+    return false;
+  }
+  if (typeId && expedition.keepsMobs?.includes(typeId)) {
     return false;
   }
   return expedition.wildMobs === WildMobs.SPAWNER_MONSTERS ? isMonster !== true : true;
@@ -54,6 +58,14 @@ const { JIGSAW, FEATURE, BUILT } = ExpeditionKind;
 // opens only once a whole challenge tier is done (Gumdum, 2026-12-04: the full Sprout title, and so on),
 // not when the next tier opens.
 export const EXPEDITIONS = Object.freeze([
+  expedition('village', 'Village', BUILT, tierRank('settler'), {
+    blurb: 'A plains village with eight villagers, their beds and workstations, two fields, and an iron golem. Trade for emeralds, then take villagers home from the exit pad: two at a time, each for 64 emeralds, 1 diamond, and 10 levels.',
+    gateBlock: 'minecraft:oak_log', veil: 'minecraft:lime_stained_glass',
+    keepsMobs: Object.freeze(['minecraft:iron_golem', 'minecraft:cat']),
+    // Farmland breaks into dirt, and the ground is bedrock so that no expedition is a dirt mine.
+    lockedBlocks: Object.freeze(['minecraft:farmland', 'minecraft:dirt']),
+    takesVillagersHome: true,
+  }),
   expedition('ruined_portal', 'Ruined Portal', BUILT, tierRank('sprout'), {
     blurb: 'A broken Nether portal on a scrap of netherrack: obsidian, gold, lava, and a chest worth looting.',
     gateBlock: 'minecraft:crying_obsidian', veil: 'minecraft:magenta_stained_glass',

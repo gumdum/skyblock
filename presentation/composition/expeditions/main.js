@@ -2,7 +2,7 @@
 // the lobby, a gate for each structure, and a permanent copy of each for every team, in their own
 // page of the Gumdum Realm Book. Gates open as players finish challenges (CHALLENGE_FACT from
 // gumdum_skyblock_challenges); teams come from gumdum_skyblock_protection's TEAM_FACT.
-import { world, system, BlockPermutation, BlockVolume } from '@minecraft/server';
+import { world, system, BlockPermutation, BlockVolume, ItemStack } from '@minecraft/server';
 import { ActionFormData, ModalFormData, MessageFormData } from '@minecraft/server-ui';
 
 import { ADDON_VERSION } from './version.js';
@@ -13,7 +13,11 @@ import {
 } from '../../../infrastructure/persistence/dynamic-properties/expedition-repositories.js';
 import { createCompanionBus } from '../../../infrastructure/bedrock/script-events/companion-bus.js';
 import { createMover, presenceOf } from '../../../infrastructure/bedrock/players/teams-gateways.js';
-import { EXPEDITION_MOB_TAG, clearNetherPortals, countMobsNear, frameEyes, spawnMob } from '../../../infrastructure/bedrock/world/expedition-gateways.js';
+import {
+  EXPEDITION_MOB_TAG, clearNetherPortals, countMobsNear, frameEyes, sendVillager, spawnMob, villagersIn,
+} from '../../../infrastructure/bedrock/world/expedition-gateways.js';
+import { createCarried } from '../../../infrastructure/bedrock/players/generator-gateways.js';
+import { createExperience } from '../../../infrastructure/bedrock/players/challenge-gateways.js';
 import { createTickingAreaLoader } from '../../../infrastructure/chunk-loading/ticking-area-loader.js';
 import { createExpeditionWriter } from '../../../infrastructure/structure-placement/expedition-writer.js';
 import { createConsoleLog } from '../../../infrastructure/server/report-line.js';
@@ -23,6 +27,7 @@ import {
 } from '../../../application/ports/skyblock-companion-contract.js';
 import { createExpeditions } from '../../../application/use-cases/expeditions/expeditions.js';
 import { createInstanceBuilder } from '../../../application/use-cases/expeditions/instance-builder.js';
+import { createVillagerTrips } from '../../../application/use-cases/expeditions/villager-trips.js';
 import { findExpedition } from '../../../domain/expeditions/expedition-catalog.js';
 import { isExpeditionGround, isOnIsland } from '../../../domain/expeditions/expedition-island.js';
 import { isRingComplete, isRingFrame, portalSteps } from '../../../domain/expeditions/end-portal.js';
@@ -38,6 +43,10 @@ export const EXPEDITION_AREA_NAME = 'skyblock_expedition';
 const PAD_CHECK_TICKS = 10;
 // How often everyone is checked for standing in a copy they did not come into by its gate.
 const STRAY_CHECK_TICKS = 20;
+// The landing spot for villagers going home is loaded with its own ticking area first; this long
+// at most, then the trip is called off with nothing paid.
+const VILLAGER_LOAD_TICKS = 200;
+const VILLAGER_AREA_NAME = 'skyblock_villagers';
 const UPKEEP_TICKS = 100;
 const WARNING_COOLDOWN_TICKS = 100;
 const OVERWORLD = 'minecraft:overworld';
@@ -131,6 +140,77 @@ function start() {
 
   const where = player => ({ playerId: player.id, position: player.location, dimensionId: player.dimension.id, onGround: player.isOnGround === true });
 
+  // ---- villagers home from the Village's exit pad ------------------------------------------------
+  const trips = createVillagerTrips({ carried: createCarried({ world, ItemStack, log }), experience: createExperience({ world }) });
+  const villagerLoader = createTickingAreaLoader({ dimension: overworld, log, name: VILLAGER_AREA_NAME });
+  let villagerTrip = null; // one at a time: the landing spot's ticking area is shared
+  const villagersOnPadOf = player => {
+    const box = expeditions.villagerPadAt(player.location, player.dimension.id);
+    return box ? villagersIn(overworld, box) : null;
+  };
+  // What the exit pad menu shows about villagers, or null outside the Village.
+  function villagerView(player) {
+    const villagers = villagersOnPadOf(player);
+    return villagers ? trips.quote({ playerId: player.id, count: villagers.length }) : null;
+  }
+  function spawnOf(player) {
+    try {
+      const spawn = player.getSpawnPoint?.();
+      return spawn ? { location: { x: spawn.x, y: spawn.y, z: spawn.z }, dimensionId: spawn.dimension?.id } : null;
+    } catch {
+      return null;
+    }
+  }
+  function sendVillagersHome(player) {
+    if (villagerTrip) {
+      player.sendMessage(say('§7Another villager trip is on its way. Try again in a few seconds.'));
+      return;
+    }
+    const count = villagersOnPadOf(player)?.length ?? 0;
+    const landing = attempt(player, () => trips.check({ playerId: player.id, count, spawn: spawnOf(player) }));
+    if (!landing) {
+      return;
+    }
+    const area = { min: { x: Math.floor(landing.x) - 1, y: Math.floor(landing.y), z: Math.floor(landing.z) - 1 }, max: { x: Math.floor(landing.x) + 1, y: Math.floor(landing.y), z: Math.floor(landing.z) + 1 } };
+    villagerLoader.request(area);
+    player.sendMessage(say('§7Getting your spawn point ready for the villagers...'));
+    const started = system.currentTick;
+    villagerTrip = system.runInterval(() => {
+      const done = () => {
+        system.clearRun(villagerTrip);
+        villagerTrip = null;
+        system.runTimeout(() => villagerLoader.release(), 100);
+      };
+      if (!player.isValid) {
+        done();
+        return;
+      }
+      if (!villagerLoader.isReady(area)) {
+        if (system.currentTick - started > VILLAGER_LOAD_TICKS) {
+          player.sendMessage(say('§cYour spawn point would not load, so the villagers stayed. Nothing was paid.'));
+          done();
+        }
+        return;
+      }
+      done();
+      // Everything again, in this one tick: who is on the pad now, the spot, and the price.
+      const villagers = villagersOnPadOf(player) ?? [];
+      const spot = attempt(player, () => trips.check({ playerId: player.id, count: villagers.length, spawn: spawnOf(player) }));
+      if (!spot) {
+        return;
+      }
+      const moved = villagers.filter(villager => sendVillager(villager, spot, overworld, log)).length;
+      attempt(player, () => trips.charge({ playerId: player.id, count: moved }));
+      if (moved) {
+        player.sendMessage(say(`§a${moved === 1 ? 'Your villager is' : `Your ${moved} villagers are`} at your spawn point. §7Paid ${trips.quote({ playerId: player.id, count: moved }).text}.`));
+        log.info(`${player.name} took ${moved} villager${moved === 1 ? '' : 's'} home.`);
+      }
+      if (moved < villagers.length) {
+        player.sendMessage(say('§cA villager could not be moved, and was not paid for.'));
+      }
+    }, 5);
+  }
+
   const controls = {
     travel(player) {
       const arrival = attempt(player, () => expeditions.travel(where(player)));
@@ -158,6 +238,7 @@ function start() {
         player.sendMessage(say(`§eBuilding ${whose} ${findExpedition(gateId).title}. You will be told when it is ready.`));
       }
     },
+    sendVillagersHome,
     enter(player, index, { skipWarning = false } = {}) {
       const entry = attempt(player, () => expeditions.enter({ playerId: player.id, index, onGround: player.isOnGround === true, skipWarning }));
       if (entry && mover.move(player, entry.arrival, { dimension: overworld })) {
@@ -217,7 +298,7 @@ function start() {
       }
       padOf.set(player.id, pad);
       if (pad === 'exit') {
-        forms.openExit(player);
+        forms.openExit(player, villagerView(player));
       } else if (pad) {
         forms.openGate(player, pad);
       }
@@ -289,7 +370,20 @@ function start() {
       system.run(() => player.sendMessage(say(text)));
     }
   }
-  world.beforeEvents.playerBreakBlock.subscribe(event => guard(event, event.player, event.block));
+  world.beforeEvents.playerBreakBlock.subscribe(event => {
+    const { player, block } = event;
+    if (block?.location && expeditions.isLockedBlock(block.location, block.dimension?.id, block.typeId)) {
+      // The village's farmland (and the dirt it turns into when trampled) stays: no dirt mine.
+      event.cancel = true;
+      const now = system.currentTick;
+      if (now - (lastWarning.get(player.id) ?? -WARNING_COOLDOWN_TICKS) >= WARNING_COOLDOWN_TICKS) {
+        lastWarning.set(player.id, now);
+        system.run(() => player.sendMessage(say('§7The village\'s farmland stays. Till trampled dirt with a hoe.')));
+      }
+      return;
+    }
+    guard(event, player, block);
+  });
   world.beforeEvents.playerInteractWithBlock.subscribe(event => {
     if (!event.itemStack) {
       return;
@@ -357,6 +451,7 @@ function start() {
       const wild = expeditions.removesMob({
         isMob: has('mob') && !has('inanimate'), // armour stands are "mob" too
         isMonster: has('monster'),
+        typeId: entity.typeId,
         ours: entity.hasTag(EXPEDITION_MOB_TAG),
         cause,
         position: entity.location,

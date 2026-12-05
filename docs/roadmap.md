@@ -50,6 +50,8 @@
   Builder rank: a watchtower with its captain, loot chest, caged allay, and
   returning pillagers; 0.3.1 makes the captain appear on Bedrock 1.26. 0.3.2 makes the gate the only way
   in: no fire or Nether portals in an expedition, and strays are sent back to the gate.
+  0.4.0 opens the Village gate at the Settler rank, with villagers to take home from
+  its exit pad.
 
 ## Planned
 
@@ -65,6 +67,6 @@ its own `gumdum_skyblock_<name>` add-on.
 - `gumdum_skyblock_achievements`: achievements across Gumdum servers.
 - `gumdum_skyblock_economy`: island coins, a shop, player trading, and an auction house.
 - A Skyblock-style Nether.
-- More expeditions: village, shipwreck with a treasure map and
+- More expeditions: shipwreck with a treasure map and
   buried treasure, desert and jungle temples, mineshaft, ocean monument, woodland
   mansion, and ancient city.

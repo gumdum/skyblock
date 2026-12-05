@@ -99,7 +99,7 @@ is ignored):
 | `scriptevent skyblock:debug-build` | Builds a test set of islands in the next free slot, owned by "Build Test"; never announced |
 | `scriptevent skyblock:debug-retire <slot>` | Retires a test set of islands (only test slots) |
 | `scriptevent skyblock:debug-purge <slot>` | Ends the seven days of a retired test set so it is cleared next (only test slots) |
-| `scriptevent skyblock_expeditions:test <id>` | Builds a test expedition owned by "Operator" (ids: `ruined_portal`, `dungeon`, `amethyst_geode`, `camp`, `trail_ruins`, `trial_chamber`, `pillager_outpost`, `stronghold`); the log says when it is ready. To look round one, be in Creative or Spectator: anyone else in a copy they did not enter by its gate is sent back to the gate |
+| `scriptevent skyblock_expeditions:test <id>` | Builds a test expedition owned by "Operator" (ids: `village`, `ruined_portal`, `dungeon`, `amethyst_geode`, `camp`, `trail_ruins`, `trial_chamber`, `pillager_outpost`, `stronghold`); the log says when it is ready. To look round one, be in Creative or Spectator: anyone else in a copy they did not enter by its gate is sent back to the gate |
 | `scriptevent skyblock_expeditions:end` | Clears the Operator's test expeditions (players' copies are never cleared) |
 
 To look at an island from the console without a player nearby, load it first:

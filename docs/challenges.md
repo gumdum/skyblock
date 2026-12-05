@@ -43,7 +43,7 @@ tier's page. It spends experience levels, and they are gone once you pay:
 | Rank Up | Costs | Opens |
 |---|---|---|
 | 🌱 Sprout | 10 levels | the Settler tier, and the Sprout expeditions (Ruined Portal, Dungeon, Amethyst Geode, Camp) |
-| 🏡 Settler | 20 levels | the Builder tier, and the Trail Ruins |
+| 🏡 Settler | 20 levels | the Builder tier, the Village, and the Trail Ruins |
 | 🧱 Builder | 30 levels | the Master tier, the Pillager Outpost, and the Trial Chamber |
 | 💎 Master | 40 levels | the Stronghold (and through it, the End) |
 

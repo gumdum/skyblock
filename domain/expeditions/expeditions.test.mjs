@@ -366,6 +366,85 @@ test('the pillager outpost: a tower with a ladder, the loot chest and captain on
   assert.equal(removesSpawnedMob(findExpedition('pillager_outpost'), { isMob: true, isMonster: true, ours: false, cause: 'Spawned' }), true, 'wild pillagers are removed');
 });
 
+test('the village: beds that hold together, a workstation and villager per house, watered fields', async () => {
+  const { village, HOUSES, FIELDS, BED_DIRECTION, VILLAGER_TYPE, VILLAGER_EVENT, jobEvent } = await import('./blueprints/village.js');
+  const centre = instanceCentre(3);
+  const steps = village.steps(centre, findExpedition('village'), 7);
+  const world = play(steps);
+  const key = at => `${at.x},${at.y},${at.z}`;
+  // Each bed: a foot, then its head one block the way `direction` points.
+  const toward = { [BED_DIRECTION.south]: [0, 1], [BED_DIRECTION.west]: [-1, 0], [BED_DIRECTION.north]: [0, -1], [BED_DIRECTION.east]: [1, 0] };
+  const beds = steps.filter(step => step.block === 'minecraft:bed');
+  const feet = beds.filter(step => !step.states.head_piece_bit);
+  assert.equal(feet.length, HOUSES.reduce((sum, house) => sum + house.beds, 0));
+  assert.equal(feet.length, 10, 'ten beds: room to breed');
+  for (const foot of feet) {
+    const [dx, dz] = toward[foot.states.direction];
+    const head = beds.find(step => step.states.head_piece_bit && step.at.x === foot.at.x + dx && step.at.z === foot.at.z + dz && step.at.y === foot.at.y);
+    assert.ok(head, `the bed at ${key(foot.at)} has its head where its direction points`);
+    assert.equal(head.states.direction, foot.states.direction);
+    assert.equal(world.get(key(foot.at)), 'minecraft:bed');
+  }
+  const villagers = steps.filter(step => step.op === 'mob' && step.type === VILLAGER_TYPE);
+  assert.equal(villagers.length, HOUSES.length, 'a villager for each house');
+  assert.ok(villagers.every(step => step.event === VILLAGER_EVENT), 'spawned unemployed');
+  assert.deepEqual(villagers.map(step => step.then), HOUSES.map(house => jobEvent(house.job)), 'then given the house\'s job');
+  // The fence round the hill's edge is unbroken: villagers cannot wander into the void.
+  for (let d = -32; d <= 31; d += 1) {
+    for (const [dx, dz] of [[d, -32], [d, 31], [-32, d], [31, d]]) {
+      assert.equal(world.get(`${centre.x + dx},64,${centre.z + dz}`), 'minecraft:oak_fence', `fence at ${dx}, ${dz}`);
+    }
+  }
+  for (const villager of villagers) {
+    const cell = { x: Math.floor(villager.at.x), y: villager.at.y, z: Math.floor(villager.at.z) };
+    assert.ok(!world.get(key(cell)) || world.get(key(cell)) === 'minecraft:air', 'villagers start in open air');
+    assert.equal(world.get(key({ ...cell, y: cell.y - 1 })), 'minecraft:cobblestone', 'on a house floor');
+  }
+  for (const house of HOUSES) {
+    assert.ok(steps.some(step => step.block === house.station), `a ${house.station}`);
+  }
+  assert.ok(steps.some(step => step.op === 'mob' && step.type === 'minecraft:iron_golem'));
+  assert.ok(steps.some(step => step.block === 'minecraft:bell'));
+  // Farmland is wet and within four blocks of its field's water; a crop grows on each.
+  for (const fieldSpec of FIELDS) {
+    const water = { x: centre.x + fieldSpec.dx, y: 63, z: centre.z + fieldSpec.dz };
+    assert.equal(world.get(key(water)), 'minecraft:water');
+    const plots = steps.filter(step => step.block === 'minecraft:farmland' && Math.abs(step.at.x - water.x) <= 4 && Math.abs(step.at.z - water.z) <= 4);
+    assert.equal(plots.length, 80);
+    for (const plot of plots) {
+      assert.equal(plot.states.moisturized_amount, 7);
+      assert.ok(fieldSpec.crops.includes(world.get(key({ ...plot.at, y: 64 }))), 'a crop on the farmland');
+    }
+  }
+  const vill = findExpedition('village');
+  assert.equal(vill.unlock.tier, 'settler');
+  assert.equal(removesSpawnedMob(vill, { isMob: true, isMonster: false, ours: false, cause: 'Spawned', typeId: 'minecraft:iron_golem' }), false, 'golems stay: an iron farm works');
+  assert.equal(removesSpawnedMob(vill, { isMob: true, isMonster: true, ours: false, cause: 'Spawned', typeId: 'minecraft:zombie' }), true, 'a zombie siege does not');
+  assert.ok(vill.lockedBlocks.includes('minecraft:farmland') && vill.takesVillagersHome);
+});
+
+test('villagers home: two at a time, 64 emeralds, 1 diamond, and 10 levels each, to a real spawn point', async () => {
+  const trips = await import('./villager-trips.js');
+  const two = trips.fareFor(2);
+  assert.deepEqual(two.items.map(line => [line.item, line.count]), [['minecraft:emerald', 128], ['minecraft:diamond', 2]]);
+  assert.equal(two.levels, 20);
+  assert.equal(trips.fareText(trips.fareFor(1)), '64 emeralds, 1 diamond, and 10 levels');
+  assert.equal(trips.shortOf(two, { counts: { 'minecraft:emerald': 128, 'minecraft:diamond': 2 }, level: 20 }), null);
+  assert.deepEqual(trips.shortOf(two, { counts: { 'minecraft:emerald': 100 }, level: 25 }), { items: [{ item: 'minecraft:emerald', count: 28 }, { item: 'minecraft:diamond', count: 2 }], levels: 0 });
+  assert.throws(() => trips.checkCanPay(trips.fareFor(1), { counts: { 'minecraft:emerald': 64, 'minecraft:diamond': 1 }, level: 9 }), { code: 'cannot_pay', message: 'You need 1 level more.' });
+  assert.throws(() => trips.checkVillagerCount(0), { code: 'no_villagers' });
+  assert.throws(() => trips.checkVillagerCount(3), { code: 'too_many_villagers' });
+  assert.doesNotThrow(() => trips.checkVillagerCount(2));
+  const nowhere = () => false;
+  assert.deepEqual(trips.villagerLanding({ location: { x: 10.2, y: 70, z: -5.7 }, dimensionId: 'minecraft:overworld' }, nowhere), { x: 10.5, y: 70.6, z: -5.5 });
+  assert.throws(() => trips.villagerLanding(null, nowhere), { code: 'no_spawn' });
+  assert.throws(() => trips.villagerLanding({ location: { x: 0, y: 70, z: 0 }, dimensionId: 'minecraft:nether' }, nowhere), { code: 'bad_spawn' });
+  assert.throws(() => trips.villagerLanding({ location: { x: 0, y: 70, z: 0 }, dimensionId: 'minecraft:overworld' }, () => true), { code: 'bad_spawn' });
+  const box = trips.villagerPadBox([{ x: -1, y: 63, z: 16 }, { x: 0, y: 63, z: 16 }, { x: 1, y: 63, z: 16 }]);
+  assert.deepEqual(box, { min: { x: -2, y: 64, z: 15 }, max: { x: 2, y: 66, z: 17 } });
+  assert.ok(trips.isVillager('minecraft:villager_v2') && !trips.isVillager('minecraft:zombie_villager_v2'));
+});
+
 test('the exit arch box covers every block of every exit', async () => {
   const { BLUEPRINTS } = await import('./blueprints/index.js');
   const { exitArchBounds, exitSteps, isInBounds } = await import('./blueprints/blueprint-kit.js');
