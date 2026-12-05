@@ -851,13 +851,21 @@ take home.
   (`clearNetherPortals`). The frame stays. A portal lit some other way (lava
   setting a fire) works once for whoever goes first; a villager pushed through
   before any player would still get out. Rare enough to leave for now.
+- **Deployed 2026-12-05** (nobody online), backup
+  `20261205T131023Z-pre-expeditions-0.3.2`; every add-on ready. Still needs a
+  player: a portal from the Nether into a square (taken out, player sent to the
+  gate), flint and steel refused inside, and an elytra flight into another team's
+  copy.
 
 ### Village: Gumdum's decisions (2026-12-05, not built yet)
 
 - Village next, at the Settler rank.
 - Villagers can be taken home through the exit pad, **two at a time** (two in a boat
-  on the pad), each for emeralds and 10 levels. Gumdum proposed **64 emeralds and 3
-  diamonds** per villager and asked whether that is too much: not settled yet.
+  on the pad). Each villager costs **64 emeralds, 1 diamond, and 10 levels**. Gumdum
+  first proposed 3 diamonds, then took Claude's suggestion of 1: diamonds come
+  steadily only from a Gem generator, which would have made villagers a late goal
+  for a Settler expedition, and two villagers breed at home, so the price is paid
+  about once per island.
 - Players earn the emeralds in the village itself: trading, or an iron farm there,
   so the village's iron golems must not count as wild mobs.
 
