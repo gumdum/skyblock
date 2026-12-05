@@ -188,6 +188,9 @@ from every island. Every detail is in [Expeditions](expeditions.md).
   are invited back.
 - Stand on the lodestone pads inside to leave; you come out in front of the gate. The
   exit arch can't be broken or built on.
+- The gate is the only way in: anyone in a copy they didn't enter through its gate
+  (Nether portal, elytra, ender pearl) is sent back to the gate. Fire can't be lit in
+  an expedition, so neither can a Nether portal.
 - The ground is **bedrock**: only what belongs to the structure can be taken home.
   Buried ones have a stairway down; break through the wall at the bottom.
 - Nothing wild spawns in an expedition: no stray monsters, animals, or bats. Only the

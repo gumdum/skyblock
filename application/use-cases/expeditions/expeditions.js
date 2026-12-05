@@ -392,9 +392,11 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
     return [...targets.values()];
   }
 
-  // A player who logged in inside a copy they may no longer use (they left its team, or it is gone)
-  // goes to its gate, or the island's middle. Returns where to move them, or null to leave them be.
-  function playerRejoined({ playerId, position, dimensionId }) {
+  // A player in a copy they did not come into by its gate (a Nether portal, an elytra, an ender
+  // pearl), or may no longer use (they left its team, or it is gone), goes to its gate, or the
+  // island's middle. Only the copy a player is bound to and may use is theirs to stand in.
+  // Returns where to move them, or null to leave them be.
+  function strayDestination({ playerId, position, dimensionId }) {
     const index = instanceIndexAt(position, dimensionId);
     if (index === null) {
       return null;
@@ -407,6 +409,15 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
     savePoint(normalizeReturnPoint({ ...point, gateId: null, index: null }));
     const gateId = instance?.expeditionId ?? point.gateId;
     return gateId ? gateLayout(gateId).returnSpot : ISLAND_ARRIVAL;
+  }
+
+  // Everyone standing where they do not belong, with where to send them. Creative and Spectator
+  // players (operators looking round, test copies included) are left be.
+  function strays(presence) {
+    return presence
+      .filter(entry => !entry.exempt)
+      .map(entry => ({ playerId: entry.playerId, spot: strayDestination(entry) }))
+      .filter(entry => entry.spot);
   }
 
   // A death ends any trip: the player respawns at home (or starts a new Hardcore run). A Hardcore
@@ -446,7 +457,7 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
 
   return Object.freeze({
     resume, startForOperator, endForOperator, recordPlayer, recordChallenge, recordTeam, gateView, gateAt, start, enter, leave, isOnExit,
-    travel, returnBack, statusOf, upkeep, mobTargets, playerRejoined, playerDied, portalOf, instanceAt,
+    travel, returnBack, statusOf, upkeep, mobTargets, strayDestination, strays, playerDied, portalOf, instanceAt,
     isExitArch, removesMob,
   });
 }

@@ -37,3 +37,8 @@ export function checkMayEnter({ active, unlocked, expedition }) {
     throw new DomainError('locked', `The ${expedition.title} gate is not open for you yet.`);
   }
 }
+
+// Nobody lights a fire in an expedition, so nobody lights a Nether portal there: a portal would be
+// a way in that skips the gate, a way out that skips the exit pad, and a way to carry mobs off.
+export const IGNITION_ITEMS = Object.freeze(['minecraft:flint_and_steel', 'minecraft:fire_charge']);
+export const isIgnitionItem = typeId => IGNITION_ITEMS.includes(typeId);

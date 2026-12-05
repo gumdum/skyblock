@@ -828,3 +828,36 @@ reason changes (closed, then banned, within 5 seconds, showed only the first); a
 team now hears when its owner's islands are retired (Gumdum's answer 2A said so, but
 nothing did it).
 
+### The gate is the only way in (0.3.2, Gumdum: "yes fix portal", 2026-12-05)
+
+Found while planning the Village: copies sit near z = -200 000, so a Nether portal
+built near z = -25 000 in the Nether comes out among them, and nothing checked who
+stood in a copy except at the gate (and at login). A portal inside a copy was also a
+way out that skipped the exit pad, which matters once villagers cost something to
+take home.
+
+- **Strays:** every second, anyone in an expedition square who is not bound to that
+  copy and allowed to use it (the login rule, now applied all the time) goes to its
+  gate, or the island's middle for an empty square. That covers portals, elytras,
+  and ender pearls, and a player removed from the team while inside. Creative and
+  Spectator players are left be (operators looking round test copies).
+  `strays` / `strayDestination` in `application/use-cases/expeditions/expeditions.js`
+  (was `playerRejoined`).
+- **No fire:** flint and steel and fire charges are refused on any block in a square
+  (`isIgnitionItem`, `domain/expeditions/expedition-trips.js`). The Ruined Portal
+  can no longer be lit.
+- **Portals taken out:** when a player leaves the overworld from a square, or comes
+  out into one, every `nether_portal` block within 15 of that spot is turned to air
+  (`clearNetherPortals`). The frame stays. A portal lit some other way (lava
+  setting a fire) works once for whoever goes first; a villager pushed through
+  before any player would still get out. Rare enough to leave for now.
+
+### Village: Gumdum's decisions (2026-12-05, not built yet)
+
+- Village next, at the Settler rank.
+- Villagers can be taken home through the exit pad, **two at a time** (two in a boat
+  on the pad), each for emeralds and 10 levels. Gumdum proposed **64 emeralds and 3
+  diamonds** per villager and asked whether that is too much: not settled yet.
+- Players earn the emeralds in the village itself: trading, or an iron farm there,
+  so the village's iron golems must not count as wild mobs.
+

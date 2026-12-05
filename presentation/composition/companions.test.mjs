@@ -414,6 +414,32 @@ test('a player travels to Expedition Island, opens a gate with challenges, and r
   sam.isOnGround = false;
 });
 
+test('no way into a copy but its gate: no fire, portals taken out, strangers sent back', async () => {
+  const near = (a, b) => Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01 && Math.abs(a.z - b.z) < 0.01;
+  // Sam's dungeon from the test before; Pat is not on Sam's team.
+  const spawner = fake.world.structureManager.placed.find(entry => /spawner_/.test(entry.id));
+  const square = instanceIndexAt(spawner.location, 'minecraft:overworld');
+  const layout = blueprintFor('dungeon').layout(instanceCentre(square));
+  const inside = { x: layout.arrival.x + 0.5, y: layout.arrival.y, z: layout.arrival.z + 0.5 };
+  // Flint and steel on any block in the square is refused.
+  const lit = { ...blockEvent(pat, { x: layout.arrival.x, y: layout.arrival.y - 1, z: layout.arrival.z }), itemStack: { typeId: 'minecraft:flint_and_steel' } };
+  fake.world.beforeEvents.playerInteractWithBlock.fire(lit);
+  assert.equal(lit.cancel, true, 'no fire in an expedition');
+  await until(() => pat.messages.some(text => plain(text).includes('Fire cannot be lit in an expedition')));
+  // Pat comes out of the Nether into Sam's dungeon: the portal Bedrock made goes, and so does Pat.
+  const portal = { x: layout.arrival.x + 3, y: layout.arrival.y + 1, z: layout.arrival.z };
+  fake.world.getDimension().setBlockType(portal, 'minecraft:nether_portal');
+  fake.world.getDimension().setBlockType({ ...portal, y: portal.y - 1 }, 'minecraft:obsidian');
+  pat.location = { ...inside };
+  fake.world.afterEvents.playerDimensionChange.fire({
+    player: pat, fromDimension: { id: 'minecraft:nether' }, fromLocation: { x: 0, y: 64, z: -25000 }, toDimension: { id: 'minecraft:overworld' }, toLocation: { ...inside },
+  });
+  await until(() => near(pat.location, gateLayout('dungeon').returnSpot), 3000);
+  assert.match(plain(pat.messages.at(-1)), /entered by their gates/);
+  assert.equal(fake.world.getDimension().getBlock(portal)?.typeId, 'minecraft:air', 'the portal is out');
+  assert.equal(fake.world.getDimension().getBlock({ ...portal, y: portal.y - 1 })?.typeId, 'minecraft:obsidian', 'its frame stays');
+});
+
 test('an operator test copy of the pillager outpost brings its captain, its allay, and its loot', async () => {
   const persistent = type => fake.entities.find(entity => entity.type === type && entity.options?.initialPersistence === true);
   fake.system.sendScriptEvent('skyblock_expeditions:test', 'pillager_outpost');

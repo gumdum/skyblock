@@ -13,7 +13,7 @@ import {
 } from '../../../infrastructure/persistence/dynamic-properties/expedition-repositories.js';
 import { createCompanionBus } from '../../../infrastructure/bedrock/script-events/companion-bus.js';
 import { createMover, presenceOf } from '../../../infrastructure/bedrock/players/teams-gateways.js';
-import { EXPEDITION_MOB_TAG, countMobsNear, frameEyes, spawnMob } from '../../../infrastructure/bedrock/world/expedition-gateways.js';
+import { EXPEDITION_MOB_TAG, clearNetherPortals, countMobsNear, frameEyes, spawnMob } from '../../../infrastructure/bedrock/world/expedition-gateways.js';
 import { createTickingAreaLoader } from '../../../infrastructure/chunk-loading/ticking-area-loader.js';
 import { createExpeditionWriter } from '../../../infrastructure/structure-placement/expedition-writer.js';
 import { createConsoleLog } from '../../../infrastructure/server/report-line.js';
@@ -27,6 +27,8 @@ import { findExpedition } from '../../../domain/expeditions/expedition-catalog.j
 import { isExpeditionGround, isOnIsland } from '../../../domain/expeditions/expedition-island.js';
 import { isRingComplete, isRingFrame, portalSteps } from '../../../domain/expeditions/end-portal.js';
 import { MOB_CHECK_TICKS, nextMob } from '../../../domain/expeditions/expedition-mobs.js';
+import { instanceIndexAt } from '../../../domain/expeditions/instance-pool.js';
+import { isIgnitionItem } from '../../../domain/expeditions/expedition-trips.js';
 import { createRandom } from '../../../domain/shared/value-objects/seeded-random.js';
 import { createFormRunner } from '../../forms/form-runner.js';
 import { createExpeditionsForms, sayExpeditions } from '../../forms/expeditions-forms.js';
@@ -34,6 +36,8 @@ import { createCompanionModule } from '../../realm-book/companion-module.js';
 
 export const EXPEDITION_AREA_NAME = 'skyblock_expedition';
 const PAD_CHECK_TICKS = 10;
+// How often everyone is checked for standing in a copy they did not come into by its gate.
+const STRAY_CHECK_TICKS = 20;
 const UPKEEP_TICKS = 100;
 const WARNING_COOLDOWN_TICKS = 100;
 const OVERWORLD = 'minecraft:overworld';
@@ -287,25 +291,57 @@ function start() {
   }
   world.beforeEvents.playerBreakBlock.subscribe(event => guard(event, event.player, event.block));
   world.beforeEvents.playerInteractWithBlock.subscribe(event => {
-    if (event.itemStack) {
-      guard(event, event.player, event.block);
+    if (!event.itemStack) {
+      return;
+    }
+    const block = event.block;
+    if (isIgnitionItem(event.itemStack.typeId) && block?.location && instanceIndexAt(block.location, block.dimension?.id) !== null) {
+      // No fire, so no Nether portal: an expedition is entered by its gate and left by its exit.
+      event.cancel = true;
+      const player = event.player;
+      const now = system.currentTick;
+      if (now - (lastWarning.get(player.id) ?? -WARNING_COOLDOWN_TICKS) >= WARNING_COOLDOWN_TICKS) {
+        lastWarning.set(player.id, now);
+        system.run(() => player.sendMessage(say('§7Fire cannot be lit in an expedition.')));
+      }
+      return;
+    }
+    guard(event, event.player, block);
+  });
+
+  // ---- Nether portals: none in an expedition -----------------------------------------------------
+  // A portal could still appear (Bedrock makes one where a player comes out of the Nether, or lava
+  // lights a fire): whoever goes through it takes it out, and the stray check below moves anyone
+  // who came in that way back to the gate.
+  world.afterEvents.playerDimensionChange?.subscribe(({ fromDimension, fromLocation, toDimension, toLocation }) => {
+    const ends = [[fromDimension, fromLocation, 0], [toDimension, toLocation, 5]];
+    for (const [dimension, location, delay] of ends) {
+      if (dimension?.id === OVERWORLD && location && instanceIndexAt(location, OVERWORLD) !== null) {
+        system.runTimeout(() => {
+          const cleared = clearNetherPortals(overworld, BlockVolume, location, log);
+          if (cleared > 0) {
+            log.info(`Took out a Nether portal in expedition square ${instanceIndexAt(location, OVERWORLD)}.`);
+          }
+        }, delay);
+      }
     }
   });
 
   // ---- coming and going ------------------------------------------------------------------------
-  world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
-    if (!initialSpawn) {
+  // Anyone in a copy that is not theirs (in by a portal, an elytra, or an ender pearl; or logged
+  // back in after leaving its team) goes back to its gate.
+  system.runInterval(() => {
+    const presence = presenceOf(world);
+    if (!presence.some(entry => instanceIndexAt(entry.position, entry.dimensionId) !== null)) {
       return;
     }
-    const spot = expeditions.playerRejoined({ playerId: player.id, position: player.location, dimensionId: player.dimension.id });
-    if (spot) {
-      system.runTimeout(() => {
-        if (player.isValid && mover.move(player, spot, { dimension: overworld })) {
-          player.sendMessage(say('§7That expedition is not open to you now, so you are back at its gate.'));
-        }
-      }, 20);
+    for (const { playerId, spot } of expeditions.strays(presence)) {
+      const player = world.getPlayers().find(entry => entry.id === playerId && entry.isValid);
+      if (player && mover.move(player, spot, { dimension: overworld })) {
+        player.sendMessage(say('§7Expeditions are entered by their gates, and that one is not open to you, so you are back at its gate.'));
+      }
     }
-  });
+  }, STRAY_CHECK_TICKS);
   // No wild mobs in an expedition: anything that spawns there and does not belong is removed at once.
   world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
     try {

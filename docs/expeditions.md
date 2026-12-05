@@ -37,7 +37,7 @@ coloured pad to see what it leads to and whether it is open for you.
 
 | Gate | Opens when | What is there |
 |---|---|---|
-| 🟣 Ruined Portal | you rank up Sprout | a broken Nether portal on a floating scrap of bedrock: obsidian and crying obsidian, a little netherrack and magma round the frame, a little lava, a gold block, and a chest |
+| 🟣 Ruined Portal | you rank up Sprout | a broken Nether portal (it can't be lit) on a floating scrap of bedrock: obsidian and crying obsidian, a little netherrack and magma round the frame, a little lava, a gold block, and a chest |
 | 🟫 Dungeon | you rank up Sprout | a mossy room floating in the open void, with a monster spawner (zombie, skeleton, or spider) and two chests: walk the bedrock walkway, break in through the wall, and build a mob farm round the spawner if you like |
 | 💜 Amethyst Geode | you rank up Sprout | a real geode deep down: take the stairs and the tunnel to it |
 | 🌲 Camp | you rank up Sprout | an abandoned camp in the spruce woods: plank tents with one wool flap each, a chest, and a barrel |
@@ -69,6 +69,11 @@ coloured pad to see what it leads to and whether it is open for you.
   you pick which one to start or enter.
 - Stand on the **lodestone pads** inside to leave. You come out in front of the gate.
   The exit arch can't be broken or built on, so the way out is always there.
+- **The gate is the only way in.** Anyone in a copy they didn't come into through its
+  gate (by a Nether portal, an elytra, or an ender pearl) is sent back to the gate.
+  **Fire can't be lit** in an expedition, so no Nether portal can be lit there either
+  (the Ruined Portal stays broken), and a portal Bedrock makes there anyway is taken
+  out as soon as someone goes through it.
 - Inside, you may break and build freely, but the ground is **bedrock**: only what
   belongs to the structure can be taken home. Buried expeditions have a **stairway**
   down that ends at the structure's wall; break through it yourself. The Dungeon

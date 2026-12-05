@@ -164,10 +164,10 @@ test('leaving a team locks you out of its copy, and never gets you a fresh one',
   assert.deepEqual(view.choices, []);
   assert.throws(() => expeditions.enter({ playerId: 'bo', index: camp.index, onGround: true }), { code: 'not_team' });
   assert.throws(() => expeditions.start({ playerId: 'bo', playerName: 'Bo', gateId: 'camp' }), { code: 'bound' });
-  assert.deepEqual(expeditions.playerRejoined({ playerId: 'bo', position: arrival, dimensionId: OVERWORLD }), gateLayout('camp').returnSpot, 'logged out inside, sent to the gate');
+  assert.deepEqual(expeditions.strayDestination({ playerId: 'bo', position: arrival, dimensionId: OVERWORLD }), gateLayout('camp').returnSpot, 'still inside, sent to the gate');
   expeditions.recordTeam({ ownerId: 'ann', ownerName: 'Ann', members: [{ playerId: 'bo', name: 'Bo', role: 'member' }] });
   assert.equal(expeditions.gateView('bo', 'camp').bound.mayEnter, true, 'invited back');
-  assert.equal(expeditions.playerRejoined({ playerId: 'bo', position: arrival, dimensionId: OVERWORLD }), null);
+  assert.equal(expeditions.strayDestination({ playerId: 'bo', position: arrival, dimensionId: OVERWORLD }), null);
 
   // Cy is bound to his own camp, then joins Ann's team: still only his own.
   const own = expeditions.start({ playerId: 'cy', playerName: 'Cy', gateId: 'camp' });
@@ -176,6 +176,21 @@ test('leaving a team locks you out of its copy, and never gets you a fresh one',
   expeditions.recordTeam({ ownerId: 'ann', ownerName: 'Ann', members: [{ playerId: 'bo', name: 'Bo', role: 'member' }, { playerId: 'cy', name: 'Cy', role: 'member' }] });
   assert.equal(expeditions.gateView('cy', 'camp').bound.instance.index, own.index);
   assert.throws(() => expeditions.enter({ playerId: 'cy', index: camp.index, onGround: true }), { code: 'bound_elsewhere' });
+});
+
+test('only the gate lets you in: anyone else in a copy (portal, elytra, pearl) goes to its gate', () => {
+  const { expeditions, runBuilder } = team();
+  const camp = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' });
+  runBuilder();
+  const { arrival } = expeditions.enter({ playerId: 'ann', index: camp.index, onGround: true });
+  const standing = (playerId, extra = {}) => ({ playerId, position: arrival, dimensionId: OVERWORLD, onGround: true, exempt: false, ...extra });
+  const away = { playerId: 'cy', position: { x: 0, y: 64, z: 0 }, dimensionId: OVERWORLD, onGround: true, exempt: false };
+  assert.deepEqual(expeditions.strays([standing('ann'), away]), [], 'Ann came in by the gate; Cy is elsewhere');
+  assert.deepEqual(expeditions.strays([standing('cy')]), [{ playerId: 'cy', spot: gateLayout('camp').returnSpot }], 'a stranger is sent to the gate');
+  assert.deepEqual(expeditions.strays([standing('bo')]), [{ playerId: 'bo', spot: gateLayout('camp').returnSpot }], 'a teammate who never came in by the gate too');
+  assert.deepEqual(expeditions.strays([standing('cy', { exempt: true })]), [], 'operators in Creative or Spectator are left be');
+  assert.deepEqual(expeditions.strays([standing('cy', { position: { ...arrival, x: arrival.x + 512 } })]), [{ playerId: 'cy', spot: ISLAND_ARRIVAL }], 'an empty square: the island');
+  assert.deepEqual(expeditions.strays([standing('ann', { dimensionId: 'minecraft:nether' })]), [], 'the Nether has no squares');
 });
 
 test('a Hardcore death sets you free: fresh copies, while bound teammates keep the old one', () => {

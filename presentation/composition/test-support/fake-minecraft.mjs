@@ -100,15 +100,19 @@ const overworld = {
     const range = axis => [Math.min(volume.from[axis], volume.to[axis]), Math.max(volume.from[axis], volume.to[axis])];
     const [[x0, x1], [y0, y1], [z0, z1]] = ['x', 'y', 'z'].map(range);
     const only = options.blockFilter?.includeTypes;
+    let count = 0;
     for (let x = x0; x <= x1; x += 1) {
       for (let y = y0; y <= y1; y += 1) {
         for (let z = z0; z <= z1; z += 1) {
           if (!only || only.includes(blocks.get(`${x},${y},${z}`) ?? 'minecraft:air')) {
             blocks.set(`${x},${y},${z}`, String(block));
+            count += 1;
           }
         }
       }
     }
+    // Bedrock returns the blocks it set as a ListBlockVolume.
+    return { getCapacity: () => count };
   },
   placeFeature: () => false,
   // Keeps the spawn options and tags. Like Bedrock 1.26, refuses a spawn event in the type.
@@ -278,7 +282,7 @@ export const world = {
   afterEvents: {
     worldLoad: signal(), playerSpawn: signal(), entityDie: signal(), playerLeave: signal(),
     itemUse: signal(), entitySpawn: signal(), playerBreakBlock: signal(), playerPlaceBlock: signal(), entityHurt: signal(),
-    playerInteractWithBlock: signal(),
+    playerInteractWithBlock: signal(), playerDimensionChange: signal(),
   },
   beforeEvents: {
     playerBreakBlock: signal(), playerInteractWithBlock: signal(), playerInteractWithEntity: signal(), playerPlaceBlock: signal(),
