@@ -211,13 +211,14 @@ closes them again):
 | Amethyst Geode | you rank up Sprout | a real geode deep down: take the stairs and tunnel to it |
 | Camp | you rank up Sprout | an abandoned camp in the spruce woods, with a chest and a barrel |
 | Village | you rank up Settler | eight villagers with jobs, beds, fields, and an iron golem: trade for emeralds, then take villagers home from the exit pad, two at a time, each for 64 emeralds, 1 diamond, and 10 levels; they land at your spawn point |
+| Mineshaft | you rank up Settler | an abandoned mine in bedrock: branching tunnels with rails, chest minecarts of loot, ore in the walls, and a cave spider spawner in cobwebs |
 | Trail Ruins | you rank up Settler | real trail ruins under a hill: bring a brush for the suspicious gravel |
 | Pillager Outpost | you rank up Builder | a watchtower with its captain and loot chest on the lookout deck, a caged allay, and pillagers that keep coming while you are there |
 | Shipwreck | you rank up Builder | a wrecked ship on a sandy island, with supply, treasure, and map chests: the Treasure Map in the captain's cabin leads to a chest buried in the sand |
 | Trial Chamber | you rank up Builder | a real trial chamber deep in stone, with trial spawners and vaults |
 | Stronghold | you rank up Master | the End portal room and a library: bring 12 Eyes of Ender to open the End |
 
-More gates stand barred for later: desert and jungle temples, mineshaft, ocean monument, woodland mansion, and
+More gates stand barred for later: desert and jungle temples, ocean monument, woodland mansion, and
 ancient city. The real Nether already has its fortresses and bastions, and the End has
 its End cities and gateways, so those need no gate.
 

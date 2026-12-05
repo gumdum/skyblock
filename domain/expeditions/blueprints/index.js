@@ -6,6 +6,7 @@ import { stronghold } from './stronghold.js';
 import { pillagerOutpost } from './outpost.js';
 import { village } from './village.js';
 import { shipwreck } from './shipwreck.js';
+import { mineshaft } from './mineshaft.js';
 
 export const BLUEPRINTS = Object.freeze({
   trial_chamber: trialChamber,
@@ -18,6 +19,7 @@ export const BLUEPRINTS = Object.freeze({
   pillager_outpost: pillagerOutpost,
   village,
   shipwreck,
+  mineshaft,
 });
 
 export function blueprintFor(expeditionId) {

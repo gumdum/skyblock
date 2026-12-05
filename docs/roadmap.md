@@ -57,7 +57,9 @@
   its exit pad. 0.5.0 opens the Shipwreck gate at the Builder rank: a beached ship
   whose Treasure Map leads to a chest buried on the same beach; new copies stand on
   one block of grass or sand over bedrock, and no expedition's ground can be broken
-  or blown up.
+  or blown up. 0.6.0 opens the Mineshaft gate at the Settler rank: branching tunnels
+  sealed in bedrock, with rails, chest minecarts, ore in the walls, and a cave spider
+  spawner.
 
 ## Planned
 
@@ -73,5 +75,5 @@ its own `gumdum_skyblock_<name>` add-on.
 - `gumdum_skyblock_achievements`: achievements across Gumdum servers.
 - `gumdum_skyblock_economy`: island coins, a shop, player trading, and an auction house.
 - A Skyblock-style Nether.
-- More expeditions: desert and jungle temples, mineshaft, ocean monument, woodland
-  mansion, and ancient city.
+- More expeditions: desert and jungle temples, ocean monument, woodland mansion, and
+  ancient city.

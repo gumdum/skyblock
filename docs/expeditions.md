@@ -42,6 +42,7 @@ coloured pad to see what it leads to and whether it is open for you.
 | 💜 Amethyst Geode | you rank up Sprout | a real geode deep down: take the stairs and the tunnel to it |
 | 🌲 Camp | you rank up Sprout | an abandoned camp in the spruce woods: plank tents with one wool flap each, a chest, and a barrel |
 | 🏘️ Village | you rank up Settler | a plains village on fenced grassland: eight villagers with jobs (two farmers, a librarian, fletcher, cleric, armorer, toolsmith, and mason), ten beds, two fields of wheat, carrots, and potatoes, a bell, and an iron golem. Trade there for emeralds, and take villagers home (see [Villagers home](#-villagers-home)) |
+| ⛏️ Mineshaft | you rank up Settler | an abandoned mine sealed in bedrock: from a hub room, tunnels branch and turn (a different mine in every copy), with oak supports, rails, cobwebs, **chest minecarts** of loot, ore showing in the walls and ceilings, and a cave spider spawner in a nest of cobwebs |
 | 🏺 Trail Ruins | you rank up Settler | real trail ruins deep down: take the stairs, and bring a brush for the suspicious gravel |
 | 🏰 Pillager Outpost | you rank up Builder | a dark oak watchtower on a grassy patch: climb the ladder to the lookout deck, where the captain guards the outpost's chest. An allay waits in a fenced cage in the yard. Pillagers keep coming round the tower while you are there |
 | 🏴‍☠️ Shipwreck | you rank up Builder | a wrecked ship beached on a sandy island, with a broken mast and a lagoon: supplies in the bow, treasure in the hold (down the hatch), and a **Treasure Map** in the captain's cabin that leads to a chest buried in the sand (see [Buried treasure](#-buried-treasure)) |
@@ -54,8 +55,7 @@ coloured pad to see what it leads to and whether it is open for you.
 - Gates belong to your **current run**: a Hardcore restart closes them until you
   finish the challenges and rank up again.
 - More gates stand **barred with iron bars** for later releases:
-  desert and jungle temples, mineshaft, ocean monument, woodland mansion, and ancient
-  city.
+  desert and jungle temples, ocean monument, woodland mansion, and ancient city.
 - The real **Nether** already has its fortresses and bastions, and the **End** has its
   End cities and gateways, so those need no gate.
 

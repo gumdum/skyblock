@@ -83,7 +83,9 @@ class ExpeditionStructuresTest(unittest.TestCase):
     def test_names_match_the_script(self):
         source = (gen.ROOT / "domain/expeditions/blueprints/dungeon.js").read_text(encoding="utf-8")
         mobs = re.search(r"DUNGEON_SPAWNERS = Object\.freeze\(\[([^\]]*)\]", source).group(1)
-        self.assertEqual(set(re.findall(r"'(\w+)'", mobs)), set(gen.SPAWNERS))
+        mineshaft = (gen.ROOT / "domain/expeditions/blueprints/mineshaft.js").read_text(encoding="utf-8")
+        cave = re.search(r"MINESHAFT_SPAWNER = '(\w+)'", mineshaft).group(1)
+        self.assertEqual(set(re.findall(r"'(\w+)'", mobs)) | {cave}, set(gen.SPAWNERS))
         writer = (gen.ROOT / "infrastructure/structure-placement/expedition-writer.js").read_text(encoding="utf-8")
         facing = re.search(r"FACING_DIRECTION = Object\.freeze\(\{([^}]*)\}", writer).group(1)
         self.assertEqual(dict((key, int(value)) for key, value in re.findall(r"(\w+): (\d+)", facing)), gen.SIGN_FACING)

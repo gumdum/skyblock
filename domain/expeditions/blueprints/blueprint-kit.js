@@ -4,6 +4,8 @@
 //   { op: 'jigsaw', at, structure }      a Bedrock jigsaw structure (trial chambers, trail ruins)
 //   { op: 'loot', at, table }            fills the container at `at` from a vanilla loot table
 //   { op: 'item', at, item, amount, lore? } puts one of the add-on's own items in the container
+//   { op: 'cart', at, table }            a chest minecart on the rail at `at`, filled from a
+//                                        vanilla loot table (the mineshaft)
 //   { op: 'replace', from, to, block, only }  a fill that only changes blocks listed in `only`
 //   { op: 'structure', at, name }        one of the add-on's own .mcstructure files (a configured
 //                                        monster spawner, a glowing sign)

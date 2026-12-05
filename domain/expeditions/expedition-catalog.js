@@ -89,6 +89,11 @@ export const EXPEDITIONS = Object.freeze([
     gateBlock: 'minecraft:hardened_clay', veil: 'minecraft:orange_stained_glass',
     structure: 'minecraft:trail_ruins',
   }),
+  expedition('mineshaft', 'Mineshaft', BUILT, tierRank('settler'), {
+    blurb: 'An abandoned mine sealed in bedrock: tunnels that branch and turn, rails, chest minecarts of loot, ore in the walls, and a cave spider spawner in a nest of cobwebs.',
+    gateBlock: 'minecraft:oak_planks', veil: 'minecraft:yellow_stained_glass',
+    wildMobs: WildMobs.SPAWNER_MONSTERS,
+  }),
   expedition('pillager_outpost', 'Pillager Outpost', BUILT, tierRank('builder'), {
     blurb: 'A pillager watchtower on a grassy hill: its captain waits on the lookout deck with the loot, an allay sits caged in the yard, and pillagers keep coming while you are there.',
     gateBlock: 'minecraft:dark_oak_log', veil: 'minecraft:black_stained_glass',

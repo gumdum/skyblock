@@ -157,7 +157,8 @@ test('Expedition Island: pads, arrival, the bridge, and a solid gate veil', () =
   assert.equal(gateSignText('stronghold').replace(/§./g, ''), 'Stronghold\nMaster rank');
   assert.equal(gateSignText('pillager_outpost').replace(/§./g, ''), 'Pillager Outpost\nBuilder rank');
   assert.equal(gateSignText('shipwreck').replace(/§./g, ''), 'Shipwreck\nBuilder rank');
-  assert.equal(gateSignText('mineshaft'), 'Mineshaft\nComing later');
+  assert.equal(gateSignText('mineshaft').replace(/§./g, ''), 'Mineshaft\nSettler rank');
+  assert.equal(gateSignText('desert_temple'), 'Desert Temple\nComing later');
 });
 
 test('every blueprint stays inside its square and within Bedrock fill limits', () => {
@@ -402,6 +403,88 @@ test('the shipwreck: a beached ship with three chests, and treasure buried under
     assert.ok(layout.exitPad.every(cell => world.get(`${cell.x},62,${cell.z}`) === BEDROCK));
   }
   assert.ok(treasures.size >= 4, 'the X moves from copy to copy');
+});
+
+test('the mineshaft: seeded tunnels with rails, carts, ore, and one cave spider spawner', async () => {
+  const {
+    mineshaft, tunnels, mineshaftBounds, FLOOR_Y, DIRT, HUB, CART_TABLE, MINESHAFT_SPAWNER, ORES,
+  } = await import('./blueprints/mineshaft.js');
+  const expedition = findExpedition('mineshaft');
+  assert.equal(expedition.unlock.tier, 'settler');
+  assert.equal(expedition.unlock.rule, 'tier_rank');
+  assert.equal(expedition.wildMobs, 'spawner_monsters', 'the spawner\'s cave spiders stay');
+  const centre = instanceCentre(5);
+  const area = instanceArea(5);
+  const floor = centre.y + FLOOR_Y;
+  const key = at => `${at.x},${at.y},${at.z}`;
+  const shapes = new Set();
+  let carts = 0;
+  for (const seed of [1, 2, 3, 42, 99, 1234]) {
+    assert.deepEqual(tunnels(seed), tunnels(seed), 'the same seed, the same mine');
+    shapes.add(JSON.stringify(tunnels(seed)));
+    const layout = mineshaft.layout(centre, seed);
+    const steps = mineshaft.steps(centre, expedition, seed);
+    const world = play(steps);
+    const bounds = mineshaftBounds(centre);
+    for (const cell of world.keys()) {
+      const [x, y, z] = cell.split(',').map(Number);
+      assert.ok(isInBounds({ x, y, z }, bounds), `${cell} is inside the mine`);
+      assert.ok(isInBounds({ x, y, z }, area), `${cell} is inside the square`);
+    }
+    // Arrival in the hub, on dirt; the exit pads on bedrock.
+    const arrival = { x: Math.floor(layout.arrival.x), y: layout.arrival.y, z: Math.floor(layout.arrival.z) };
+    assert.equal(arrival.y, floor + 1);
+    assert.equal(world.get(key(arrival)), 'minecraft:air');
+    assert.equal(world.get(key({ ...arrival, y: floor })), DIRT);
+    assert.ok(layout.exitPad.every(cell => world.get(key(cell)) === 'minecraft:lodestone' && world.get(key({ ...cell, y: floor - 1 })) === BEDROCK));
+    // One cave spider spawner, on the dirt of a tunnel.
+    const spawners = steps.filter(step => step.op === 'structure');
+    assert.equal(spawners.length, 1);
+    assert.equal(spawners[0].name, `gumdum_expeditions:spawner_${MINESHAFT_SPAWNER}`);
+    assert.equal(spawners[0].at.y, floor + 1);
+    assert.equal(world.get(key({ ...spawners[0].at, y: floor })), DIRT);
+    // Walk the tunnels from the arrival: every cart and the spawner can be reached.
+    const blocking = id => !id || id === BEDROCK || id.endsWith('_fence') || id.endsWith('_ore') || id.includes('blackstone') || id.startsWith('gumdum_expeditions:');
+    const reached = new Set([key(arrival)]);
+    const queue = [arrival];
+    while (queue.length) {
+      const cell = queue.shift();
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const next = { x: cell.x + dx, y: cell.y, z: cell.z + dz };
+        if (!reached.has(key(next)) && !blocking(world.get(key(next)))) {
+          reached.add(key(next));
+          queue.push(next);
+        }
+      }
+    }
+    const cartSteps = steps.filter(step => step.op === 'cart');
+    carts += cartSteps.length;
+    for (const cart of cartSteps) {
+      assert.equal(cart.table, CART_TABLE);
+      assert.equal(world.get(key(cart.at)), 'minecraft:rail', 'a cart stands on a rail');
+      assert.ok(reached.has(key(cart.at)), `the cart at ${key(cart.at)} can be reached`);
+    }
+    const nest = spawners[0].at;
+    assert.ok([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => reached.has(key({ x: nest.x + dx, y: nest.y, z: nest.z + dz }))), 'the spawner can be reached');
+    // Rails run the right way, and supports hold the roof.
+    for (const step of steps.filter(each => each.block === 'minecraft:rail')) {
+      assert.ok([0, 1].includes(step.states.rail_direction));
+    }
+    assert.ok(steps.some(step => step.block === 'minecraft:oak_fence'), 'supports');
+    // Ore only in rock that faces a tunnel, never in the hub.
+    const ores = steps.filter(step => step.op === 'block' && ORES.includes(step.block));
+    assert.ok(ores.length >= 30, `ore in the walls (${ores.length})`);
+    for (const ore of ores) {
+      const faces = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]].some(([dx, dy, dz]) => {
+        const id = world.get(key({ x: ore.at.x + dx, y: ore.at.y + dy, z: ore.at.z + dz }));
+        return id && id !== BEDROCK && id !== DIRT && !ORES.includes(id);
+      });
+      assert.ok(faces, `the ore at ${key(ore.at)} shows in a tunnel`);
+      assert.ok(Math.abs(ore.at.x - centre.x) > HUB.half + 1 || Math.abs(ore.at.z - centre.z) > HUB.half + 1, 'not in the hub');
+    }
+  }
+  assert.equal(shapes.size, 6, 'every seed digs a different mine');
+  assert.ok(carts >= 6, `chest minecarts turn up (${carts})`);
 });
 
 test('the treasure map counts the blocks to the X', () => {

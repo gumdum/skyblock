@@ -2,8 +2,8 @@
 // writer (which refuses unloaded chunks); this adds blocks with states, Bedrock jigsaw
 // structures, the add-on's own structure files (a configured monster spawner, a glowing sign),
 // signs with text, loot tables for containers, the add-on's own items in containers (the
-// shipwreck's treasure map), an expedition's own mobs, and sweeping creatures out of an area being
-// cleared.
+// shipwreck's treasure map), chest minecarts of loot (the mineshaft), an expedition's own mobs, and
+// sweeping creatures out of an area being cleared.
 import { WriteResult } from '../../application/ports/ports.js';
 import { createBlockWriter } from '../bedrock/world/block-writer.js';
 import { createCreatureSweeper } from '../bedrock/world/creature-sweeper.js';
@@ -133,6 +133,38 @@ export function createExpeditionWriter({ dimension, BlockVolume, BlockPermutatio
           warnOnce(`item:${step.item}`, `Could not put ${step.item} in a container: ${error}`);
         }
         return WriteResult.OK;
+      }
+      case 'cart': {
+        // A chest minecart on its rail, filled from a vanilla loot table. If Bedrock will not fill
+        // the cart, a plain chest takes its place, so the loot is never lost.
+        if (!loaded(step.at)) {
+          return WriteResult.UNLOADED;
+        }
+        const { x, y, z } = step.at;
+        let cart;
+        try {
+          cart = dimension.spawnEntity('minecraft:chest_minecart', { x: x + 0.5, y, z: z + 0.5 });
+          cart.addTag?.(EXPEDITION_MOB_TAG);
+          cart.runCommand(`loot replace entity @s slot.container 0 loot "${step.table}"`);
+          const container = cart.getComponent('minecraft:inventory')?.container;
+          if (!container || container.emptySlotsCount === container.size) {
+            throw new Error(`${step.table} left the cart empty`);
+          }
+          return WriteResult.OK;
+        } catch (error) {
+          if (/unloaded/i.test(String(error))) {
+            return WriteResult.UNLOADED;
+          }
+          warnOnce(`cart:${step.table}`, `Placing chests for minecarts: ${error}`);
+          try {
+            cart?.remove();
+            dimension.setBlockPermutation(step.at, BlockPermutation.resolve('minecraft:chest'));
+            dimension.runCommand(`loot insert ${x} ${y} ${z} loot "${step.table}"`);
+          } catch (fallback) {
+            warnOnce(`cart-chest:${step.table}`, `Could not place a chest for ${step.table}: ${fallback}`);
+          }
+          return WriteResult.OK;
+        }
       }
       case 'mob': {
         // Kept for good (a copy is never reset) and tagged, so the no-wild-mobs check leaves it.

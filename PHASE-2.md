@@ -252,8 +252,13 @@ add-on.
   ship's three chests, the hatch ladder, the Treasure Map's directions, digging up the
   buried chest, and that no other sand, grass, or dirt breaks or blows up in any new
   copy (the map's icon and name in the inventory too).
-- [ ] Later expeditions: desert and jungle temples, mineshaft, ocean monument
-  (0.6.x), then woodland mansion and ancient city.
+- [x] Expeditions 0.6.0: the Mineshaft at the Settler rank (see "Mineshaft" below).
+  Built and tested in source; not packaged or deployed yet.
+- [ ] Gumdum checks the Mineshaft in game: the gate opening at the Settler rank, the
+  hub and the tunnels, the chest minecarts' loot, the rails, the ore, the cave spider
+  spawner, and that the dirt floor will not break.
+- [ ] Later expeditions: desert and jungle temples, ocean monument (0.7.x), then
+  woodland mansion and ancient city.
 - [ ] Gumdum checks the visuals in game with Vibrant Visuals on, on a PC and a
   phone (morning, noon, sunset, night, and looking down off an island edge), and
   once with it off to confirm nothing changes. Then tune the numbers.
@@ -1019,4 +1024,40 @@ each of the other six jobs, its iron golem, and the fence; it was cleared afterw
 **Deployed 2026-12-05** with main 0.1.9 (nobody online), backup
 `20261205T152413Z-pre-expeditions-0.5.0-main-0.1.9`; every add-on ready, no warning or
 error, and Expedition Island rebuilt with the Shipwreck gate open.
+
+### Mineshaft (Gumdum, 2026-12-05, built in 0.6.0)
+
+- Gumdum chose the Mineshaft next, at the Settler rank, which had only two gates (Village
+  and Trail Ruins). It takes the gate place GATE_ORDER kept for it on the north side.
+- `domain/expeditions/blueprints/mineshaft.js`: a bedrock mass 80 x 80 blocks with its
+  floor at y 40: one layer of bedrock, one layer of locked dirt, then bedrock to the
+  ceiling. Players arrive in an 11 x 11 hub room (lanterns in the corners, the exit arch
+  at its south end). `tunnels(seed)` grows up to 16 straight segments from the hub's
+  north, east, and west walls, each 8 to 18 long, ending in a turn, a T, a crossing,
+  straight on, or a dead end, three levels deep, never further than 34 blocks from the
+  centre. Tunnels are three wide and three tall.
+- In the tunnels: oak fence supports with a plank beam every four blocks, rails along
+  the middle in most tunnels (`rail_direction` 0 north-south, 1 east-west), cobwebs,
+  the odd wall torch, and chest minecarts (a new `cart` step) filled from
+  `chests/abandoned_mineshaft`. Crossings, the hub, and the nest stay clear of them.
+- One cave spider spawner (`gumdum_expeditions:spawner_cave_spider`, a new structure
+  file) in the middle of the longest tunnel that is not a crossing, wrapped in cobwebs.
+  The expedition keeps spawner monsters (`wildMobs: spawner_monsters`).
+- Up to 72 tries at ore in rock that faces a tunnel (walls and ceilings, never the hub):
+  coal, iron, copper, gold, redstone, lapis, and rarely diamond. Copies are never reset,
+  so the ore is a fixed amount per copy.
+- The writer's `cart` step spawns `minecraft:chest_minecart` on the rail, tags it as the
+  expedition's own, and fills it with `loot replace entity @s slot.container 0 loot`;
+  if that leaves it empty or fails, it removes the cart and puts a chest with the same
+  loot table on that spot instead (one warning in the log). Clearing an Operator copy
+  sweeps carts with the other entities.
+
+#### Not settled without a server and a player
+
+- That `loot replace entity @s slot.container 0` fills a chest minecart on BDS
+  1.26.66.1, and that `chests/abandoned_mineshaft` is Bedrock's name for the table (a
+  warning in the log says if the chest fallback was used, and another if the table left
+  it empty).
+- The torches' `torch_facing_direction` and the rails' look; the cave spider spawner
+  structure loading; how the tunnels feel to explore.
 
