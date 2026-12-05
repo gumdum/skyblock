@@ -165,7 +165,7 @@ to; it starts with your own. Team chat is never written to the server log.
 
 The void has no villages, dungeons, or strongholds, so Expeditions builds them for you.
 Each expedition is a private copy of a structure, built for you and your team, far
-from every island.
+from every island. Every detail is in [Expeditions](expeditions.md).
 
 - Realm Book → **Expeditions → Travel to Expedition Island**. The island sits just
   north of the lobby, over a bridge. **Return** (same page) takes you back to exactly

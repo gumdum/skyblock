@@ -667,6 +667,12 @@ The rules:
   of that expedition; the gate says which team they explored it with. Re-invited, they
   may enter again. A newcomer joins the team's copy as it is; a newcomer already
   bound to another copy of that expedition finds that gate closed.
+- **A warning before binding (Gumdum, 2026-12-04):** the first time a player is about
+  to enter a copy that would bind them, a form explains that the copy is theirs and
+  their team's for good: no fresh copy if they leave the team, and no reset (in
+  Hardcore wording, "till death do you part"; in Survival, "till it's looted"). It has
+  an Enter button and a "Don't show this again" toggle; once ticked, the warning
+  never shows for that player again. Closing the form does not enter or bind.
 - Not covered by any rule: a brand-new Xbox account starts fresh, as everywhere.
 
 Claude's defaults for the switch (change any):

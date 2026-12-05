@@ -33,6 +33,33 @@
 - Sets retired before 0.1.7 had no retirement time; their seven days start the
   first time 0.1.7 runs. A cleared slot is never reused.
 
+## How expeditions are built and cleared
+
+- Each expedition gets a **square** of its own: 144 by 144 blocks (9 by 9 chunks),
+  in a row along z = -200,000, 512 blocks apart, far from every island slot. Up to 16
+  are in use at once.
+- One background builder does one job at a time, in this order: Expedition Island,
+  then expeditions being built, then expeditions being cleared.
+- A job works one tile at a time. It loads the tile with the ticking area
+  `skyblock_expedition` and writes only once every chunk is loaded, never into an
+  unloaded chunk.
+- Bedrock removes a ticking area at the end of the tick, so the builder lets go of
+  one tile's area and asks for the next a tick later. A tile that has not loaded
+  after 5 seconds is asked for again (now and then Bedrock leaves a fresh area's
+  chunks unloaded until it is added again); one that stays unloaded for 30 seconds,
+  three times over, fails the job.
+- Clearing removes creatures and items, then fills each 48-block tile with air. It
+  covers the square plus anything a Bedrock structure placed past its edge. A clearing
+  that fails is queued again by the next upkeep, and one cut short by a restart is
+  queued again at start.
+- Expedition Island is rebuilt only when its layout or the set of open gates changes.
+- On a quiet server, builds take 2 to 9 seconds and clearings 3 to 22 seconds.
+
+## World settings
+
+Gumdum's server sets `playerssleepingpercentage` to 1 (one sleeping player skips the
+night), from the console on 2026-12-04. The world keeps it; the add-ons do not set it.
+
 ## Ticking areas
 
 The add-ons use up to four of the world's ticking areas (the default limit is 10):
@@ -93,8 +120,10 @@ the [Skyblock Herald](herald.md), reads them from the log.
 Everything is stored in the world's dynamic properties: one record per player
 (`skyblock:player:<id>`), one per player's island set (`skyblock:arch:<slot>`), the
 chunks players changed in each slot (`skyblock:touched:<slot>`), and the slot counter
-(`skyblock:next_slot`). Back up the world folder and you have
-backed up everything.
+(`skyblock:next_slot`). The companion add-ons keep their own records under their own
+prefixes; Expeditions, for example, keeps each expedition (`gsb_expeditions:instance:<n>`),
+each player's way back (`gsb_expeditions:trip:<id>`), and the island's last built layout
+(`gsb_expeditions:island`). Back up the world folder and you have backed up everything.
 
 ## Backups
 

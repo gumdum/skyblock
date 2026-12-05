@@ -69,6 +69,7 @@ and developers.
 | [How to play](docs/playing.md) | Players: modes, the Realm Book, commands, milestones, the islands |
 | [Challenges](docs/challenges.md) | Players: every challenge, daily reward, and the starter kit |
 | [Ore generators](docs/generators.md) | Players: generator tiers, odds, and upgrade costs |
+| [Expeditions](docs/expeditions.md) | Players: Expedition Island, every gate, and what opens it |
 | [Achievements](docs/achievements.md) | Players: all 29 milestones |
 | [Installing](docs/installing.md) | Server owners: void world, packs, upgrades, building from source |
 | [Server operations](docs/server-operations.md) | Operators: console tools, report lines, backups |

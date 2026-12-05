@@ -57,6 +57,9 @@ its own `gumdum_skyblock_<name>` add-on.
 - `gumdum_skyblock_achievements`: achievements across Gumdum servers.
 - `gumdum_skyblock_economy`: island coins, a shop, player trading, and an auction house.
 - A Skyblock-style Nether.
+- Permanent expeditions (decided 2026-12-04): one copy of each expedition per team,
+  never cleared, each player bound to their first copy, with a one-time warning (see
+  [Expeditions](expeditions.md#-coming-next-permanent-copies)).
 - More expeditions: village, pillager outpost, shipwreck with a treasure map and
   buried treasure, desert and jungle temples, mineshaft, ocean monument, woodland
   mansion, and ancient city.

@@ -93,6 +93,10 @@ ruins), loot tables for chests, and blocks with states. The application's instan
 builder writes them a tile at a time through the same never-write-unloaded rule, and
 clears a square in 48-block tiles once nobody has used it for 5 minutes. Gates open
 from the challenges add-on's `challenge_fact`, matched to the player's current run.
+The domain also decides which spawned mobs are wild (`removesSpawnedMob`: only the
+add-on's own tagged monsters, trial spawner monsters, bred animals, and anything not a
+living mob stay) and where the locked exit arch stands (`exitArchBounds`); the
+composition root only reads Bedrock's spawn event and block events and asks.
 
 Retired archipelagos are cleared after seven days (`domain/island-reset/`): the
 domain decides which chunks to clear (`purge-plan.js`, `touched-area.js`) and when
