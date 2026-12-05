@@ -4,14 +4,14 @@
     "name": "gumdum_skyblock_main RP",
     "description": "Resources for Gumdum Skyblock Main and the Gumdum Realm Book.",
     "uuid": "54f5becb-a85b-418d-b4af-8cd8cfdc5a54",
-    "version": [0, 1, 7],
+    "version": [0, 1, 8],
     "min_engine_version": [1, 21, 120]
   },
   "modules": [
     {
       "type": "resources",
       "uuid": "33f2b53f-4170-4aa7-8e33-68060e06827e",
-      "version": [0, 1, 7]
+      "version": [0, 1, 8]
     }
   ],
   "capabilities": ["pbr"]

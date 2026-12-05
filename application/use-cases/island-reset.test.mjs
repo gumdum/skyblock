@@ -200,14 +200,13 @@ test('places players built in are cleared too', () => {
   assert.ok(!env.cleared.has(`${chunkOf(far.x + 200)},${chunkOf(far.z)}`));
 });
 
-test('Start Over retires the islands with the time, reports it, and waits a day', () => {
+test('Start Over retires the islands with the time, reports it, and can be used again straight away', () => {
   const env = fakeWorld();
   const modes = createPlayerMode(env.ports);
   env.addArchipelago(8);
   const profile = startRun(newProfile({ playerId: 'owner-8', name: 'Owner 8' }), { slot: 8, mode: PlayMode.HARDCORE, day: 1 });
   env.ports.profiles.save(profile);
   assert.throws(() => modes.startOver('nobody'), { code: 'no_active_run' });
-  assert.equal(modes.startOverWait('owner-8'), 0);
 
   const result = modes.startOver('owner-8');
   assert.equal(result.retiredSlot, 8);
@@ -215,6 +214,5 @@ test('Start Over retires the islands with the time, reports it, and waits a day'
   assert.equal(archipelago.retired, true);
   assert.equal(archipelago.retiredAt, START);
   assert.deepEqual(env.state.reports.at(-1), { event: 'start_over', name: 'Owner 8', mode: PlayMode.HARDCORE, islandDay: 1 });
-  assert.equal(modes.startOverWait('owner-8'), 24 * 60 * 60 * 1000);
   assert.throws(() => modes.startOver('owner-8'), { code: 'no_active_run' });
 });

@@ -1,5 +1,5 @@
 // Mode changes (up only), deaths, and starting over by choice.
-import { upgradeMode, daysSince, ProfileState, startOverAvailableAt } from '../../../domain/players/player-profile.js';
+import { upgradeMode, daysSince, ProfileState } from '../../../domain/players/player-profile.js';
 import { PlayMode, DeathOutcome } from '../../../domain/players/play-mode.js';
 import { resolveDeath, resolveStartOver } from '../../../domain/island-reset/retire-and-restart.js';
 import { DomainError } from '../../../domain/shared/errors/domain-error.js';
@@ -56,13 +56,5 @@ export function createPlayerMode(ports) {
     return { profile: result.profile, retiredSlot: result.retiredSlot };
   }
 
-  // How long until Start Over is allowed again (ms); 0 when it is allowed now.
-  const startOverWait = playerId => {
-    const profile = profiles.get(playerId);
-    const now = time.now();
-    const at = profile ? startOverAvailableAt(profile, now) : null;
-    return at === null ? 0 : at - now;
-  };
-
-  return Object.freeze({ goHardcore, died, startOver, startOverWait });
+  return Object.freeze({ goHardcore, died, startOver });
 }

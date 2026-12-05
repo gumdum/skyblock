@@ -12,7 +12,7 @@ import {
   normalizeArchipelago, purgeDueAt, recordPurgeProgress, retire, withRetiredAt,
 } from '../ownership/archipelago.js';
 import { LOBBY_SLOT, SLOT_SPACING, slotAt, slotCenter } from '../island-grid/archipelago-slots.js';
-import { START_OVER_COOLDOWN_MS, newProfile, normalizeProfile, ProfileState, startOver, startOverAvailableAt, startRun, upgradeMode } from '../players/player-profile.js';
+import { newProfile, normalizeProfile, ProfileState, startOver, startRun, upgradeMode } from '../players/player-profile.js';
 import { PlayMode, DeathOutcome } from '../players/play-mode.js';
 
 const NOW = 1_800_000_000_000;
@@ -150,7 +150,7 @@ test('islands retired before retirement times existed start their seven days whe
   assert.equal(isPurgeDue(expireArchive(stamped, NOW), NOW), true);
 });
 
-test('Start Over needs an active run and is allowed once a day', () => {
+test('Start Over needs an active run and has no waiting time', () => {
   const fresh = newProfile({ playerId: 'p', name: 'Pat' });
   assert.throws(() => startOver(fresh, NOW), { code: 'no_active_run' });
   const running = startRun(fresh, { slot: 3, mode: PlayMode.SURVIVAL, day: 1 });
@@ -158,12 +158,11 @@ test('Start Over needs an active run and is allowed once a day', () => {
   assert.equal(first.retiredSlot, 3);
   assert.equal(first.profile.state, ProfileState.NEEDS_START);
   assert.equal(first.profile.startOvers, 1);
-  assert.equal(startOverAvailableAt(first.profile, NOW + 1), NOW + START_OVER_COOLDOWN_MS);
 
-  const again = startRun(first.profile, { slot: 9, mode: PlayMode.SURVIVAL, day: 2 });
-  assert.throws(() => startOver(again, NOW + START_OVER_COOLDOWN_MS - 60_000), { code: 'start_over_cooldown', message: /about 1 hour/ });
-  assert.throws(() => startOver(again, NOW + 60_000), { message: /about 24 hours/ });
-  assert.equal(startOver(again, NOW + START_OVER_COOLDOWN_MS).profile.startOvers, 2);
+  const again = startRun(first.profile, { slot: 9, mode: PlayMode.SURVIVAL, day: 1 });
+  const second = startOver(again, NOW + 1);
+  assert.equal(second.profile.startOvers, 2, 'a second Start Over a moment later is allowed');
+  assert.equal(second.profile.lastStartOverAt, NOW + 1);
 
   const hardcore = upgradeMode(startRun(newProfile({ playerId: 'h', name: 'Hal' }), { slot: 4, mode: PlayMode.SURVIVAL, day: 1 }), PlayMode.HARDCORE, 2);
   assert.equal(startOver(hardcore, NOW).profile.state, ProfileState.NEEDS_START, 'Hardcore players can start over too');

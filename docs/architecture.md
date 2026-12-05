@@ -108,8 +108,8 @@ Retired archipelagos are cleared after seven days (`domain/island-reset/`): the
 domain decides which chunks to clear (`purge-plan.js`, `touched-area.js`) and when
 (`ARCHIVE_MS` in `domain/ownership/archipelago.js`); the application's island purger
 loads, clears, and saves progress through the `purgeLoader`, `blockWriter`,
-`creatures`, `presence`, `touchedAreas`, and `time` ports. Start Over and its
-once-a-day limit are profile rules (`startOver` in `domain/players/player-profile.js`).
+`creatures`, `presence`, `touchedAreas`, and `time` ports. Start Over is a
+profile rule, with no limit on how often (`startOver` in `domain/players/player-profile.js`).
 
 Challenges keep their own record per player (`domain/challenges/`): the challenges
 done this run (a new run number starts them over), the daily streak, and whether the

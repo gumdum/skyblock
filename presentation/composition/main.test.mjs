@@ -115,7 +115,7 @@ test('going Hardcore is one-way, marked, and a Hardcore death sends the player t
   assert.ok(!player.nameTag.includes('☠'), 'survival again on the new run');
 });
 
-test('Start Over takes two confirmations, empties the player, starts a new run, and waits a day', async () => {
+test('Start Over takes two confirmations, empties the player, starts a new run, and has no waiting time', async () => {
   const player = fake.players[0];
   const oldHome = { ...player.spawnPoint };
   player.items[5] = new fake.ItemStack('minecraft:diamond', 3);
@@ -157,12 +157,16 @@ test('Start Over takes two confirmations, empties the player, starts a new run, 
   await until(() => distanceFromLobby(player) > 500);
   assert.ok(Math.hypot(player.spawnPoint.x - oldHome.x, player.spawnPoint.z - oldHome.z) > 500, 'a brand-new slot');
 
-  // A second Start Over the same day is refused with the wait.
-  fake.formAnswers.push({ selection: 0 }, { selection: startOver }, 'close');
+  // There is no waiting time: straight away the button asks again (here the player keeps the islands).
+  const asked = () => fake.shownForms.filter(form => form.title.includes('Start Over?')).length;
+  const askedBefore = asked();
+  fake.formAnswers.push({ selection: 0 }, { selection: startOver }, { selection: 1 }, 'close');
   fake.world.afterEvents.itemUse.fire({ itemStack: book, source: player });
-  await until(() => player.messages.some(text => text.includes('once a day')));
+  await until(() => asked() > askedBefore);
+  await fake.advanceTicks(4);
   assert.equal(reportLines.filter(event => event.event === 'start_over').length, 1);
-  assert.ok(page().parts.some(part => part.type === 'button' && part.args[0].includes('Available again in about 24 hours')));
+  assert.ok(!player.messages.some(text => text.includes('once a day')));
+  assert.ok(page().parts.some(part => part.type === 'button' && part.args[0].includes('Retire these islands, begin again')));
 });
 
 test('the lobby pad cannot be broken and operator events ignore players', async () => {

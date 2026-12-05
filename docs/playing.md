@@ -45,7 +45,7 @@ Want a clean slate in either mode? Open the Realm Book → **Skyblock** →
 - Your inventory, armour, experience, and ender chest are emptied (you keep the
   Realm Book), and you go back to the lobby to choose Survival or Hardcore.
 - You get brand-new islands in a new spot, a new starter kit, and fresh challenges.
-- You can start over **once a day** (24 hours). The button shows how long is left.
+- There is no waiting time: you can start over as often as you like.
 
 **Retired islands** (after Start Over or a Hardcore death) are locked for
 everyone, their old owner included: nobody can build, break, or open anything
@@ -67,7 +67,7 @@ and your milestones. From it you can open:
 - **Go Home** (Survival only).
 - **Milestones.** Your progress list (below).
 - **How to Play.** A short in-game guide.
-- **Start Over.** Begin again on brand-new islands (above), once a day.
+- **Start Over.** Begin again on brand-new islands (above), whenever you like.
 
 Other Gumdum add-ons installed on the server add their own pages to the book. On
 Gumdum's server those are **Challenges**, **Island Team**, **Ore Generator**,
