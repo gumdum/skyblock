@@ -185,7 +185,8 @@ add-on.
   effects and fire (Gumdum, 2026-12-05: hunger and damage carried over to the new
   islands). `infrastructure/bedrock/players/fresh-start.js` resets the health and
   hunger attributes (saturation to its new-player default, exhaustion to 0), with a
-  moment of the Saturation effect if the hunger attribute is not there.
+  moment of the Saturation effect if the hunger attribute is not there. Deployed
+  2026-12-05 with expeditions 0.5.0 (see the Shipwreck's deploy record below).
 - [ ] Gumdum checks in game: Start Over while hungry, hurt, and poisoned lands on the
   new islands with full hunger and health and no effects.
 - [x] Expeditions, `gumdum_skyblock_expeditions` 0.1.0 with challenges 0.1.3
@@ -996,4 +997,26 @@ each of the other six jobs, its iron golem, and the fence; it was cleared afterw
   `addItem` takes the map with its lore; the ship's look, the ladder, and the logs'
   `pillar_axis`.
 - Wither block-breaking (not an explosion) is not covered by the lock.
+
+#### What the throwaway test showed (2026-12-05, BDS 1.26.66.1, the 0.1.8 backup world)
+
+- The first build left the supply, treasure, and buried treasure chests empty: Bedrock
+  names those loot tables `chests/shipwrecksupply`, `chests/shipwrecktreasure`, and
+  `chests/buriedtreasure`, without Java's underscores. Fixed before deploying (still
+  0.5.0, never live before).
+- Rebuilt: every add-on ready, main 0.1.9 and expeditions 0.5.0 in the Pack Stack, and
+  Shipwreck, Camp, and Village console copies built in under 2 seconds each with no
+  warning or error, so the loot tables filled and the Treasure Map went into its chest.
+- `testforblock`: one block of sand (Shipwreck) or grass (Camp, Village) at y 63,
+  bedrock under it, and air under the bedrock (three layers under the Shipwreck's
+  sand).
+- TNT on the Shipwreck's beach beside the exit arch, and on the Camp's grass, broke
+  none of the sand, grass, lodestones, or arch bricks; a control TNT in the Camp broke
+  two cobblestone blocks and left the grass under them.
+- Not settled without a player: the map's icon, using it, digging up the treasure, and
+  Start Over's full health and hunger.
+
+**Deployed 2026-12-05** with main 0.1.9 (nobody online), backup
+`20261205T152413Z-pre-expeditions-0.5.0-main-0.1.9`; every add-on ready, no warning or
+error, and Expedition Island rebuilt with the Shipwreck gate open.
 
