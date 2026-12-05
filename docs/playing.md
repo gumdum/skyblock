@@ -170,30 +170,38 @@ from every island. Every detail is in [Expeditions](expeditions.md).
 - Realm Book → **Expeditions → Travel to Expedition Island**. The island sits just
   north of the lobby, over a bridge. **Return** (same page) takes you back to exactly
   where you left from, so the trip is never a free ride home.
-- Every structure has a gate round the island's walls. Stand on a gate's pad to see
-  what it leads to and whether it is open for you.
-- **Start a New** expedition and it is built for you in a minute or two; you are told
-  when it is ready. Step on the pad again and choose **Enter Your Expedition**.
-- Teammates who have opened the same gate can **Join** your expedition from it.
+- Every structure has a gate round the island's walls, with a glowing sign over it
+  naming it. Stand on a gate's pad to see what it leads to and whether it is open for
+  you.
+- **Your team gets one copy of each expedition, kept for good.** Looted chests stay
+  looted and what you leave stays. Nothing is ever reset.
+- **Start** it at its gate and it is built in a minute or two; you are told when it
+  is ready. Step on the pad again and choose **Enter**.
+- **The first copy you go into is yours for good.** A warning explains this first,
+  with a **Don't show this again** toggle. Leaving a team or Start Over never gets
+  you a fresh copy; only a Hardcore death sets you free.
+- Any teammate can go in, alone or together. On more than one team? The gate lets you
+  pick which team's copy.
+- Leave or get removed from a team and you can't go back into its copies unless you
+  are invited back.
 - Stand on the lodestone pads inside to leave; you come out in front of the gate. The
   exit arch can't be broken or built on.
+- The ground is **bedrock**: only what belongs to the structure can be taken home.
+  Buried ones have a stairway down; break through the wall at the bottom.
 - Nothing wild spawns in an expedition: no stray monsters, animals, or bats. Only the
-  mobs that belong there turn up, such as a dungeon's monsters and a trial chamber's
+  mobs that belong there turn up, such as the dungeon's spawner and a trial chamber's
   spawners. (A spawn egg used inside counts as wild too.)
-- An expedition is cleared away once nobody has been inside for 5 minutes, so the
-  next one is fresh, with new loot. If you log out inside it, it waits for you for a
-  day. Owners can also end theirs early from the Realm Book.
 - Hardcore players can go on expeditions too. Dying inside is a real Hardcore death.
-- You have one expedition going at a time, and Expedition Island can't be built on.
+- Expedition Island can't be built on.
 
 Gates open as you finish challenges on your current run (a Hardcore restart closes
 them again):
 
 | Gate | Opens when | What is there |
 |---|---|---|
-| Ruined Portal | the Settler challenges open | a broken Nether portal on a scrap of netherrack: obsidian, gold, a little lava, and a chest |
-| Dungeon | the Settler challenges open | a mossy room buried in stone, with monsters and two chests: dig down from the mossy patch |
-| Amethyst Geode | the Settler challenges open | a real geode hidden in stone, under the amethyst marker |
+| Ruined Portal | the Settler challenges open | a broken Nether portal on a scrap of bedrock: obsidian, a little netherrack, gold, lava, and a chest |
+| Dungeon | the Settler challenges open | a mossy room deep down with a monster spawner and two chests: take the stairs down and break in |
+| Amethyst Geode | the Settler challenges open | a real geode deep down: take the stairs and tunnel to it |
 | Camp | the Settler challenges open | an abandoned camp in the spruce woods, with a chest and a barrel |
 | Trail Ruins | the Builder challenges open | real trail ruins under a hill: bring a brush for the suspicious gravel |
 | Trial Chamber | the Master challenges open | a real trial chamber deep in stone, with trial spawners and vaults |

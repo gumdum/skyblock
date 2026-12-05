@@ -1,33 +1,38 @@
-// Expeditions that stand on the ground: a ruined Nether portal on its own scrap of netherrack, and an
-// abandoned camp. Both are our own builds, varied by the instance's seed so no two parties see
-// quite the same one.
+// Expeditions that stand on the ground: a ruined Nether portal on its own scrap of ground, and an
+// abandoned camp. Both are our own builds, varied by the copy's seed so no two teams see quite the
+// same one. Their ground is bedrock (see BEDROCK in blueprint-kit.js): only what belongs to the
+// structure can be taken home.
 import { treeBlocks } from '../../islands/tree-shapes.js';
 import { createRandom, deriveSeed } from '../../shared/value-objects/seeded-random.js';
-import { block, exitSteps, fill, hill, loot, offset, surfaceLayout } from './blueprint-kit.js';
+import { BEDROCK, bedrockGround, block, exitSteps, fill, hill, hillBounds, loot, offset, surfaceLayout } from './blueprint-kit.js';
 
 const GROUND = 63;
 export const PLATFORM_RADIUS = 8;
 const LAVA = Object.freeze([[-5, 2], [-5, 3], [-4, 3]]);
+// The netherrack round the foot of the frame, as a vanilla ruined portal has: everything closer
+// than this to the frame's middle (dx 0.5, dz -2).
+export const NETHERRACK_RADIUS = 3;
 
 export const ruinedPortal = Object.freeze({
-  // A scrap of netherrack floating in the void: arrive on its south edge, exit just behind.
+  // A scrap of ground floating in the void: arrive on its south edge, exit just behind.
   layout: centre => surfaceLayout(centre, GROUND, {}, { arrivalDz: 4, exitDz: 7 }),
   steps(centre, expedition, seed) {
     const random = createRandom(deriveSeed(seed, 'ruined_portal'));
     const layout = this.layout(centre);
     const ground = { ...centre, y: GROUND };
     const steps = [];
-    // Only Nether things to take: netherrack, magma, obsidian, gold, lava, and the chest.
-    // Each layer down is narrower, so it hangs like a piece torn out of the Nether.
+    // Only Nether things to take: a little netherrack and magma round the frame, obsidian, gold,
+    // lava, and the chest. The rest is bedrock, each layer down narrower, so it hangs like a piece
+    // torn out of the world.
     for (const [dy, radius] of [[0, PLATFORM_RADIUS], [-1, PLATFORM_RADIUS - 1], [-2, PLATFORM_RADIUS - 3], [-3, PLATFORM_RADIUS - 5]]) {
       for (let dx = -PLATFORM_RADIUS; dx <= PLATFORM_RADIUS; dx += 1) {
         for (let dz = -PLATFORM_RADIUS; dz <= PLATFORM_RADIUS; dz += 1) {
           if (Math.hypot(dx, dz) > radius) {
             continue;
           }
-          // Magma burns, so none where players arrive and walk to the exit.
-          const magma = dy === 0 && dz < 2 && random.chance(0.12);
-          steps.push(block(offset(ground, dx, dy, dz), magma ? 'minecraft:magma' : 'minecraft:netherrack'));
+          const nether = dy === 0 && Math.hypot(dx - 0.5, dz + 2) < NETHERRACK_RADIUS;
+          const magma = nether && random.chance(0.15);
+          steps.push(block(offset(ground, dx, dy, dz), nether ? (magma ? 'minecraft:magma' : 'minecraft:netherrack') : BEDROCK));
         }
       }
     }
@@ -58,23 +63,26 @@ export const ruinedPortal = Object.freeze({
 
 const TENT_COLOURS = ['minecraft:white_wool', 'minecraft:brown_wool', 'minecraft:green_wool'];
 
+// A tent of spruce planks with one wool flap at its front, so a camp holds two wool at most
+// (Gumdum, 2026-12-04: a camp full of wool would finish a challenge for free).
 function tent(ground, dx, dz, wool) {
   const steps = [];
   for (let step = 0; step < 4; step += 1) {
-    steps.push(block(offset(ground, dx - 1, 1, dz + step), wool));
-    steps.push(block(offset(ground, dx + 1, 1, dz + step), wool));
-    steps.push(block(offset(ground, dx, 2, dz + step), wool));
+    steps.push(block(offset(ground, dx - 1, 1, dz + step), 'minecraft:spruce_planks'));
+    steps.push(block(offset(ground, dx + 1, 1, dz + step), 'minecraft:spruce_planks'));
+    steps.push(block(offset(ground, dx, 2, dz + step), step === 3 ? wool : 'minecraft:spruce_planks'));
   }
   return steps;
 }
 
+const CAMP_HILL = Object.freeze({ half: 20, bottom: 58, top: GROUND });
 export const camp = Object.freeze({
   layout: centre => surfaceLayout(centre, GROUND),
   steps(centre, expedition, seed) {
     const random = createRandom(deriveSeed(seed, 'camp'));
     const layout = this.layout(centre);
     const ground = { ...centre, y: GROUND };
-    const steps = [...hill(centre, { half: 20, bottom: 52, top: GROUND, surface: 'minecraft:grass_block' })];
+    const steps = [...hill(centre, CAMP_HILL)];
     // A ring of spruce round the clearing.
     for (let index = 0; index < 8; index += 1) {
       const angle = (index / 8) * Math.PI * 2 + random.range(-0.2, 0.2);
@@ -100,6 +108,8 @@ export const camp = Object.freeze({
     steps.push(loot(offset(ground, -6, 1, -3), 'chests/village/village_taiga_house'));
     steps.push(block(offset(ground, 6, 1, -4), 'minecraft:barrel'));
     steps.push(loot(offset(ground, 6, 1, -4), 'chests/village/village_plains_house'));
+    const { min, max } = hillBounds(centre, CAMP_HILL);
+    steps.push(...bedrockGround(min, max));
     steps.push(...exitSteps(layout));
     return steps;
   },

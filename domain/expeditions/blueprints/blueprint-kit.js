@@ -3,6 +3,9 @@
 //   { op: 'block', at, block, states }   a block with block states (e.g. a facing direction)
 //   { op: 'jigsaw', at, structure }      a Bedrock jigsaw structure (trial chambers, trail ruins)
 //   { op: 'loot', at, table }            fills the container at `at` from a vanilla loot table
+//   { op: 'replace', from, to, block, only }  a fill that only changes blocks listed in `only`
+//   { op: 'structure', at, name }        one of the add-on's own .mcstructure files (a configured
+//                                        monster spawner, a glowing sign)
 // and a layout: where players arrive, the exit pad that sends them back to their gate, and the
 // spots where the expedition's own monsters appear.
 
@@ -12,6 +15,15 @@ export const fill = (from, to, block) => ({ op: 'fill', from, to, block });
 export const block = (at, id, states) => (states ? { op: 'block', at, block: id, states } : { op: 'block', at, block: id });
 export const loot = (at, table) => ({ op: 'loot', at, table });
 export const offset = (centre, dx, dy, dz) => ({ x: centre.x + dx, y: centre.y + dy, z: centre.z + dz });
+export const replace = (from, to, id, only) => ({ op: 'replace', from, to, block: id, only });
+export const structure = (at, name) => ({ op: 'structure', at, name });
+
+// Ground is only there to stand on (Gumdum, 2026-12-04): every expedition's ground ends up as
+// bedrock, so nobody carries home dirt, grass, or stone they did not earn. Blueprints build their
+// ground from these blocks, place the structure, dig the way down, then turn what is left of the
+// ground to bedrock with bedrockGround.
+export const BEDROCK = 'minecraft:bedrock';
+export const GROUND_BLOCKS = Object.freeze(['minecraft:stone', 'minecraft:dirt', 'minecraft:coarse_dirt', 'minecraft:grass_block']);
 
 // A solid box, split into fills Bedrock accepts (at most MAX_FILL_BLOCKS each).
 export function solidBox(min, max, id) {
@@ -25,6 +37,43 @@ export function solidBox(min, max, id) {
     }
   }
   return steps;
+}
+
+// A box split like solidBox, changing only the listed blocks.
+export function replaceBox(min, max, id, only) {
+  return solidBox(min, max, id).map(step => replace(step.from, step.to, id, only));
+}
+
+// Every ground block left in a box becomes bedrock; what a structure placed stays as it is.
+export function bedrockGround(min, max) {
+  return replaceBox(min, max, BEDROCK, GROUND_BLOCKS);
+}
+
+// The way down to something buried: from the surface block at `top`, a stairway one block wide
+// and three tall goes along x (dir +1 or -1) one block down per block, to a floor at `floorY`,
+// then a tunnel carries on along x to `toX`. Only ground is dug, so the way stops at whatever a
+// structure placed there: players break through into the structure themselves.
+export function stairway(top, dir, floorY, toX) {
+  const steps = [];
+  let x = top.x;
+  for (let floor = top.y - 1; floor >= floorY; floor -= 1) {
+    x += dir;
+    steps.push(replace({ x, y: floor + 1, z: top.z }, { x, y: floor + 3, z: top.z }, 'minecraft:air', GROUND_BLOCKS));
+  }
+  if ((toX - x) * dir > 0) {
+    const from = Math.min(x + dir, toX);
+    const to = Math.max(x + dir, toX);
+    steps.push(replace({ x: from, y: floorY + 1, z: top.z }, { x: to, y: floorY + 3, z: top.z }, 'minecraft:air', GROUND_BLOCKS));
+  }
+  return steps;
+}
+
+// The box a hill() covers.
+export function hillBounds(centre, { half, bottom, top }) {
+  return Object.freeze({
+    min: Object.freeze({ x: centre.x - half, y: bottom, z: centre.z - half }),
+    max: Object.freeze({ x: centre.x + half - 1, y: top, z: centre.z + half - 1 }),
+  });
 }
 
 // A hollow room: walls, floor, and ceiling of `wall`, air inside.

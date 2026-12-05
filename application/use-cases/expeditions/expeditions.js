@@ -1,5 +1,5 @@
-// Expedition use cases: the gates on Expedition Island, travelling there and back, starting,
-// joining, entering, and leaving a party's private instance, and clearing instances nobody uses.
+// Expedition use cases: the gates on Expedition Island, travelling there and back, and starting,
+// entering, and leaving a team's permanent copy of each expedition (see expedition-bindings.js).
 // Which gates a player has opened comes from the challenges add-on's CHALLENGE_FACT; who is on
 // whose team comes from protection's TEAM_FACT; islands and runs come from main's PLAYER_FACT.
 import { EXPEDITIONS, GATE_ORDER, findExpedition, removesSpawnedMob } from '../../../domain/expeditions/expedition-catalog.js';
@@ -8,9 +8,12 @@ import {
   ISLAND_ARRIVAL, buildIslandBlueprint, gateAt, gateLayout, isOnIsland, islandSignature,
 } from '../../../domain/expeditions/expedition-island.js';
 import {
-  InstanceState, instanceArea, instanceCentre, instanceIndexAt, isDueForClearing, markOpen, mayJoin,
-  noteOccupancy, openInstance, ownedBy, park, startClearing, unpark, withExtraBounds,
+  InstanceState, instanceArea, instanceCentre, instanceIndexAt, isDueForClearing, markOpen,
+  noteOccupancy, openInstance, startClearing, teamCopy, withExtraBounds,
 } from '../../../domain/expeditions/instance-pool.js';
+import {
+  bind, boundIndex, isOnTeamOf, normalizeExplorer, releaseOnHardcoreDeath, teamChoices, unbind, withoutWarning,
+} from '../../../domain/expeditions/expedition-bindings.js';
 import { clearPlan } from '../../../domain/expeditions/instance-clearing.js';
 import { blueprintFor } from '../../../domain/expeditions/blueprints/index.js';
 import { exitArchBounds, isInBounds } from '../../../domain/expeditions/blueprints/blueprint-kit.js';
@@ -23,12 +26,37 @@ import { JobKind } from './instance-builder.js';
 import { requirePorts } from '../../ports/ports.js';
 
 export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = () => {}, onBounds = () => {} } = {}) {
-  requirePorts(ports, ['instances', 'returnPoints', 'playerFacts', 'challengeFacts', 'rosters', 'islandState', 'time', 'builder']);
-  const { instances, returnPoints, playerFacts, challengeFacts, rosters, islandState, time, builder } = ports;
+  requirePorts(ports, ['instances', 'explorers', 'returnPoints', 'playerFacts', 'challengeFacts', 'rosters', 'islandState', 'time', 'builder']);
+  const { instances, explorers, returnPoints, playerFacts, challengeFacts, rosters, islandState, time, builder } = ports;
 
+  const OPERATOR = 'operator';
   const keyOf = index => `instance:${index}`;
   const pointOf = playerId => returnPoints.get(playerId) ?? normalizeReturnPoint({ playerId });
   const savePoint = point => (point.location || point.gateId ? returnPoints.save(point) : returnPoints.remove(point.playerId));
+  const explorerOf = playerId => explorers.get(playerId) ?? normalizeExplorer({ playerId });
+  const lifeOf = playerId => explorerOf(playerId).life;
+  const isLiveCopy = instance => Boolean(instance) && instance.state !== InstanceState.CLEARING;
+  const progressOf = instance => (instance.state === InstanceState.BUILDING
+    ? { progress: builder.progressOf(keyOf(instance.index)), queued: builder.waitingAhead(keyOf(instance.index)) }
+    : { progress: null, queued: 0 });
+
+  // The copy a player is bound to for an expedition, or null. A binding to a copy that is gone
+  // (only failed and operator builds are ever cleared) does not count.
+  function boundCopy(playerId, expeditionId) {
+    const index = boundIndex(explorerOf(playerId), expeditionId);
+    const instance = index === null ? null : instances.get(index);
+    return isLiveCopy(instance) && instance.expeditionId === expeditionId ? instance : null;
+  }
+
+  // Whether a player may go into a copy right now: bound to it and still on its team, or not yet
+  // bound to any copy of it and on the team whose current copy it is.
+  function mayUse(playerId, instance) {
+    if (!isOnTeamOf(rosters.all(), playerId, instance.ownerId)) {
+      return false;
+    }
+    const bound = boundCopy(playerId, instance.expeditionId);
+    return bound ? bound.index === instance.index : instance.life === lifeOf(instance.ownerId);
+  }
 
   function unlockedFor(playerId, expedition) {
     const fact = playerFacts.get(playerId);
@@ -101,6 +129,21 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
         queueClear(startClearing(instance));
       }
     }
+    retireOrphans();
+  }
+
+  // Copies from an owner's earlier life that nobody is bound to any more are cleared: after a
+  // Hardcore death nobody can ever use them again.
+  function retireOrphans() {
+    const bound = new Set(explorers.all().flatMap(explorer => Object.values(explorer.bindings)));
+    const retired = [];
+    for (const instance of instances.all()) {
+      if (isLiveCopy(instance) && instance.ownerId !== OPERATOR && instance.life < lifeOf(instance.ownerId) && !bound.has(instance.index)) {
+        queueClear(startClearing(instance));
+        retired.push(instance);
+      }
+    }
+    return retired;
   }
 
   // ---- facts -----------------------------------------------------------------------------------
@@ -117,22 +160,33 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
   }
 
   // ---- gates -----------------------------------------------------------------------------------
-  function gateView(playerId, gateId) {
+  // What a gate shows a player: the copy they are bound to (and whether they may still go in), or
+  // else each of their teams' copies, to enter, wait for, or start.
+  function gateView(playerId, gateId, playerName = '') {
     const expedition = findExpedition(gateId);
-    const all = instances.all();
-    const own = ownedBy(all, playerId);
-    const teams = rosters.all();
-    const joinable = all.filter(instance => instance.state === InstanceState.OPEN && instance.ownerId !== playerId
-      && instance.expeditionId === gateId && mayJoin(instance, playerId, teams));
     const fact = playerFacts.get(playerId);
+    const teams = rosters.all();
+    const all = instances.all();
+    const nameOf = ownerId => (ownerId === playerId ? playerName || fact?.name || '' : teams.find(roster => roster.ownerId === ownerId)?.ownerName ?? '');
+    const bound = expedition ? boundCopy(playerId, gateId) : null;
+    const choices = expedition && !bound
+      ? teamChoices(teams, playerId, nameOf(playerId)).map(team => {
+        const copy = teamCopy(all, { ownerId: team.ownerId, expeditionId: gateId, life: lifeOf(team.ownerId) });
+        return Object.freeze({ ...team, copy, ...(copy ? progressOf(copy) : { progress: null, queued: 0 }) });
+      })
+      : [];
     return {
       gateId,
       expedition,
       active: Boolean(fact?.active),
+      hardcore: fact?.mode === 'hardcore',
       unlocked: unlockedFor(playerId, expedition),
       requirement: expedition ? unlockText(expedition) : 'This gate opens in a later update.',
-      own: own ? { instance: own, progress: own.state === InstanceState.BUILDING ? builder.progressOf(keyOf(own.index)) : null, queued: builder.waitingAhead(keyOf(own.index)) } : null,
-      joinable,
+      skipWarning: explorerOf(playerId).skipWarning,
+      bound: bound
+        ? Object.freeze({ instance: bound, own: bound.ownerId === playerId, ownerName: nameOf(bound.ownerId) || bound.ownerName, mayEnter: mayUse(playerId, bound), ...progressOf(bound) })
+        : null,
+      choices,
     };
   }
 
@@ -141,22 +195,32 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
     checkMayEnter({ active: Boolean(fact?.active), unlocked: unlockedFor(playerId, expedition), expedition });
   }
 
-  function start({ playerId, playerName, gateId }) {
+  // Builds a team's copy of an expedition. ownerId is the team (the player's own by default).
+  function start({ playerId, playerName, gateId, ownerId = playerId }) {
     const expedition = findExpedition(gateId);
     if (!expedition) {
       throw new DomainError('no_expedition', 'This gate opens in a later update.');
     }
     requireEntry(playerId, expedition);
+    if (boundCopy(playerId, gateId)) {
+      throw new DomainError('bound', `You already have your ${expedition.title}. It is the one you first went into.`);
+    }
+    const teams = rosters.all();
+    if (!isOnTeamOf(teams, playerId, ownerId)) {
+      throw new DomainError('not_team', 'You are not on that team.');
+    }
     const now = time.now();
-    const instance = openInstance(instances.all(), { expeditionId: gateId, ownerId: playerId, ownerName: playerName, seed: deriveSeed(playerId, gateId, now) >>> 0, now });
+    const ownerName = ownerId === playerId ? playerName : teams.find(roster => roster.ownerId === ownerId)?.ownerName ?? '';
+    const instance = openInstance(instances.all(), {
+      expeditionId: gateId, ownerId, ownerName, life: lifeOf(ownerId), startedBy: playerId, seed: deriveSeed(ownerId, gateId, now) >>> 0, now,
+    });
     instances.save(instance);
     queueBuild(instance);
     return instance;
   }
 
-  // From the server console, for testing a build with nobody online: no unlock needed, one at a
-  // time, cleared like any other once empty (or at once with endForOperator).
-  const OPERATOR = 'operator';
+  // From the server console, for testing a build with nobody online: no unlock needed, and cleared
+  // once empty (or at once with endForOperator), unlike players' copies.
   function startForOperator(gateId) {
     if (!findExpedition(gateId)) {
       throw new DomainError('no_expedition', `No expedition named ${gateId}.`);
@@ -169,23 +233,39 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
   }
 
   function endForOperator() {
-    return end({ playerId: OPERATOR, presence: [] });
+    const ended = instances.all().filter(instance => instance.ownerId === OPERATOR && instance.state === InstanceState.OPEN);
+    if (!ended.length) {
+      throw new DomainError('none_open', 'No operator test expedition is open.');
+    }
+    ended.forEach(instance => queueClear(startClearing(instance)));
+    return ended;
   }
 
-  // Into an open instance through its gate. Returns where to put the player.
-  function enter({ playerId, index, onGround }) {
+  // Into a copy through its gate. The first entry binds the player to it for good; `skipWarning`
+  // records that they turned off the warning about that. Returns where to put the player.
+  function enter({ playerId, index, onGround, skipWarning = false }) {
     checkMayTrip({ onGround });
     const instance = instances.get(index);
     if (!instance || instance.state !== InstanceState.OPEN) {
       throw new DomainError('not_ready', 'That expedition is not ready.');
     }
-    if (!mayJoin(instance, playerId, rosters.all())) {
-      throw new DomainError('not_party', 'That expedition belongs to another team.');
+    const expedition = findExpedition(instance.expeditionId);
+    const bound = boundCopy(playerId, instance.expeditionId);
+    if (bound && bound.index !== index) {
+      throw new DomainError('bound_elsewhere', `You are bound to a different ${expedition?.title ?? 'expedition'}.`);
     }
-    requireEntry(playerId, findExpedition(instance.expeditionId));
+    if (!mayUse(playerId, instance)) {
+      throw new DomainError('not_team', 'That expedition belongs to a team you are not on.');
+    }
+    requireEntry(playerId, expedition);
+    let explorer = explorerOf(playerId);
+    if (!bound) {
+      explorer = bind(unbind(explorer, instance.expeditionId), instance.expeditionId, index);
+    }
+    explorers.save(skipWarning ? withoutWarning(explorer) : explorer);
     savePoint(normalizeReturnPoint({ ...pointOf(playerId), gateId: instance.expeditionId, index }));
-    instances.save(noteOccupancy(unpark(instance, playerId), { occupied: true, now: time.now() }));
-    return { arrival: layoutOf(instance).arrival, instance };
+    instances.save(noteOccupancy(instance, { occupied: true, now: time.now() }));
+    return { arrival: layoutOf(instance).arrival, instance, bound: !bound };
   }
 
   // Out of an expedition, back in front of its gate.
@@ -210,22 +290,6 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
     const y = Math.floor(position.y + 0.01) - 1;
     const z = Math.floor(position.z);
     return layoutOf(instance).exitPad.some(cell => cell.x === x && cell.y === y && cell.z === z);
-  }
-
-  // The owner ends their expedition early. Only when nobody is inside it.
-  function end({ playerId, presence }) {
-    const own = ownedBy(instances.all(), playerId);
-    if (!own) {
-      throw new DomainError('none_open', 'You have no expedition going.');
-    }
-    if (presence.some(entry => instanceIndexAt(entry.position, entry.dimensionId) === own.index)) {
-      throw new DomainError('occupied', 'Someone is still inside your expedition.');
-    }
-    if (own.state !== InstanceState.OPEN) {
-      throw new DomainError('not_ready', 'Your expedition is still being built.');
-    }
-    queueClear(startClearing(own));
-    return own;
   }
 
   // ---- Expedition Island travel ---------------------------------------------------------------
@@ -258,12 +322,18 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
   function statusOf(playerId, position, dimensionId) {
     const index = instanceIndexAt(position, dimensionId);
     const inside = index === null ? null : instances.get(index);
-    const own = ownedBy(instances.all(), playerId);
+    const bound = [...EXPEDITIONS].sort((a, b) => GATE_ORDER.indexOf(a.id) - GATE_ORDER.indexOf(b.id))
+      .map(expedition => ({ expedition, instance: boundCopy(playerId, expedition.id) }))
+      .filter(entry => entry.instance)
+      .map(({ expedition, instance }) => Object.freeze({
+        expedition, instance, own: instance.ownerId === playerId, mayEnter: mayUse(playerId, instance),
+        ownerName: instance.ownerId === playerId ? '' : rosters.get(instance.ownerId)?.ownerName || instance.ownerName,
+      }));
     return {
       onIsland: isOnIsland(position, dimensionId),
       inside: inside ? { instance: inside, expedition: findExpedition(inside.expeditionId) } : null,
       canReturn: Boolean(pointOf(playerId).location),
-      own: own ? { instance: own, expedition: findExpedition(own.expeditionId), progress: own.state === InstanceState.BUILDING ? builder.progressOf(keyOf(own.index)) : null } : null,
+      bound,
       gates: blueprintGates(playerId),
     };
   }
@@ -274,7 +344,9 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
   }
 
   // ---- upkeep ----------------------------------------------------------------------------------
-  // presence: [{ playerId, position, dimensionId }] for online players. Clears what is due.
+  // presence: [{ playerId, position, dimensionId }] for online players. Retries failed clearings and
+  // clears the operator's test copies once nobody has been inside for a while. Players' copies are
+  // never cleared.
   function upkeep(presence) {
     const now = time.now();
     const occupied = new Set(presence.map(entry => instanceIndexAt(entry.position, entry.dimensionId)).filter(index => index !== null));
@@ -284,7 +356,7 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
         enqueueClear(instance); // picks up a clearing that failed
         continue;
       }
-      if (instance.state !== InstanceState.OPEN) {
+      if (instance.state !== InstanceState.OPEN || instance.ownerId !== OPERATOR) {
         continue;
       }
       const noted = noteOccupancy(instance, { occupied: occupied.has(instance.index), now });
@@ -312,24 +384,15 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
     return [...targets.values()];
   }
 
-  function playerLeft({ playerId, position, dimensionId }) {
-    const index = instanceIndexAt(position, dimensionId);
-    const instance = index === null ? null : instances.get(index);
-    if (instance?.state === InstanceState.OPEN) {
-      instances.save(park(instance, playerId, time.now()));
-    }
-  }
-
-  // A player who logged out inside an instance that is gone (or not theirs) goes to its gate, or
-  // the island's middle. Returns where to move them, or null to leave them be.
+  // A player who logged in inside a copy they may no longer use (they left its team, or it is gone)
+  // goes to its gate, or the island's middle. Returns where to move them, or null to leave them be.
   function playerRejoined({ playerId, position, dimensionId }) {
     const index = instanceIndexAt(position, dimensionId);
     if (index === null) {
       return null;
     }
     const instance = instances.get(index);
-    if (instance?.state === InstanceState.OPEN && mayJoin(instance, playerId, rosters.all())) {
-      instances.save(unpark(instance, playerId));
+    if (instance?.state === InstanceState.OPEN && boundCopy(playerId, instance.expeditionId)?.index === index && mayUse(playerId, instance)) {
       return null;
     }
     const point = pointOf(playerId);
@@ -338,9 +401,17 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
     return gateId ? gateLayout(gateId).returnSpot : ISLAND_ARRIVAL;
   }
 
-  // A death ends any trip: the player respawns at home (or starts a new Hardcore run).
+  // A death ends any trip: the player respawns at home (or starts a new Hardcore run). A Hardcore
+  // death also frees every binding and starts a new life; copies nobody can use any more are
+  // cleared. Returns { released, retired }.
   function playerDied(playerId) {
     returnPoints.remove(playerId);
+    const fact = playerFacts.get(playerId);
+    if (!fact?.active || fact.mode !== 'hardcore') {
+      return { released: false, retired: [] };
+    }
+    explorers.save(releaseOnHardcoreDeath(explorerOf(playerId)));
+    return { released: true, retired: retireOrphans() };
   }
 
   function portalOf(index) {
@@ -366,8 +437,8 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
   }
 
   return Object.freeze({
-    resume, startForOperator, endForOperator, recordPlayer, recordChallenge, recordTeam, gateView, gateAt, start, enter, leave, isOnExit, end,
-    travel, returnBack, statusOf, upkeep, mobTargets, playerLeft, playerRejoined, playerDied, portalOf, instanceAt,
+    resume, startForOperator, endForOperator, recordPlayer, recordChallenge, recordTeam, gateView, gateAt, start, enter, leave, isOnExit,
+    travel, returnBack, statusOf, upkeep, mobTargets, playerRejoined, playerDied, portalOf, instanceAt,
     isExitArch, removesMob,
   });
 }

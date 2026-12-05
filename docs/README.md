@@ -11,7 +11,7 @@ Everything about Gumdum Skyblock, in one place. Pick the shelf that fits you.
 | 🏝️ | [How to play](playing.md) | Joining, Survival vs Hardcore, the Realm Book, teams, visiting, expeditions, waypoints, commands, the islands |
 | 🏆 | [Challenges](challenges.md) | All 31 challenges, every daily reward, and the starter kit |
 | ⛏️ | [Ore generators](generators.md) | Generator tiers, the odds of every ore, and upgrade costs |
-| 🗺️ | [Expeditions](expeditions.md) | Expedition Island, every gate and what opens it, monsters, the stronghold, and what is coming |
+| 🗺️ | [Expeditions](expeditions.md) | Expedition Island, every gate and what opens it, your team's permanent copies, being bound, monsters, the stronghold |
 | 🎖️ | [Achievements](achievements.md) | All 29 milestones: islands, firsts, and Hardcore streaks |
 
 **Quick links:**

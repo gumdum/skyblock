@@ -1,12 +1,11 @@
 // Monsters for the expeditions that Bedrock does not fill itself. Trial chambers bring their own
-// trial spawners; the dungeon and the stronghold get these rules instead, because a script cannot
-// set what a monster spawner spawns. Monsters only appear while the party is inside, up to a cap,
-// one at a time.
+// trial spawners and the dungeon has a real monster spawner (placed from a structure file, since a
+// script cannot set what a spawner spawns); the stronghold gets this rule instead. Monsters only
+// appear while someone is inside, up to a cap, one at a time.
 
 export const MOB_CHECK_TICKS = 200;
 
 export const MOB_RULES = Object.freeze({
-  dungeon: Object.freeze({ types: Object.freeze(['minecraft:zombie', 'minecraft:skeleton', 'minecraft:spider']), cap: 4, radius: 12 }),
   stronghold: Object.freeze({ types: Object.freeze(['minecraft:silverfish']), cap: 3, radius: 16 }),
 });
 

@@ -1,6 +1,6 @@
 // The Expeditions page in the Gumdum Realm Book, the menu a gate opens when you stand on its pad,
-// and the question the exit pad asks.
-import { EMPTY_MS, InstanceState } from '../../domain/expeditions/instance-pool.js';
+// the warning before a first entry binds a player to a copy, and the question the exit pad asks.
+import { InstanceState } from '../../domain/expeditions/instance-pool.js';
 
 export const EXPEDITIONS_BRAND = '§d[Expeditions]§r';
 export const sayExpeditions = text => `${EXPEDITIONS_BRAND} ${text}`;
@@ -9,19 +9,34 @@ const ICON = Object.freeze({
   travel: 'textures/items/compass_item',
   back: 'textures/ui/arrow_dark_left_stretch',
   leave: 'textures/blocks/lodestone_top',
-  end: 'textures/ui/icon_trash',
   enter: 'textures/items/ender_eye',
   team: 'textures/ui/icon_multiplayer',
   start: 'textures/items/map_filled',
 });
-const EMPTY_MINUTES = Math.round(EMPTY_MS / 60000);
 
 const percent = progress => `${Math.round((progress ?? 0) * 100)}%`;
 
-// controls: { travel(player), returnBack(player), leave(player), end(player), start(player, gateId),
-//             enter(player, index) }
+// Whose copy a team's is, as a gate or the Realm Book names it.
+export const copyLabel = ({ own, ownerName }, title) => (own ? `Your ${title}` : `${ownerName || 'Your team'}'s ${title}`);
+
+// The warning shown before the entry that binds a player to a copy, unless they turned it off.
+export function bindingWarning({ title, label, hardcore }) {
+  return [
+    `§fYou are going into §e${label}§f. Your first time in binds you to it for good:`,
+    '',
+    `§f- It is your team's one ${title}. It is never reset: looted chests stay looted, and what you leave stays.`,
+    `§f- You will never get a fresh ${title}, even if you leave the team or Start Over.`,
+    '§f- If you leave the team or are removed, you cannot go back in unless you are invited back.',
+    hardcore ? '§f- In Hardcore, only death sets you free.' : '§f- A Hardcore death is the only thing that sets anyone free.',
+    '',
+    `§7For better or worse: till death do you part in Hardcore, or till you have looted everything in Survival.`,
+  ].join('\n');
+}
+
+// controls: { travel(player), returnBack(player), leave(player), start(player, gateId, ownerId),
+//             enter(player, index, { skipWarning }) }
 export function createExpeditionsForms({ ui, forms, system, expeditions, controls, module }) {
-  const { ActionFormData, MessageFormData } = ui;
+  const { ActionFormData, ModalFormData, MessageFormData } = ui;
   const later = fn => system.run(fn);
 
   async function menu(player, title, body, buttons) {
@@ -41,14 +56,14 @@ export function createExpeditionsForms({ ui, forms, system, expeditions, control
     }
   }
 
-  function ownLine(own) {
-    if (!own) {
-      return '§7You have no expedition going.';
+  function boundLines(bound) {
+    if (!bound.length) {
+      return ['§7You have not gone into an expedition yet.'];
     }
-    const title = own.expedition?.title ?? own.instance.expeditionId;
-    return own.instance.state === InstanceState.BUILDING
-      ? `§eYour ${title} is being built: ${percent(own.progress)}.`
-      : `§aYour ${title} is ready. Step on its gate to go in.`;
+    return bound.map(entry => {
+      const label = copyLabel(entry, entry.expedition.title);
+      return entry.mayEnter ? `§a✔ §f${label}` : `§c✖ ${label}§7: you are no longer on that team`;
+    });
   }
 
   // The Realm Book page.
@@ -64,19 +79,16 @@ export function createExpeditionsForms({ ui, forms, system, expeditions, control
     } else {
       buttons.push({ label: '§lTravel to Expedition Island§r\n§8You can come back here', icon: ICON.travel, run: () => controls.travel(player) });
     }
-    if (status.own?.instance.state === InstanceState.OPEN && !status.inside) {
-      buttons.push({ label: '§lEnd My Expedition§r\n§8Clears it for a fresh one', icon: ICON.end, run: () => controls.end(player) });
-    }
     buttons.push({ label: 'Back', run: () => module.backToBook(player) });
     const gates = status.gates.map(({ expedition, unlocked, requirement }) => (unlocked
       ? `§a✔ §f${expedition.title}`
       : `§8✖ ${expedition.title}§7: ${requirement}`));
     const body = [
       '§fExpeditions take your team to a structure of its own: a dungeon, a trial chamber, a stronghold, and more.',
-      '§7Travel to Expedition Island, stand on a gate, and start an expedition. Your team can join you there.',
-      `§7An expedition is cleared once nobody has been in it for ${EMPTY_MINUTES} minutes. Hardcore deaths count inside.`,
+      '§7Each team gets one copy of each, kept just as you leave it. The first copy you go into is yours for good; only a Hardcore death sets you free. Hardcore deaths count inside.',
       '',
-      ownLine(status.own),
+      '§fYour expeditions:',
+      ...boundLines(status.bound),
       '',
       '§fGates:',
       ...gates,
@@ -84,9 +96,33 @@ export function createExpeditionsForms({ ui, forms, system, expeditions, control
     await menu(player, '§lExpeditions', body, buttons);
   }
 
+  function buildingLine(label, entry) {
+    return entry.queued > 0
+      ? `§e${label} is waiting to be built (${entry.queued} ahead of it).`
+      : `§e${label} is being built: ${percent(entry.progress)}. You will be told when it is ready.`;
+  }
+
+  // Before the entry that binds: the warning, unless turned off. Closing it goes nowhere.
+  async function warnThenEnter(player, view, index, label) {
+    if (view.skipWarning) {
+      controls.enter(player, index, { skipWarning: false });
+      return;
+    }
+    const response = await forms.show(player, () => new ModalFormData()
+      .title('§lBefore You Go In')
+      .label(bindingWarning({ title: view.expedition.title, label, hardcore: view.hardcore }))
+      .toggle("Don't show this again", { defaultValue: false })
+      .submitButton('Go In'));
+    if (!response || response.canceled) {
+      return;
+    }
+    const [skipWarning] = (response.formValues ?? []).filter(value => value !== undefined && value !== null);
+    later(() => controls.enter(player, index, { skipWarning: skipWarning === true }));
+  }
+
   // The menu a gate's pad opens.
   async function openGate(player, gateId) {
-    const view = expeditions.gateView(player.id, gateId);
+    const view = expeditions.gateView(player.id, gateId, player.name);
     const title = view.expedition?.title ?? 'A Closed Gate';
     if (!view.expedition) {
       await menu(player, `§l${title}`, `§7${view.requirement}`, [{ label: 'Close', run: () => {} }]);
@@ -98,22 +134,27 @@ export function createExpeditionsForms({ ui, forms, system, expeditions, control
       lines.push('§cStart your island first: open the Realm Book and pick Survival or Hardcore.');
     } else if (!view.unlocked) {
       lines.push(`§7This gate is closed for you. ${view.requirement}`);
-    } else if (view.own && view.own.instance.expeditionId === gateId) {
-      if (view.own.instance.state === InstanceState.OPEN) {
-        buttons.push({ label: '§lEnter Your Expedition', icon: ICON.enter, run: () => controls.enter(player, view.own.instance.index) });
+    } else if (view.bound) {
+      const label = copyLabel(view.bound, title);
+      if (!view.bound.mayEnter) {
+        lines.push(`§cYou are bound to ${label}, but you are no longer on that team. You can go back in if you are invited back.`);
+      } else if (view.bound.instance.state === InstanceState.OPEN) {
+        lines.push(`§7You are bound to ${label}. It is just as you left it.`);
+        buttons.push({ label: `§lEnter ${label}`, icon: ICON.enter, run: () => controls.enter(player, view.bound.instance.index, { skipWarning: false }) });
       } else {
-        lines.push(view.own.queued > 0
-          ? `§eYour ${title} is waiting to be built (${view.own.queued} ahead of it).`
-          : `§eYour ${title} is being built: ${percent(view.own.progress)}. You will be told when it is ready.`);
+        lines.push(buildingLine(label, view.bound));
       }
-    } else if (view.own) {
-      lines.push('§7You already have another expedition going. Finish it first, or end it from the Realm Book.');
     } else {
-      buttons.push({ label: `§lStart a New ${title}§r\n§8Built just for your team`, icon: ICON.start, run: () => controls.start(player, gateId) });
-    }
-    if (view.active && view.unlocked) {
-      for (const instance of view.joinable) {
-        buttons.push({ label: `§lJoin ${instance.ownerName || 'your team'}'s ${title}`, icon: ICON.team, run: () => controls.enter(player, instance.index) });
+      lines.push(`§7Each team has one ${title}, kept just as you leave it. The first one you go into is yours for good.`);
+      for (const choice of view.choices) {
+        const label = copyLabel(choice, title);
+        if (!choice.copy) {
+          buttons.push({ label: `§lStart ${label}§r\n§8Built just for ${choice.own ? 'you and your team' : 'that team'}`, icon: choice.own ? ICON.start : ICON.team, run: () => controls.start(player, gateId, choice.ownerId) });
+        } else if (choice.copy.state === InstanceState.OPEN) {
+          buttons.push({ label: `§lEnter ${label}`, icon: choice.own ? ICON.enter : ICON.team, run: () => warnThenEnter(player, view, choice.copy.index, label) });
+        } else {
+          lines.push(buildingLine(label, choice));
+        }
       }
     }
     buttons.push({ label: 'Close', run: () => {} });
@@ -123,7 +164,7 @@ export function createExpeditionsForms({ ui, forms, system, expeditions, control
   async function openExit(player) {
     const response = await forms.show(player, () => new MessageFormData()
       .title('§lLeave Expedition')
-      .body('§fGo back to Expedition Island? You can come back while your expedition is still open.')
+      .body('§fGo back to Expedition Island? Your expedition stays just as you leave it, and you can come back any time.')
       .button1('Leave')
       .button2('Stay'));
     if (response && !response.canceled && response.selection === 0) {

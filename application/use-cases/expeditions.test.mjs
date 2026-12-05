@@ -21,7 +21,7 @@ function memory(keyOf) {
   };
 }
 
-function setup(shared = { instances: memory(instance => instance.index), returnPoints: memory(point => point.playerId) }) {
+function setup(shared = { instances: memory(instance => instance.index), explorers: memory(explorer => explorer.playerId), returnPoints: memory(point => point.playerId) }) {
   const state = { now: 1_000_000, tick: 0, written: [], loaded: true, built: [], failed: [] };
   const builder = createInstanceBuilder({
     areaLoader: { request: () => {}, isReady: () => state.loaded, release: () => {} },
@@ -37,6 +37,7 @@ function setup(shared = { instances: memory(instance => instance.index), returnP
   let saved = null;
   const expeditions = createExpeditions({
     instances: shared.instances,
+    explorers: shared.explorers,
     returnPoints: shared.returnPoints,
     playerFacts: memory(fact => fact.playerId),
     challengeFacts: memory(fact => fact.playerId),
@@ -54,7 +55,7 @@ function setup(shared = { instances: memory(instance => instance.index), returnP
 }
 
 const sprout = challengesIn('sprout').slice(0, 5).map(entry => entry.id);
-const fact = (playerId, run = 1) => ({ playerId, name: playerId, active: true, mode: 'survival', slot: 3, run });
+const fact = (playerId, run = 1, mode = 'survival') => ({ playerId, name: playerId, active: true, mode, slot: 3, run });
 const here = (playerId, position, onGround = true) => ({ playerId, position, dimensionId: OVERWORLD, onGround });
 
 test('the island is built once, then only again when it changes', () => {
@@ -80,7 +81,7 @@ test('travel there and back, a locked gate, then a dungeon start to finish', () 
   expeditions.recordChallenge({ playerId: 'ann', run: 1, completed: sprout });
   assert.equal(expeditions.gateView('ann', 'dungeon').unlocked, true);
   const instance = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'dungeon' });
-  assert.equal(expeditions.gateView('ann', 'dungeon').own.instance.state, InstanceState.BUILDING);
+  assert.equal(expeditions.gateView('ann', 'dungeon').choices[0].copy.state, InstanceState.BUILDING);
   assert.throws(() => expeditions.enter({ playerId: 'ann', index: instance.index, onGround: true }), { code: 'not_ready' });
   runBuilder();
   assert.equal(state.built.length, 1);
@@ -97,65 +98,130 @@ test('travel there and back, a locked gate, then a dungeon start to finish', () 
   assert.throws(() => expeditions.returnBack(here('ann', ISLAND_ARRIVAL)), { code: 'no_return' });
 });
 
-test('teammates join; strangers and old runs cannot', () => {
-  const { expeditions, runBuilder } = setup();
+// Ann (owner) and Bo (her teammate) are ready for the Settler gates; Cy is a stranger.
+function team({ mode = 'survival' } = {}) {
+  const context = setup();
+  const { expeditions } = context;
   for (const id of ['ann', 'bo', 'cy']) {
-    expeditions.recordPlayer(fact(id));
+    expeditions.recordPlayer(fact(id, 1, mode));
     expeditions.recordChallenge({ playerId: id, run: 1, completed: sprout });
   }
   expeditions.recordTeam({ ownerId: 'ann', ownerName: 'Ann', members: [{ playerId: 'bo', name: 'Bo', role: 'member' }] });
-  const instance = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' });
+  return context;
+}
+
+test('a copy is kept for good: never cleared, and the same one every time', () => {
+  const { expeditions, state, runBuilder } = team();
+  const camp = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' });
   runBuilder();
-  assert.deepEqual(expeditions.gateView('bo', 'camp').joinable.map(entry => entry.index), [instance.index]);
-  assert.deepEqual(expeditions.gateView('cy', 'camp').joinable, []);
-  assert.ok(expeditions.enter({ playerId: 'bo', index: instance.index, onGround: true }));
-  assert.throws(() => expeditions.enter({ playerId: 'cy', index: instance.index, onGround: true }), { code: 'not_party' });
+  const first = expeditions.enter({ playerId: 'ann', index: camp.index, onGround: true });
+  assert.equal(first.bound, true, 'the first entry binds');
+  expeditions.leave(here('ann', first.arrival));
+  state.now += 30 * 24 * 60 * 60 * 1000;
+  assert.deepEqual(expeditions.upkeep([]), [], 'a month empty, still there');
+  const view = expeditions.gateView('ann', 'camp');
+  assert.equal(view.bound.instance.index, camp.index);
+  assert.equal(view.bound.mayEnter, true);
+  assert.deepEqual(view.choices, [], 'no fresh copy on offer');
+  assert.throws(() => expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' }), { code: 'bound' });
+  assert.equal(expeditions.enter({ playerId: 'ann', index: camp.index, onGround: true }).bound, false);
+  expeditions.recordPlayer(fact('ann', 2));
+  expeditions.recordChallenge({ playerId: 'ann', run: 2, completed: sprout });
+  assert.equal(expeditions.gateView('ann', 'camp').bound.instance.index, camp.index, 'Start Over keeps the binding');
+  assert.equal(expeditions.statusOf('ann', ISLAND_ARRIVAL, OVERWORLD).bound[0].expedition.id, 'camp');
+});
+
+test('teammates share one copy; strangers cannot get in', () => {
+  const { expeditions, runBuilder } = team();
+  const choices = expeditions.gateView('bo', 'camp', 'Bo').choices;
+  assert.deepEqual(choices.map(choice => [choice.ownerId, choice.own]), [['bo', true], ['ann', false]], 'Bo picks his own team or Ann\'s');
+  const camp = expeditions.start({ playerId: 'bo', playerName: 'Bo', gateId: 'camp', ownerId: 'ann' });
+  assert.equal(camp.ownerId, 'ann');
+  assert.equal(camp.startedBy, 'bo');
+  runBuilder();
+  assert.equal(expeditions.gateView('ann', 'camp').choices[0].copy.index, camp.index, 'Ann sees her team\'s copy');
+  assert.throws(() => expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' }), { code: 'already_built' });
+  assert.throws(() => expeditions.start({ playerId: 'cy', playerName: 'Cy', gateId: 'camp', ownerId: 'ann' }), { code: 'not_team' });
+  assert.deepEqual(expeditions.gateView('cy', 'camp').choices.map(choice => choice.ownerId), ['cy']);
+  assert.throws(() => expeditions.enter({ playerId: 'cy', index: camp.index, onGround: true }), { code: 'not_team' });
+  expeditions.enter({ playerId: 'bo', index: camp.index, onGround: true });
+  expeditions.enter({ playerId: 'ann', index: camp.index, onGround: true });
   expeditions.recordPlayer(fact('bo', 2));
-  assert.throws(() => expeditions.enter({ playerId: 'bo', index: instance.index, onGround: true }), { code: 'locked' }, 'a new Hardcore run closes the gate');
+  assert.throws(() => expeditions.enter({ playerId: 'bo', index: camp.index, onGround: true }), { code: 'locked' }, 'a new run closes the gate until the challenges are done again');
 });
 
-test('an empty expedition is cleared, a logged-out one waits, and the rejoiner goes to the gate', () => {
-  const { expeditions, state, runBuilder } = setup();
-  expeditions.recordPlayer(fact('ann'));
-  expeditions.recordChallenge({ playerId: 'ann', run: 1, completed: sprout });
-  const instance = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'ruined_portal' });
+test('leaving a team locks you out of its copy, and never gets you a fresh one', () => {
+  const { expeditions, runBuilder } = team();
+  const camp = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' });
   runBuilder();
-  const { arrival } = expeditions.enter({ playerId: 'ann', index: instance.index, onGround: true });
-  expeditions.upkeep([here('ann', arrival)]);
-  expeditions.playerLeft({ playerId: 'ann', position: arrival, dimensionId: OVERWORLD });
-  expeditions.upkeep([]);
-  state.now += EMPTY_MS + 1;
-  assert.deepEqual(expeditions.upkeep([]), [], 'parked: Ann logged out inside');
-  assert.equal(expeditions.playerRejoined({ playerId: 'ann', position: arrival, dimensionId: OVERWORLD }), null, 'still there for her');
-  expeditions.upkeep([here('ann', arrival)]);
-  expeditions.upkeep([]);
-  state.now += EMPTY_MS + 1;
-  assert.equal(expeditions.upkeep([]).length, 1);
-  state.written.length = 0;
+  const { arrival } = expeditions.enter({ playerId: 'bo', index: camp.index, onGround: true });
+  expeditions.recordTeam({ ownerId: 'ann', ownerName: 'Ann', members: [] });
+  const view = expeditions.gateView('bo', 'camp');
+  assert.equal(view.bound.mayEnter, false);
+  assert.deepEqual(view.choices, []);
+  assert.throws(() => expeditions.enter({ playerId: 'bo', index: camp.index, onGround: true }), { code: 'not_team' });
+  assert.throws(() => expeditions.start({ playerId: 'bo', playerName: 'Bo', gateId: 'camp' }), { code: 'bound' });
+  assert.deepEqual(expeditions.playerRejoined({ playerId: 'bo', position: arrival, dimensionId: OVERWORLD }), gateLayout('camp').returnSpot, 'logged out inside, sent to the gate');
+  expeditions.recordTeam({ ownerId: 'ann', ownerName: 'Ann', members: [{ playerId: 'bo', name: 'Bo', role: 'member' }] });
+  assert.equal(expeditions.gateView('bo', 'camp').bound.mayEnter, true, 'invited back');
+  assert.equal(expeditions.playerRejoined({ playerId: 'bo', position: arrival, dimensionId: OVERWORLD }), null);
+
+  // Cy is bound to his own camp, then joins Ann's team: still only his own.
+  const own = expeditions.start({ playerId: 'cy', playerName: 'Cy', gateId: 'camp' });
   runBuilder();
-  assert.ok(state.written.includes('sweep'));
-  assert.equal(expeditions.instanceAt(arrival, OVERWORLD), null, 'square is free again');
-  assert.deepEqual(expeditions.playerRejoined({ playerId: 'ann', position: arrival, dimensionId: OVERWORLD }), gateLayout('ruined_portal').returnSpot);
+  expeditions.enter({ playerId: 'cy', index: own.index, onGround: true });
+  expeditions.recordTeam({ ownerId: 'ann', ownerName: 'Ann', members: [{ playerId: 'bo', name: 'Bo', role: 'member' }, { playerId: 'cy', name: 'Cy', role: 'member' }] });
+  assert.equal(expeditions.gateView('cy', 'camp').bound.instance.index, own.index);
+  assert.throws(() => expeditions.enter({ playerId: 'cy', index: camp.index, onGround: true }), { code: 'bound_elsewhere' });
 });
 
-test('owners can end an empty expedition; a restart clears half-built ones', () => {
-  const { expeditions, runBuilder, shared } = setup();
-  expeditions.recordPlayer(fact('ann'));
-  expeditions.recordChallenge({ playerId: 'ann', run: 1, completed: sprout });
-  const instance = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' });
-  assert.throws(() => expeditions.end({ playerId: 'ann', presence: [] }), { code: 'not_ready' });
+test('a Hardcore death sets you free: fresh copies, while bound teammates keep the old one', () => {
+  const { expeditions, runBuilder, shared } = team({ mode: 'hardcore' });
+  const camp = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' });
+  const portal = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'ruined_portal' });
   runBuilder();
-  const inside = here('bo', instanceCentre(instance.index));
-  assert.throws(() => expeditions.end({ playerId: 'ann', presence: [inside] }), { code: 'occupied' });
-  assert.equal(expeditions.end({ playerId: 'ann', presence: [] }).index, instance.index);
-  runBuilder();
-  assert.equal(expeditions.gateView('ann', 'camp').own, null);
+  expeditions.enter({ playerId: 'ann', index: camp.index, onGround: true });
+  expeditions.enter({ playerId: 'bo', index: camp.index, onGround: true });
+  expeditions.enter({ playerId: 'ann', index: portal.index, onGround: true });
 
+  const { released, retired } = expeditions.playerDied('ann');
+  assert.equal(released, true);
+  assert.deepEqual(retired.map(instance => instance.index), [portal.index], 'nobody else was bound to her portal');
+  assert.equal(expeditions.gateView('ann', 'camp').bound, null);
+  assert.equal(expeditions.gateView('ann', 'camp').choices[0].copy, null, 'her team gets a fresh camp');
+  assert.equal(expeditions.gateView('bo', 'camp').bound.instance.index, camp.index, 'Bo keeps the old one');
+  assert.equal(expeditions.gateView('bo', 'camp').bound.mayEnter, true);
+  assert.equal(shared.instances.get(camp.index).state, InstanceState.OPEN);
+  const fresh = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' });
+  assert.notEqual(fresh.index, camp.index);
+  runBuilder();
+  assert.throws(() => expeditions.enter({ playerId: 'bo', index: fresh.index, onGround: true }), { code: 'bound_elsewhere' });
+  assert.throws(() => expeditions.enter({ playerId: 'ann', index: camp.index, onGround: true }), { code: 'not_team' }, 'her old life\'s copy is closed to her');
+
+  // A Survival death changes nothing.
+  expeditions.recordPlayer(fact('cy'));
+  assert.equal(expeditions.playerDied('cy').released, false);
+});
+
+test('the binding warning can be turned off for good', () => {
+  const { expeditions, runBuilder } = team();
+  assert.equal(expeditions.gateView('ann', 'camp').skipWarning, false);
+  const camp = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' });
+  runBuilder();
+  expeditions.enter({ playerId: 'ann', index: camp.index, onGround: true, skipWarning: true });
+  assert.equal(expeditions.gateView('ann', 'dungeon').skipWarning, true);
+});
+
+test('a restart clears half-built copies, and a lost one can be started again', () => {
+  const { expeditions, shared } = team();
   const again = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' });
   const restarted = setup(shared); // a restart before the build ran
+  restarted.expeditions.recordPlayer(fact('ann'));
+  restarted.expeditions.recordChallenge({ playerId: 'ann', run: 1, completed: sprout });
   restarted.expeditions.resume();
   restarted.runBuilder();
   assert.equal(restarted.expeditions.instanceAt(instanceArea(again.index).min, OVERWORLD), null);
+  assert.ok(restarted.expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' }));
 });
 
 test('the server console can build and clear a test expedition with nobody online', () => {
@@ -165,9 +231,14 @@ test('the server console can build and clear a test expedition with nobody onlin
   runBuilder();
   assert.equal(state.built.length, 1);
   assert.ok(state.written.includes('block'));
-  assert.equal(expeditions.endForOperator().index, instance.index);
+  assert.deepEqual(expeditions.endForOperator().map(entry => entry.index), [instance.index]);
   runBuilder();
   assert.equal(expeditions.instanceAt(instanceCentre(instance.index), OVERWORLD), null);
+  const left = expeditions.startForOperator('camp');
+  runBuilder();
+  expeditions.upkeep([]);
+  state.now += EMPTY_MS + 1;
+  assert.deepEqual(expeditions.upkeep([]).map(entry => entry.index), [left.index], 'an empty test copy is cleared');
 });
 
 test('moving to the next tile survives Bedrock removing ticking areas at the end of the tick', () => {
@@ -217,12 +288,10 @@ test('a tile Bedrock is slow to load is asked for again, and a failed clearing i
   assert.deepEqual(warnings, [], 'a nudge is not a failed attempt');
 
   const { expeditions, state, runBuilder, shared } = setup();
-  expeditions.recordPlayer(fact('ann'));
-  expeditions.recordChallenge({ playerId: 'ann', run: 1, completed: sprout });
-  const instance = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' });
+  const instance = expeditions.startForOperator('camp');
   runBuilder();
   state.loaded = false;
-  expeditions.end({ playerId: 'ann', presence: [] });
+  expeditions.endForOperator();
   for (let round = 0; round < 60; round += 1) {
     runBuilder(); // 50 ticks a round: long enough for all three attempts to fail
   }

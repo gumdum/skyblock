@@ -70,6 +70,7 @@ export async function advanceTicks(count) {
 }
 
 export const blocks = new Map();
+export const signs = new Map(); // "x,y,z" -> { text, waxed }
 export const entities = [];
 export const commands = [];
 export const chat = [];
@@ -93,13 +94,16 @@ const overworld = {
   setBlockType(location, block) {
     blocks.set(`${Math.floor(location.x)},${Math.floor(location.y)},${Math.floor(location.z)}`, String(block));
   },
-  fillBlocks(volume, block) {
+  fillBlocks(volume, block, options = {}) {
     const range = axis => [Math.min(volume.from[axis], volume.to[axis]), Math.max(volume.from[axis], volume.to[axis])];
     const [[x0, x1], [y0, y1], [z0, z1]] = ['x', 'y', 'z'].map(range);
+    const only = options.blockFilter?.includeTypes;
     for (let x = x0; x <= x1; x += 1) {
       for (let y = y0; y <= y1; y += 1) {
         for (let z = z0; z <= z1; z += 1) {
-          blocks.set(`${x},${y},${z}`, String(block));
+          if (!only || only.includes(blocks.get(`${x},${y},${z}`) ?? 'minecraft:air')) {
+            blocks.set(`${x},${y},${z}`, String(block));
+          }
         }
       }
     }
@@ -124,6 +128,10 @@ const overworld = {
     const type = blocks.get(key);
     return type ? {
       typeId: type, location, dimension: overworld, setType: next => blocks.set(key, String(next)),
+      getComponent: name => (name === 'minecraft:sign' && /sign/.test(type) ? {
+        setText: text => signs.set(key, { ...signs.get(key), text }),
+        setWaxed: waxed => signs.set(key, { ...signs.get(key), waxed }),
+      } : undefined),
       setPermutation: permutation => blocks.set(key, permutation.typeId),
       permutation: { getState: () => undefined },
       isAir: type === 'minecraft:air', isLiquid: /water|lava/.test(type),
@@ -266,6 +274,11 @@ export const world = {
   // Bedrock jigsaw structures: the fake only records them.
   structureManager: {
     placed: [],
+    // The add-on's own one-block structures: a monster spawner or a glowing wall sign.
+    place(id, dimension, location) {
+      this.placed.push({ id, location });
+      overworld.setBlockType(location, /glow_sign/.test(id) ? 'minecraft:spruce_wall_sign' : 'minecraft:mob_spawner');
+    },
     placeJigsawStructure(id, dimension, location) {
       this.placed.push({ id, location });
       return { min: { ...location }, max: { ...location } };

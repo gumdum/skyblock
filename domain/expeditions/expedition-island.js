@@ -1,15 +1,18 @@
 // Expedition Island: one shared island north of the lobby, joined to it by a bridge, with a
 // gate for every expedition along its four walls. Standing on a gate's pad opens that gate's
 // menu; the gate itself is a solid veil of glass, so nobody can walk through into the void.
-// Gates for later releases stand barred with iron bars until their expedition exists.
+// Gates for later releases stand barred with iron bars until their expedition exists. A glowing
+// sign over every gate names it, so players can read the island from its middle.
 import { EXPEDITIONS, GATE_ORDER, findExpedition } from './expedition-catalog.js';
+import { signLine } from './expedition-unlocks.js';
 
 export const ISLAND_CENTRE = Object.freeze({ x: 0, y: 63, z: -48 });
 export const ISLAND_HALF = 22;
 // Bump when the island's shape changes; the add-on rebuilds the island when this or the set of
 // open gates differs from what it last built.
 // 2: the trail ruins gate's frame is hardened_clay (Bedrock's id for plain terracotta).
-export const ISLAND_LAYOUT_REVISION = 2;
+// 3: a glowing sign over every gate.
+export const ISLAND_LAYOUT_REVISION = 3;
 const GATE_OFFSETS = [-15, -5, 5, 15];
 const FLOOR = 'minecraft:polished_andesite';
 const WALL = 'minecraft:stone_brick_wall';
@@ -20,12 +23,23 @@ const BRIDGE_END_Z = -4;
 
 // Sides in GATE_ORDER order. `along` is the axis the wall runs along; `facing` is the yaw that
 // looks at the gate from inside (Bedrock: 0 south, 90 west, 180 north, -90 east).
+// `inward` is the way a sign on that side's wall faces: towards the island's middle.
 const SIDES = Object.freeze([
-  { name: 'north', along: 'x', across: 'z', edge: -1, order: 1, facing: 180 },
-  { name: 'east', along: 'z', across: 'x', edge: 1, order: 1, facing: -90 },
-  { name: 'south', along: 'x', across: 'z', edge: 1, order: -1, facing: 0 },
-  { name: 'west', along: 'z', across: 'x', edge: -1, order: -1, facing: 90 },
+  { name: 'north', along: 'x', across: 'z', edge: -1, order: 1, facing: 180, inward: 'south' },
+  { name: 'east', along: 'z', across: 'x', edge: 1, order: 1, facing: -90, inward: 'west' },
+  { name: 'south', along: 'x', across: 'z', edge: 1, order: -1, facing: 0, inward: 'north' },
+  { name: 'west', along: 'z', across: 'x', edge: -1, order: -1, facing: 90, inward: 'east' },
 ]);
+
+// A gate's sign: its name and when it opens, or that it comes later.
+export function gateSignText(gateId) {
+  const expedition = findExpedition(gateId);
+  if (!expedition) {
+    const name = gateId.split('_').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
+    return `${name}\nComing later`;
+  }
+  return `§l${expedition.title}§r\n${signLine(expedition)}`;
+}
 
 export function islandSignature() {
   return `${ISLAND_LAYOUT_REVISION}:${EXPEDITIONS.map(entry => entry.id).join(',')}`;
@@ -131,6 +145,8 @@ function archSteps(gateId) {
       steps.push(block(cell, frame));
     }
   }
+  // The sign hangs inside the wall on the arch's top, facing the island's middle.
+  steps.push({ op: 'sign', at: onSide(side, offset, 1, y + 5), facing: side.inward, text: gateSignText(gateId) });
   return steps;
 }
 

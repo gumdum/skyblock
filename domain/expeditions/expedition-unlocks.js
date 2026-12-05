@@ -61,3 +61,18 @@ export function completedForRun(challengeFact, playerFact) {
   }
   return [...challengeFact.completed];
 }
+
+// The short line under a gate's name on its sign.
+export function signLine(expedition) {
+  const { rule, tier, count } = expedition.unlock;
+  switch (rule) {
+    case UnlockRule.TIER_OPEN:
+      return `${tierName(tier)} tier`;
+    case UnlockRule.TIER_COUNT:
+      return `${count} ${tierName(tier)}`;
+    case UnlockRule.TIER_ALL:
+      return `All ${tierName(tier)}`;
+    default:
+      return '';
+  }
+}

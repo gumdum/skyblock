@@ -339,6 +339,9 @@ test('a player travels to Expedition Island, opens a gate with challenges, and r
   assert.ok(near(sam.location, ISLAND_ARRIVAL));
   const island = fake.world.getDimension().getBlock({ x: 0, y: 63, z: -48 });
   assert.equal(island?.typeId, 'minecraft:sea_lantern', 'the island was built at startup');
+  const signed = [...fake.signs.values()];
+  assert.equal(signed.length, 16, 'a sign over every gate');
+  assert.ok(signed.some(sign => plain(sign.text).startsWith('Dungeon')) && signed.every(sign => sign.waxed));
 
   // The Dungeon gate is closed until the Settler challenges open.
   const pad = gateLayout('dungeon').pad[0];
@@ -355,13 +358,20 @@ test('a player travels to Expedition Island, opens a gate with challenges, and r
   fake.system.sendScriptEvent('gumdum_skyblock:challenge_fact', JSON.stringify({ playerId: sam.id, run: 1, completed: sprout }));
   sam.location = { ...ISLAND_ARRIVAL };
   await fake.advanceTicks(12);
-  // Start a New Dungeon; when it is ready the gate asks again: Enter Your Expedition.
-  fake.formAnswers.push({ selection: 0 }, { selection: 0 });
+  // Start Your Dungeon; when it is ready the gate asks again: Enter Your Dungeon, then the
+  // warning about being bound to it, with Don't show this again turned on.
+  fake.formAnswers.push({ selection: 0 }, { selection: 0 }, { formValues: [undefined, true] });
   sam.location = on(pad);
   await until(() => sam.messages.some(text => plain(text).includes('Your Dungeon is ready')), 6000);
   await until(() => instanceIndexAt(sam.location, 'minecraft:overworld') !== null);
-  const layout = blueprintFor('dungeon').layout(instanceCentre(instanceIndexAt(sam.location, 'minecraft:overworld')));
+  const warning = fake.shownForms.filter(form => form.player === 'Sam' && form.kind === 'modal').at(-1);
+  assert.equal(plain(warning.title), 'Before You Go In');
+  assert.match(plain(warning.parts.find(part => part.type === 'label').args[0]), /till death do you part in Hardcore/);
+  const square = instanceIndexAt(sam.location, 'minecraft:overworld');
+  const layout = blueprintFor('dungeon').layout(instanceCentre(square));
   assert.ok(near(sam.location, layout.arrival));
+  assert.ok(fake.world.structureManager.placed.some(entry => /^gumdum_expeditions:spawner_(zombie|skeleton|spider)$/.test(entry.id)), 'a monster spawner in the dungeon');
+  assert.equal(fake.world.getDimension().getBlock({ x: layout.arrival.x, y: layout.arrival.y - 1, z: layout.arrival.z })?.typeId, 'minecraft:bedrock', 'the ground is bedrock');
   assert.equal(fake.world.getDimension().getBlock(layout.exitPad[0])?.typeId, 'minecraft:lodestone');
   const mined = blockEvent(sam, layout.exitPad[0]);
   fake.world.beforeEvents.playerBreakBlock.fire(mined);
@@ -382,10 +392,21 @@ test('a player travels to Expedition Island, opens a gate with challenges, and r
   }
   assert.deepEqual([cow.removed, zombie.removed, stand.removed], [true, false, false]);
 
-  // The exit pad asks; Leave puts Sam back in front of the gate, and Return takes Sam home.
+  // The exit pad asks; Leave puts Sam back in front of the gate.
   fake.formAnswers.push({ selection: 0 });
   sam.location = on(layout.exitPad[1]);
   await until(() => near(sam.location, gateLayout('dungeon').returnSpot));
+  // Sam's Dungeon is kept: the gate offers the same copy again, with no warning this time.
+  const modals = fake.shownForms.filter(form => form.kind === 'modal').length;
+  fake.formAnswers.push({ selection: 0 });
+  sam.location = on(pad);
+  await until(() => instanceIndexAt(sam.location, 'minecraft:overworld') === square);
+  assert.equal(fake.shownForms.filter(form => form.kind === 'modal').length, modals, 'no warning once turned off');
+  assert.match(plain(gateForms().at(-1).parts.find(part => part.type === 'body').args[0]), /bound to Your Dungeon/);
+  fake.formAnswers.push({ selection: 0 });
+  sam.location = on(layout.exitPad[1]);
+  await until(() => near(sam.location, gateLayout('dungeon').returnSpot));
+  // Return takes Sam home.
   fake.formAnswers.push({ selection: 2 }, { selection: 0 });
   openBook(sam);
   await until(() => near(sam.location, home));

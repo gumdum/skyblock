@@ -23,8 +23,8 @@ export const JobKind = Object.freeze({ ISLAND: 'island', BUILD: 'build', CLEAR: 
 const PRIORITY = { [JobKind.ISLAND]: 0, [JobKind.BUILD]: 1, [JobKind.CLEAR]: 2 };
 
 function costOf(step) {
-  if (step.op !== 'fill') {
-    return step.op === 'jigsaw' || step.op === 'sweep' ? 8 : 1;
+  if (step.op !== 'fill' && step.op !== 'replace') {
+    return step.op === 'jigsaw' || step.op === 'sweep' || step.op === 'structure' || step.op === 'sign' ? 8 : 1;
   }
   const volume = ['x', 'y', 'z'].reduce((total, axis) => total * (Math.abs(step.to[axis] - step.from[axis]) + 1), 1);
   return Math.max(1, Math.ceil(volume / FILL_COST_BLOCKS));

@@ -1,15 +1,15 @@
 // Composition root and pack entry point for gumdum_skyblock_expeditions: Expedition Island by
-// the lobby, a gate for each structure, and private instances built for each party, in their own
+// the lobby, a gate for each structure, and a permanent copy of each for every team, in their own
 // page of the Gumdum Realm Book. Gates open as players finish challenges (CHALLENGE_FACT from
 // gumdum_skyblock_challenges); teams come from gumdum_skyblock_protection's TEAM_FACT.
 import { world, system, BlockPermutation, BlockVolume } from '@minecraft/server';
-import { ActionFormData, MessageFormData } from '@minecraft/server-ui';
+import { ActionFormData, ModalFormData, MessageFormData } from '@minecraft/server-ui';
 
 import { ADDON_VERSION } from './version.js';
 import { createJsonStore } from '../../../infrastructure/persistence/dynamic-properties/json-store.js';
 import { createMemoryRepository } from '../../../infrastructure/persistence/dynamic-properties/companion-repositories.js';
 import {
-  createInstanceRepository, createIslandStateRepository, createReturnPointRepository,
+  createExplorerRepository, createInstanceRepository, createIslandStateRepository, createReturnPointRepository,
 } from '../../../infrastructure/persistence/dynamic-properties/expedition-repositories.js';
 import { createCompanionBus } from '../../../infrastructure/bedrock/script-events/companion-bus.js';
 import { createMover, presenceOf } from '../../../infrastructure/bedrock/players/teams-gateways.js';
@@ -66,7 +66,6 @@ function start() {
     log,
   });
   const padOf = new Map(); // playerId -> the gate pad or exit they last stood on
-  const lastPosition = new Map(); // playerId -> { position, dimensionId }
 
   function lightPortalIfReady(index) {
     const ring = expeditions.portalOf(index);
@@ -81,6 +80,7 @@ function start() {
 
   const expeditions = createExpeditions({
     instances: createInstanceRepository(store, log),
+    explorers: createExplorerRepository(store, log),
     returnPoints: createReturnPointRepository(store, log),
     playerFacts: createMemoryRepository(fact => fact.playerId),
     challengeFacts: createMemoryRepository(fact => fact.playerId),
@@ -91,27 +91,28 @@ function start() {
   }, {
     onBuilt(instance) {
       const title = findExpedition(instance.expeditionId)?.title ?? 'expedition';
-      log.info(`${title} ready for ${instance.ownerName} in square ${instance.index}.`);
+      log.info(`${title} ready for ${instance.ownerName}'s team in square ${instance.index}.`);
       lightPortalIfReady(instance.index);
-      const owner = online(instance.ownerId);
-      if (!owner) {
+      const starter = online(instance.startedBy);
+      if (!starter) {
         return;
       }
-      owner.sendMessage(say(`§aYour ${title} is ready. Step on its gate to go in.`));
+      const whose = instance.ownerId === starter.id ? 'Your' : `${instance.ownerName || 'Your team'}'s`;
+      starter.sendMessage(say(`§a${whose} ${title} is ready. Step on its gate to go in.`));
       try {
-        owner.playSound?.('random.levelup');
+        starter.playSound?.('random.levelup');
       } catch {
         // A missing sound never blocks the news.
       }
-      if (padOf.get(owner.id) === instance.expeditionId) {
-        system.run(() => forms.openGate(owner, instance.expeditionId));
+      if (padOf.get(starter.id) === instance.expeditionId) {
+        system.run(() => forms.openGate(starter, instance.expeditionId));
       }
     },
     onBounds(instance, bounds) {
       log.info(`Placed structure in square ${instance.index} reaches ${JSON.stringify(bounds)}.`);
     },
     onBuildFailed(instance) {
-      tell(instance.ownerId, '§cYour expedition could not be built this time. Try its gate again in a few minutes.');
+      tell(instance.startedBy, '§cThat expedition could not be built this time. Try its gate again in a few minutes.');
     },
   });
 
@@ -146,23 +147,21 @@ function start() {
         player.sendMessage(say('§fBack on Expedition Island.'));
       }
     },
-    end(player) {
-      const ended = attempt(player, () => expeditions.end({ playerId: player.id, presence: presenceOf(world) }));
-      if (ended) {
-        player.sendMessage(say(`§fYour ${findExpedition(ended.expeditionId)?.title ?? 'expedition'} will be cleared away.`));
-      }
-    },
-    start(player, gateId) {
-      const instance = attempt(player, () => expeditions.start({ playerId: player.id, playerName: player.name, gateId }));
+    start(player, gateId, ownerId) {
+      const instance = attempt(player, () => expeditions.start({ playerId: player.id, playerName: player.name, gateId, ownerId }));
       if (instance) {
-        player.sendMessage(say(`§eBuilding your ${findExpedition(gateId).title}. You will be told when it is ready.`));
+        const whose = instance.ownerId === player.id ? 'your' : `${instance.ownerName || 'your team'}'s`;
+        player.sendMessage(say(`§eBuilding ${whose} ${findExpedition(gateId).title}. You will be told when it is ready.`));
       }
     },
-    enter(player, index) {
-      const entry = attempt(player, () => expeditions.enter({ playerId: player.id, index, onGround: player.isOnGround === true }));
+    enter(player, index, { skipWarning = false } = {}) {
+      const entry = attempt(player, () => expeditions.enter({ playerId: player.id, index, onGround: player.isOnGround === true, skipWarning }));
       if (entry && mover.move(player, entry.arrival, { dimension: overworld })) {
         padOf.set(player.id, 'arrived');
         player.sendMessage(say(`§aWelcome to the ${findExpedition(entry.instance.expeditionId).title}. §7Stand on the lodestone pads to leave.`));
+        if (entry.bound) {
+          log.info(`${player.name} is now bound to ${entry.instance.ownerName}'s ${entry.instance.expeditionId} in square ${entry.instance.index}.`);
+        }
       }
     },
   };
@@ -184,7 +183,7 @@ function start() {
     },
   });
   const forms = createExpeditionsForms({
-    ui: { ActionFormData, MessageFormData },
+    ui: { ActionFormData, ModalFormData, MessageFormData },
     forms: createFormRunner({ system, log }),
     system,
     expeditions,
@@ -199,7 +198,6 @@ function start() {
         continue;
       }
       const dimensionId = player.dimension.id;
-      lastPosition.set(player.id, { position: { ...player.location }, dimensionId });
       let pad = null;
       if (isOnIsland(player.location, dimensionId)) {
         pad = expeditions.gateAt(player.location, dimensionId);
@@ -233,7 +231,7 @@ function start() {
 
   system.runInterval(() => {
     for (const cleared of expeditions.upkeep(presenceOf(world))) {
-      log.info(`Clearing ${cleared.expeditionId} in square ${cleared.index}; nobody has used it for a while.`);
+      log.info(`Clearing the operator's ${cleared.expeditionId} in square ${cleared.index}; nobody has used it for a while.`);
     }
   }, UPKEEP_TICKS);
 
@@ -303,7 +301,7 @@ function start() {
     if (spot) {
       system.runTimeout(() => {
         if (player.isValid && mover.move(player, spot, { dimension: overworld })) {
-          player.sendMessage(say('§7Your expedition was cleared while you were away, so you are back at its gate.'));
+          player.sendMessage(say('§7That expedition is not open to you now, so you are back at its gate.'));
         }
       }, 20);
     }
@@ -336,16 +334,18 @@ function start() {
     }
   });
   world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
-    if (deadEntity?.typeId === 'minecraft:player') {
-      expeditions.playerDied(deadEntity.id);
+    if (deadEntity?.typeId !== 'minecraft:player') {
+      return;
+    }
+    const { released, retired } = expeditions.playerDied(deadEntity.id);
+    if (released) {
+      log.info(`${deadEntity.name ?? deadEntity.id} died in Hardcore: their expedition bindings are released.`);
+    }
+    for (const instance of retired) {
+      log.info(`Clearing ${instance.ownerName}'s old ${instance.expeditionId} in square ${instance.index}; nobody is bound to it any more.`);
     }
   });
   world.afterEvents.playerLeave.subscribe(({ playerId }) => {
-    const last = lastPosition.get(playerId);
-    if (last) {
-      expeditions.playerLeft({ playerId, ...last });
-    }
-    lastPosition.delete(playerId);
     padOf.delete(playerId);
     lastWarning.delete(playerId);
   });
@@ -357,8 +357,9 @@ function start() {
         const instance = expeditions.startForOperator(message);
         log.info(`Operator test: building ${message} in square ${instance.index}.`);
       } else {
-        const ended = expeditions.endForOperator();
-        log.info(`Operator test: clearing ${ended.expeditionId} in square ${ended.index}.`);
+        for (const ended of expeditions.endForOperator()) {
+          log.info(`Operator test: clearing ${ended.expeditionId} in square ${ended.index}.`);
+        }
       }
     } catch (error) {
       log.warn(`Operator test: ${error.message}`);

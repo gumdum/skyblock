@@ -1,15 +1,16 @@
-// The stronghold: a corridor, the End portal room, and a library, sealed in stone. The corridor
+// The stronghold: a corridor, the End portal room, and a library, sealed in bedrock. The corridor
 // floor is one block above the portal room's, so it steps down through the doorway. The portal ring
 // is twelve End portal frames round a 3 x 3 pool of lava; each frame starts with an Eye of Ender one
 // time in ten, as in the overworld. Bedrock only lights a portal when a player puts the last eye
 // in by hand, and not for frames placed by a script, so the add-on lights it itself
 // (see end-portal.js).
 import { createRandom, deriveSeed } from '../../shared/value-objects/seeded-random.js';
-import { block, exitSteps, fill, hill, loot, offset, room, solidBox } from './blueprint-kit.js';
+import { bedrockGround, block, exitSteps, fill, hill, hillBounds, loot, offset, room, solidBox } from './blueprint-kit.js';
 
 export const EYE_CHANCE = 0.1;
 const BRICKS = 'minecraft:stone_bricks';
 const FLOOR_Y = -21; // relative to the instance centre (y 64): the corridor floor is at y 43
+const HILL = Object.freeze({ half: 24, bottom: 30, top: 70 });
 
 // Frames round the inner square, each facing into it.
 export function portalRing(centre) {
@@ -39,7 +40,7 @@ export const stronghold = Object.freeze({
     const random = createRandom(deriveSeed(seed, 'stronghold'));
     const layout = this.layout(centre);
     const f = FLOOR_Y;
-    const steps = [...hill(centre, { half: 24, bottom: 30, top: 70 })];
+    const steps = [...hill(centre, HILL)];
     // The corridor players arrive in, with a chest halfway along.
     steps.push(...room(offset(centre, -3, f, 5), offset(centre, 3, f + 5, 19), BRICKS));
     steps.push(block(offset(centre, 2, f + 1, 8), 'minecraft:chest'));
@@ -77,6 +78,9 @@ export const stronghold = Object.freeze({
       const top = dx > 6 ? f + 6 : dz > 5 ? f + 5 : f + 9;
       steps.push(block(offset(centre, dx, top, dz), 'minecraft:glowstone'));
     }
+    // The rock round it is bedrock: the stronghold's own bricks and shelves are what there is to take.
+    const { min, max } = hillBounds(centre, HILL);
+    steps.push(...bedrockGround(min, max));
     steps.push(...exitSteps(layout));
     return steps;
   },

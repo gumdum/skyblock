@@ -52,6 +52,12 @@ export function createBlockWriter({ dimension, BlockVolume, log }) {
           ? dimension.setBlockType(step.from, step.block)
           : dimension.fillBlocks(new BlockVolume(step.from, step.to), step.block)), step.block);
       }
+      case 'replace':
+        // A fill that only changes the listed blocks (e.g. ground to bedrock round a structure).
+        if (!loaded(step.to)) {
+          return WriteResult.UNLOADED;
+        }
+        return guard(step.from, () => dimension.fillBlocks(new BlockVolume(step.from, step.to), step.block, { blockFilter: { includeTypes: [...step.only] } }), `${step.block} over ${step.only.join(', ')}`);
       case 'block':
         return guard(step.at, () => dimension.setBlockType(step.at, step.block), step.block);
       case 'feature':

@@ -1,7 +1,11 @@
-// Expedition instances: private copies of a structure, one per party, built in squares of their
-// own far from every island. A square is free, building, open, or clearing. An open instance is
-// cleared once nobody has been inside for EMPTY_MS, unless a party member logged out inside it
-// within PARKED_MS (they will want to come back to it).
+// Expedition copies: private copies of a structure, built in squares of their own far from every
+// island. A square is free, building, open, or clearing.
+//
+// Permanent copies (Gumdum, 2026-12-04): each team has one copy of each expedition, built once and
+// never cleared, so it stays exactly as players leave it. A copy belongs to its team owner's
+// current life: a Hardcore death starts a new life (see expedition-bindings.js), so the owner's
+// next copies are fresh while teammates bound to the old ones keep them. Only the operator's test
+// copies are still cleared once nobody has been inside for EMPTY_MS.
 import { DomainError } from '../shared/errors/domain-error.js';
 
 export const InstanceState = Object.freeze({ BUILDING: 'building', OPEN: 'open', CLEARING: 'clearing' });
@@ -13,9 +17,7 @@ export const INSTANCE_SPACING = 512;
 export const INSTANCE_SIZE = 144;
 export const INSTANCE_FLOOR_Y = 0;
 export const INSTANCE_CEILING_Y = 127;
-export const MAX_OPEN = 16;
 export const EMPTY_MS = 5 * 60 * 1000;
-export const PARKED_MS = 24 * 60 * 60 * 1000;
 const MAX_INDEX = 4096;
 
 export function instanceArea(index) {
@@ -57,21 +59,20 @@ export function normalizeInstance(source) {
     throw new DomainError('bad_instance', 'An instance needs an owner and an expedition.');
   }
   const state = Object.values(InstanceState).includes(input.state) ? input.state : InstanceState.CLEARING;
-  const parked = Array.isArray(input.parked)
-    ? input.parked.filter(entry => entry && String(entry.playerId ?? '').trim() && Number.isFinite(entry.since))
-      .map(entry => Object.freeze({ playerId: String(entry.playerId).trim(), since: entry.since }))
-    : [];
   const extra = input.extraBounds?.min && input.extraBounds?.max ? input.extraBounds : null;
   return Object.freeze({
     index: input.index,
     expeditionId,
     ownerId,
     ownerName: String(input.ownerName ?? '').trim(),
+    // The owner's life when it was built (copies from before 0.2.0 have none: life 0).
+    life: Number.isInteger(input.life) && input.life >= 0 ? input.life : 0,
+    // Who started it: told when it is ready.
+    startedBy: String(input.startedBy ?? '').trim() || ownerId,
     seed: Number.isInteger(input.seed) ? input.seed : 0,
     state,
     createdAt: Number.isFinite(input.createdAt) ? input.createdAt : 0,
     emptySince: Number.isFinite(input.emptySince) ? input.emptySince : null,
-    parked: Object.freeze(parked),
     // What a placed Bedrock structure reported, when it reached past the square.
     extraBounds: extra ? Object.freeze({ min: Object.freeze({ ...extra.min }), max: Object.freeze({ ...extra.max }) }) : null,
   });
@@ -79,25 +80,26 @@ export function normalizeInstance(source) {
 
 const isLive = instance => instance.state !== InstanceState.CLEARING;
 
-export function ownedBy(instances, ownerId) {
-  return instances.find(instance => instance.ownerId === ownerId && isLive(instance)) ?? null;
+// A team's copy of an expedition for the owner's given life, built or being built, or null.
+export function teamCopy(instances, { ownerId, expeditionId, life }) {
+  return instances.find(instance => isLive(instance) && instance.ownerId === ownerId
+    && instance.expeditionId === expeditionId && instance.life === life) ?? null;
 }
 
-// A new instance in the lowest free square. One live instance per owner.
-export function openInstance(instances, { expeditionId, ownerId, ownerName, seed, now }) {
-  const mine = ownedBy(instances, ownerId);
-  if (mine) {
-    throw new DomainError('already_open', 'You already have an expedition going. Leave it empty for a few minutes, or end it from the Realm Book.');
-  }
-  if (instances.filter(isLive).length >= MAX_OPEN) {
-    throw new DomainError('pool_full', 'Every expedition space is in use. Try again in a few minutes.');
+// A new copy in the lowest free square. One per team, expedition, and owner's life.
+export function openInstance(instances, { expeditionId, ownerId, ownerName, life = 0, startedBy, seed, now }) {
+  if (teamCopy(instances, { ownerId, expeditionId, life })) {
+    throw new DomainError('already_built', 'Your team already has this expedition.');
   }
   const used = new Set(instances.map(instance => instance.index));
   let index = 0;
   while (used.has(index)) {
     index += 1;
   }
-  return normalizeInstance({ index, expeditionId, ownerId, ownerName, seed, state: InstanceState.BUILDING, createdAt: now, emptySince: now });
+  if (index >= MAX_INDEX) {
+    throw new DomainError('pool_full', 'There is no room for another expedition on this server.');
+  }
+  return normalizeInstance({ index, expeditionId, ownerId, ownerName, life, startedBy, seed, state: InstanceState.BUILDING, createdAt: now, emptySince: now });
 }
 
 export function markOpen(instance, now) {
@@ -138,31 +140,7 @@ export function noteOccupancy(instance, { occupied, now }) {
   return instance;
 }
 
-export function park(instance, playerId, now) {
-  const parked = instance.parked.filter(entry => entry.playerId !== playerId);
-  return normalizeInstance({ ...instance, parked: [...parked, { playerId, since: now }] });
-}
-
-export function unpark(instance, playerId) {
-  if (!instance.parked.some(entry => entry.playerId === playerId)) {
-    return instance;
-  }
-  return normalizeInstance({ ...instance, parked: instance.parked.filter(entry => entry.playerId !== playerId) });
-}
-
+// Only for the operator's test copies: due once nobody has been inside for EMPTY_MS.
 export function isDueForClearing(instance, now) {
-  if (instance.state !== InstanceState.OPEN || instance.emptySince === null || now - instance.emptySince < EMPTY_MS) {
-    return false;
-  }
-  return !instance.parked.some(entry => now - entry.since < PARKED_MS);
-}
-
-// Teammates in either direction share expeditions: the player is on the owner's team, or the
-// owner is on the player's team.
-export function mayJoin(instance, playerId, rosters) {
-  if (instance.ownerId === playerId) {
-    return true;
-  }
-  const onTeamOf = (ownerId, memberId) => rosters.some(roster => roster.ownerId === ownerId && roster.members.some(member => member.playerId === memberId));
-  return onTeamOf(instance.ownerId, playerId) || onTeamOf(playerId, instance.ownerId);
+  return instance.state === InstanceState.OPEN && instance.emptySince !== null && now - instance.emptySince >= EMPTY_MS;
 }

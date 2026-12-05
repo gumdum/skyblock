@@ -1,9 +1,15 @@
 // Writes expedition build steps into the overworld. Plain steps go through the island block
 // writer (which refuses unloaded chunks); this adds blocks with states, Bedrock jigsaw
-// structures, loot tables for containers, and sweeping creatures out of an area being cleared.
+// structures, the add-on's own structure files (a configured monster spawner, a glowing sign),
+// signs with text, loot tables for containers, and sweeping creatures out of an area being
+// cleared.
 import { WriteResult } from '../../application/ports/ports.js';
 import { createBlockWriter } from '../bedrock/world/block-writer.js';
 import { createCreatureSweeper } from '../bedrock/world/creature-sweeper.js';
+
+// Wall signs' facing_direction, by the way the sign faces.
+const FACING_DIRECTION = Object.freeze({ north: 2, south: 3, west: 4, east: 5 });
+export const glowSignStructure = facing => `gumdum_expeditions:glow_sign_${facing}`;
 
 export function createExpeditionWriter({ dimension, BlockVolume, BlockPermutation, structureManager, log }) {
   const plain = createBlockWriter({ dimension, BlockVolume, log });
@@ -50,6 +56,44 @@ export function createExpeditionWriter({ dimension, BlockVolume, BlockPermutatio
           return { result: WriteResult.OK, bounds: box ? { min: { ...box.min }, max: { ...box.max } } : null };
         } catch (error) {
           warnOnce(`jigsaw:${step.structure}`, `Could not place ${step.structure}: ${error}`);
+          return WriteResult.SKIPPED;
+        }
+      }
+      case 'structure': {
+        if (!loaded(step.at)) {
+          return WriteResult.UNLOADED;
+        }
+        try {
+          structureManager.place(step.name, dimension, step.at);
+          return WriteResult.OK;
+        } catch (error) {
+          warnOnce(`structure:${step.name}`, `Could not place ${step.name}: ${error}`);
+          return WriteResult.SKIPPED;
+        }
+      }
+      case 'sign': {
+        // A glowing, waxed wall sign from the add-on's structure file, then its text. Without the
+        // file it falls back to a plain sign, which still reads but does not glow.
+        if (!loaded(step.at)) {
+          return WriteResult.UNLOADED;
+        }
+        try {
+          try {
+            structureManager.place(glowSignStructure(step.facing), dimension, step.at);
+          } catch (error) {
+            warnOnce('sign:structure', `Glowing sign unavailable, placing plain signs: ${error}`);
+            dimension.getBlock(step.at).setPermutation(BlockPermutation.resolve('minecraft:spruce_wall_sign', { facing_direction: FACING_DIRECTION[step.facing] ?? 2 }));
+          }
+          const sign = dimension.getBlock(step.at)?.getComponent('minecraft:sign');
+          if (!sign) {
+            warnOnce('sign:missing', `No sign at ${step.at.x} ${step.at.y} ${step.at.z} to write on.`);
+            return WriteResult.SKIPPED;
+          }
+          sign.setText(step.text);
+          sign.setWaxed(true);
+          return WriteResult.OK;
+        } catch (error) {
+          warnOnce('sign', `Could not write a sign: ${error}`);
           return WriteResult.SKIPPED;
         }
       }

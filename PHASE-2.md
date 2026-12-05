@@ -205,9 +205,22 @@ add-on.
   opening after the Settler challenges, building and entering, a teammate joining,
   the exit pads, a Hardcore player inside, loot in the chests, and twelve Eyes of
   Ender lighting the stronghold's portal into the End.
-- [ ] Expeditions 0.2.0: village, pillager outpost, and shipwreck with a treasure
-  map and buried treasure. 0.3.0: desert and jungle temples, mineshaft, ocean
-  monument. 0.4.0: woodland mansion and ancient city.
+- [ ] Expeditions 0.2.0 live, Gumdum checks it in game (no throwaway, his call):
+  - permanent copies: loot a chest, leave, come back, and it is still looted; the gate
+    never offers a fresh one; there is no End My Expedition;
+  - the warning before the first entry ("Before You Go In"), its "Don't show this
+    again" toggle, and that closing it goes nowhere;
+  - a teammate entering the same copy alone; a player on two teams picking a team;
+    a removed teammate locked out until re-invited;
+  - a Hardcore death setting the player free (their team's next copy is fresh), and
+    Start Over not doing so;
+  - bedrock ground in every expedition, the stairways down (dungeon, geode, trail
+    ruins, trial chamber), and breaking in through the structure's wall;
+  - the dungeon's spawner spawning its monster, and the camp's two wool;
+  - the glowing signs over all 16 gates, readable at night.
+- [ ] Expeditions 0.3.0: village, pillager outpost, and shipwreck with a treasure
+  map and buried treasure. 0.4.0: desert and jungle temples, mineshaft, ocean
+  monument. 0.5.0: woodland mansion and ancient city.
 - [ ] Gumdum checks the visuals in game with Vibrant Visuals on, on a PC and a
   phone (morning, noon, sunset, night, and looking down off an island edge), and
   once with it off to confirm nothing changes. Then tune the numbers.
@@ -640,7 +653,7 @@ the Expedition Island site was confirmed empty first, and every add-on started w
 no script errors. The one warning was the trail ruins gate's terracotta, fixed in
 0.1.1 (the island rebuilds once when 0.1.1 starts).
 
-### Permanent copies (Gumdum decided, 2026-12-04; not built yet)
+### Permanent copies (Gumdum decided, 2026-12-04; built in 0.2.0)
 
 Why: in 0.1.x you could loot an expedition, end it, and start a fresh one with fresh
 loot. Gumdum: an expedition locks to its loot when you first enter and stays the way
@@ -653,10 +666,13 @@ The rules:
   chests stay looted, items left in chests stay, broken or burnt blocks stay. Nothing
   runs while nobody is there, so a fire just sits there and picks up again when the
   team comes back.
-- **Each player is bound to the first copy of each expedition they enter**, for life.
-  They can never enter or start another copy of that expedition. Start Over and
-  Hardcore deaths do not reset it (gates still reopen with the challenges of the new
-  run, then lead back to the same copy).
+- **Each player is bound to the first copy of each expedition they enter.** They can
+  never enter or start another copy of that expedition. Start Over does not reset it
+  (gates still reopen with the challenges of the new run, then lead back to the same
+  copy). **A Hardcore death does (Gumdum, 2026-12-04, answer A: "death releases"):**
+  the player's bindings are released and a new life begins, so their own team's next
+  copies are fresh. Teammates still bound to the old copies keep them; an old copy
+  nobody is bound to any more is cleared.
 - **Going in alone (answer A):** any member of the copy's team may enter at any time,
   alone or together.
 - **Starting (answer A):** a player on more than one team who starts an expedition
@@ -681,4 +697,40 @@ Claude's defaults for the switch (change any):
   cleared finish clearing.
 - The 16-at-once limit goes; squares are only ever added. Each copy keeps its
   monsters rule (dungeon, stronghold) and the no-wild-mobs rule.
-- The village (0.2.0) is permanent in the same way, which keeps its villagers' trades.
+- The village (a later release) is permanent in the same way, which keeps its
+  villagers' trades.
+
+How 0.2.0 does it:
+- `domain/expeditions/expedition-bindings.js`: each player's record (life, bindings,
+  warning setting), who is on whose team, and the team choices at a gate.
+- `instance-pool.js`: a copy belongs to a team owner, an expedition, and the owner's
+  life; one each, in the lowest free square. Copies from before 0.2.0 read as life 0,
+  so open ones became their starter's team's copies, with nobody bound until they
+  next enter.
+- Saved as `gsb_expeditions:explorer:<playerId>`.
+- The Hardcore death is read from the player's last `player_fact` (mode hardcore,
+  active) when Bedrock reports the death.
+
+### Gumdum's second round of changes (2026-12-04, built in 0.2.0)
+
+- **Bedrock ground everywhere.** No expedition gives away dirt, grass, or stone: the
+  builder lays the ground as before, places the structure, digs a stairway down
+  through ground only, then turns every remaining ground block to bedrock. The
+  ruined portal stands on bedrock with a little netherrack and magma round the frame
+  only (about 20 blocks). Buried expeditions (dungeon, geode, trail ruins, trial
+  chamber) have a stairway from the surface that ends at the structure; players
+  break in. The stronghold is sealed in bedrock round its bricks. Claude's call:
+  trees in the camp, and whatever blocks a Bedrock structure places, stay.
+- **Two wool in the camp at most.** Tents are spruce planks with one wool flap each.
+- **A real spawner in the dungeon.** A monster spawner sits in the middle of the
+  room: zombie half the time, skeleton or spider a quarter each, as in vanilla. A
+  script cannot set a spawner's mob, so it comes from a one-block structure file
+  (`structures/gumdum_expeditions/spawner_<mob>.mcstructure`, generated by
+  `infrastructure/packaging/generators/expedition_structures.py`). The dungeon now
+  lets its spawner's monsters stay, like the trial chamber, and no longer adds
+  scripted ones.
+- **Glowing signs over every gate**, naming it and when it opens ("Coming later"
+  for the barred ones). A script cannot make sign text glow, so each is a waxed
+  spruce wall sign from a structure file with glowing text, and the script writes
+  the words. Without the file a plain sign goes up instead. Island layout revision
+  3, so the island rebuilds once.

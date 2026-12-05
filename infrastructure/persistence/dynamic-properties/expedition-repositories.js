@@ -1,11 +1,14 @@
-// The expeditions add-on's saved data: its instances, each player's trip (where Return goes and
-// which expedition they are in), and the signature of the Expedition Island it last built.
+// The expeditions add-on's saved data: its copies, each player's trip (where Return goes and which
+// expedition they are in), each explorer's bindings and life, and the signature of the Expedition
+// Island it last built.
 import { keyedRepository } from './companion-repositories.js';
 import { normalizeInstance } from '../../../domain/expeditions/instance-pool.js';
 import { normalizeReturnPoint } from '../../../domain/expeditions/expedition-trips.js';
+import { normalizeExplorer } from '../../../domain/expeditions/expedition-bindings.js';
 
 const INSTANCE_PREFIX = 'gsb_expeditions:instance:';
 const TRIP_PREFIX = 'gsb_expeditions:trip:';
+const EXPLORER_PREFIX = 'gsb_expeditions:explorer:';
 const ISLAND_KEY = 'gsb_expeditions:island';
 
 function removable(store, prefix, keyOf, normalize, log) {
@@ -26,6 +29,7 @@ function removable(store, prefix, keyOf, normalize, log) {
 }
 
 export const createInstanceRepository = (store, log) => removable(store, INSTANCE_PREFIX, instance => instance.index, normalizeInstance, log);
+export const createExplorerRepository = (store, log) => removable(store, EXPLORER_PREFIX, explorer => explorer.playerId, normalizeExplorer, log);
 export const createReturnPointRepository = (store, log) => removable(store, TRIP_PREFIX, point => point.playerId, normalizeReturnPoint, log);
 
 export function createIslandStateRepository(store) {

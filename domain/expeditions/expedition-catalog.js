@@ -30,7 +30,8 @@ export const GATE_ORDER = Object.freeze([
 
 // Which wild mobs an expedition lets in (Gumdum, 2026-12-04: nothing spawns in an expedition but
 // the mobs that belong to it). NONE: no wild mobs at all. SPAWNER_MONSTERS: monsters stay, because
-// the structure's own spawners make them (trial spawners), but no animals or bats.
+// the structure's own spawners make them (trial spawners, the dungeon's spawner), but no animals
+// or bats.
 export const WildMobs = Object.freeze({ NONE: 'none', SPAWNER_MONSTERS: 'spawner_monsters' });
 
 // Whether a mob that just appeared in an expedition is removed at once. Only living mobs that
@@ -56,8 +57,9 @@ export const EXPEDITIONS = Object.freeze([
     gateBlock: 'minecraft:crying_obsidian', veil: 'minecraft:magenta_stained_glass',
   }),
   expedition('dungeon', 'Dungeon', BUILT, tierOpen('settler'), {
-    blurb: 'A mossy room buried in stone. Dig down, mind the monsters, take the loot.',
+    blurb: 'A mossy room buried deep, with a monster spawner. Take the stairs down, break in, take the loot.',
     gateBlock: 'minecraft:mossy_cobblestone', veil: 'minecraft:gray_stained_glass',
+    wildMobs: WildMobs.SPAWNER_MONSTERS,
   }),
   expedition('amethyst_geode', 'Amethyst Geode', FEATURE, tierOpen('settler'), {
     blurb: 'A real geode hidden in stone: amethyst, calcite, and budding amethyst.',
