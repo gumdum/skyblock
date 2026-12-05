@@ -252,8 +252,8 @@ add-on.
   ship's three chests, the hatch ladder, the Treasure Map's directions, digging up the
   buried chest, and that no other sand, grass, or dirt breaks or blows up in any new
   copy (the map's icon and name in the inventory too).
-- [x] Expeditions 0.6.0: the Mineshaft at the Settler rank (see "Mineshaft" below).
-  Built and tested in source; not packaged or deployed yet.
+- [x] Expeditions 0.6.0: the Mineshaft at the Settler rank (see "Mineshaft" below),
+  checked on a throwaway server and deployed 2026-12-05.
 - [ ] Gumdum checks the Mineshaft in game: the gate opening at the Settler rank, the
   hub and the tunnels, the chest minecarts' loot, the rails, the ore, the cave spider
   spawner, and that the dirt floor will not break.
@@ -1058,3 +1058,26 @@ error, and Expedition Island rebuilt with the Shipwreck gate open.
 - The rails' look; the cave spider spawner
   structure loading; how the tunnels feel to explore.
 
+#### What the throwaway test showed (2026-12-05, BDS 1.26.66.1, the 0.5.0 backup world)
+
+- First build: every cart fell back to a chest, because Bedrock rejects
+  `loot replace entity @s slot.container 0` as a syntax error. A console test showed
+  `slot.inventory` is the minecart's chest slot and that `chests/abandoned_mineshaft` is
+  the right table ("Replaced slot.inventory 0 of Minecart with Chest with 29 item(s)
+  over 7 slots"). Fixed in `8ecaeddc27908099c81860daf40856565fd9d610`.
+- Second build: eight torches dropped as items. A console test kept a torch with its
+  wall to the west only as `torch_facing_direction` `west`: Bedrock names the side the
+  wall is on. Fixed in `756cb58a50198e58bce6dd62105d608e6a596a52`, which also places a
+  torch only with rock behind it (two tunnels can run side by side), with a test.
+- Third build (still 0.6.0, never live before): Operator copy in square 0 with no
+  warning or error; four chest minecarts, all holding loot; no loose items; air at the
+  arrival, dirt under it, bedrock under that, lodestone pads and the arch lintel in
+  place. TNT on the hub floor broke a control cobblestone and left the dirt and the
+  lodestones.
+- Not settled without a player: the cave spider spawner spawning, the gate on
+  Expedition Island, and how the tunnels feel.
+
+**Deployed 2026-12-05** (nobody online), backup `20261205T185222Z-pre-expeditions-0.6.0`
+(tar SHA-256 `d5a4e888a3c44d036e68aaa86f12824debd03398e9238c6e2e86d98daacf8785`,
+`rollback-packs/gumdum_skyblock_expeditions_bp-0.5.0`); every add-on ready, expeditions
+0.6.0 in the Pack Stack, no warning or error, and Expedition Island rebuilt.
