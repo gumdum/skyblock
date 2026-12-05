@@ -171,7 +171,8 @@ add-on.
   inventory, armour, experience, and ender chest and sends the player to the lobby to
   choose a mode. On 2026-12-05 Gumdum dropped the once-a-day limit ("if you are in
   hardcore you can restart as much as you want so its a moot point"); main 0.1.8
-  removes it, so Start Over can be used again straight away. Retired islands (Start Over and Hardcore deaths) are locked for
+  removes it, so Start Over can be used again straight away (deployed
+  2026-12-05, nobody online, backup `20261205T142804Z-pre-main-0.1.8`). Retired islands (Start Over and Hardcore deaths) are locked for
   everyone, owner included, for 7 days, then a background worker clears the islands'
   rectangle plus a 2-chunk margin and every chunk players built or stood in plus a
   1-chunk ring, always inside the slot square, never the lobby, never while a player
