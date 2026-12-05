@@ -27,6 +27,8 @@ Everything in the **`gumdum_skyblock_challenges`** add-on. Open it from the
   finished **5 challenges** in the tier before it.
 - **👀 Progress at a glance:** the tier page shows `Ready!` when you can complete a
   collect or craft challenge, or your count so far, such as `(12/16)`.
+- **🤝 Read like a trade:** each challenge shows what you bring and what you get,
+  such as `32 cobblestone = Coal ×8`, with the reward's picture on the button.
 - **🎁 Full inventory?** Rewards that do not fit are dropped at your feet.
 - **☠️ Hardcore and Start Over:** challenges belong to the run, like milestones. A
   Hardcore death or **Start Over** puts you on fresh islands **with a fresh set of

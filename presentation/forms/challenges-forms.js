@@ -1,6 +1,7 @@
 // The Challenges page in the Gumdum Realm Book: the daily reward, the four tiers, and each tier's
 // challenges. Tapping a challenge tries to complete it.
 import { ChallengeKind, UNLOCK_AFTER, previousTier, tierOf } from '../../domain/challenges/challenge-catalog.js';
+import { itemIcon } from './item-icons.js';
 
 export const CHALLENGES_BRAND = '§6[Challenges]§r';
 export const sayChallenges = text => `${CHALLENGES_BRAND} ${text}`;
@@ -28,7 +29,8 @@ export function rewardText(rewards) {
 }
 
 function challengeLabel({ challenge, done, progress }) {
-  const reward = `§8${challenge.what} → ${rewardText(challenge.rewards)}`;
+  // Like a villager trade: what you bring = what you get (its picture is the button's icon).
+  const reward = `§8${challenge.what} = ${rewardText(challenge.rewards)}`;
   if (done) {
     return `§l§2${challenge.title}§r §2Done\n${reward}`;
   }
@@ -113,7 +115,11 @@ export function createChallengesForms({ ui, forms, system, world, challenges, mo
       return;
     }
     const buttons = [
-      ...view.challenges.map(entry => ({ label: challengeLabel(entry), run: () => complete(player, tierId, entry) })),
+      ...view.challenges.map(entry => ({
+        label: challengeLabel(entry),
+        icon: itemIcon(entry.challenge.rewards[0]?.item),
+        run: () => complete(player, tierId, entry),
+      })),
       { label: 'Back', run: () => open(player) },
     ];
     const done = view.challenges.filter(entry => entry.done).length;

@@ -188,6 +188,9 @@ add-on.
 - [x] Gumdum's in-game check (2026-12-04): sleeping works, expeditions work. His
   changes: the ruined portal's platform was too big and gave free dirt and grass;
   nothing wild should spawn in an expedition, only the mobs that belong there.
+- [ ] Challenges 0.1.4 live, Gumdum checks it in game: challenge buttons read like a
+  trade (`32 cobblestone = Coal ×8`) with the reward's picture as the button icon
+  (his ask; a real villager trade screen is not open to add-ons).
 - [ ] Expeditions 0.1.2 live, Gumdum checks it in game (no throwaway, his call):
   - the trail ruins gate's frame and pad (0.1.0 asked for `minecraft:terracotta`,
     which Bedrock calls `minecraft:hardened_clay`);
