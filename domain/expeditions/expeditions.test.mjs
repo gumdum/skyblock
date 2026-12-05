@@ -471,6 +471,13 @@ test('the mineshaft: seeded tunnels with rails, carts, ore, and one cave spider 
       assert.ok([0, 1].includes(step.states.rail_direction));
     }
     assert.ok(steps.some(step => step.block === 'minecraft:oak_fence'), 'supports');
+    // A torch's torch_facing_direction names the side its wall is on (Bedrock drops it otherwise).
+    const toward = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
+    for (const torch of steps.filter(each => each.block === 'minecraft:torch')) {
+      const [dx, dz] = toward[torch.states.torch_facing_direction];
+      const wall = world.get(key({ x: torch.at.x + dx, y: torch.at.y, z: torch.at.z + dz }));
+      assert.ok(wall === BEDROCK || ORES.includes(wall), `the torch at ${key(torch.at)} hangs on rock (${wall})`);
+    }
     // Ore only in rock that faces a tunnel, never in the hub.
     const ores = steps.filter(step => step.op === 'block' && ORES.includes(step.block));
     assert.ok(ores.length >= 30, `ore in the walls (${ores.length})`);

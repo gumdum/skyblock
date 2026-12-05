@@ -37,7 +37,7 @@ const PLANKS = 'minecraft:oak_planks';
 const WEB = 'minecraft:web';
 const AIR = 'minecraft:air';
 
-// A tunnel's directions, and the way a torch on its wall faces.
+// A tunnel's directions, and the names Bedrock gives them.
 const DIRECTIONS = Object.freeze([
   Object.freeze({ x: 0, z: -1, name: 'north' }), Object.freeze({ x: 1, z: 0, name: 'east' }),
   Object.freeze({ x: 0, z: 1, name: 'south' }), Object.freeze({ x: -1, z: 0, name: 'west' }),
@@ -171,9 +171,12 @@ export const mineshaft = Object.freeze({
               steps.push(block(at(side, random.chance(0.6) ? 3 : 1), WEB));
             }
           }
-          if (random.chance(0.05)) {
-            const side = random.pick(sides);
-            steps.push(block(at(side, 2), 'minecraft:torch', { torch_facing_direction: facingOf(-across.x * side.side, -across.z * side.side) }));
+          // A torch now and then, only with rock behind it (two tunnels can run side by side).
+          // Bedrock's torch_facing_direction names the side its wall is on: a torch on a wall to
+          // its west is 'west' (measured on BDS 1.26.66.1, 2026-12-05).
+          const side = random.chance(0.05) ? random.pick(sides) : null;
+          if (side && !isAir({ x: side.x + across.x * side.side, z: side.z + across.z * side.side })) {
+            steps.push(block(at(side, 2), 'minecraft:torch', { torch_facing_direction: facingOf(across.x * side.side, across.z * side.side) }));
           }
         }
         if (i === cartAt || (hasRails && random.chance(0.85))) {

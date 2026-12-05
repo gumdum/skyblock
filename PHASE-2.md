@@ -1055,6 +1055,6 @@ error, and Expedition Island rebuilt with the Shipwreck gate open.
 
 #### Not settled without a server and a player
 
-- The torches' `torch_facing_direction` and the rails' look; the cave spider spawner
+- The rails' look; the cave spider spawner
   structure loading; how the tunnels feel to explore.
 
