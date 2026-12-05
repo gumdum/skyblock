@@ -140,6 +140,21 @@ def png(rows: list[str], colours: dict[str, tuple[int, int, int]]) -> bytes:
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b"")
 
 
+def decoded(data: bytes) -> tuple[bytes, bytes]:
+    """The header and raw pixel rows of a PNG: compressed bytes differ between zlib builds (the
+    server's Python uses zlib-ng), so the drift check compares what the image shows."""
+    header, pixels, at = b"", b"", 8
+    while at < len(data):
+        (length,) = struct.unpack(">I", data[at:at + 4])
+        kind, body = data[at + 4:at + 8], data[at + 8:at + 8 + length]
+        if kind == b"IHDR":
+            header = body
+        elif kind == b"IDAT":
+            pixels += body
+        at += 12 + length
+    return header, zlib.decompress(pixels)
+
+
 def outputs() -> dict[Path, bytes]:
     return {OUT_DIR / f"{name}.png": png(rows, colours) for name, (rows, colours) in ICONS.items()}
 
@@ -150,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     files = outputs()
     if args.check:
-        stale = [path for path, data in files.items() if not path.exists() or path.read_bytes() != data]
+        stale = [path for path, data in files.items() if not path.exists() or decoded(path.read_bytes()) != decoded(data)]
         for path in stale:
             print(f"help_icons: {path.relative_to(ROOT)} differs from the generator", file=sys.stderr)
         return 1 if stale else 0
