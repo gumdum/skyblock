@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Skyblock Herald: posts Skyblock joins, leaves, deaths, milestones, and Hardcore moments to
-Discord as the Herald bot.
+Discord as the Herald bot, and keeps a small "who is online" file for a website.
 
 It only reads the Skyblock server's journal. The game pack writes one structured line per
 event (GUMDUM_SKYBLOCK_REPORT v=1 {json}); joins and leaves come from the server's own log
@@ -12,6 +12,9 @@ Environment:
     SKYBLOCK_HERALD_UNIT           systemd unit to follow (default skyblock.service)
     SKYBLOCK_HERALD_GRACE_SECONDS  quiet-reconnect window (default 120)
     SKYBLOCK_HERALD_DRY_RUN        1 logs announcements instead of posting them
+    SKYBLOCK_HERALD_LIVE_FILE      where to write the live-status file (default
+                                   $STATE_DIRECTORY/live.json when systemd sets STATE_DIRECTORY,
+                                   otherwise no file is written)
 """
 
 from __future__ import annotations
@@ -175,6 +178,74 @@ class PresenceLedger:
 
 
 # ---------------------------------------------------------------------------------------
+# Live status for a website
+# ---------------------------------------------------------------------------------------
+
+LIVE_SCHEMA = "skyblock-live-v1"
+LIVE_EVERY = 30
+LIVE_MAX_PLAYERS = 200
+
+
+def stamp(epoch):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(epoch))
+
+
+class LiveRoster:
+    """Who is on the server right now. Unlike the ledger it has no grace window: a website shows
+    the server as it is. The roster is only claimed complete once the herald has read the whole
+    current server session (caught_up) and knows the server is running."""
+
+    def __init__(self, server_up):
+        self.server_up = bool(server_up)
+        self.caught_up = False
+        self.present = {}   # player -> online since
+
+    def apply(self, event):
+        if event.kind == "connected" and event.player not in TEST_PLAYER_NAMES:
+            self.server_up = True
+            self.present.setdefault(event.player, event.at)
+        elif event.kind == "disconnected":
+            self.present.pop(event.player, None)
+        elif event.kind in ("started", "down"):
+            self.server_up = event.kind == "started"
+            self.present.clear()
+        else:
+            return False
+        return True
+
+    def document(self, now):
+        complete = self.caught_up and self.server_up
+        players = sorted(self.present.items(), key=lambda item: (item[1], item[0]))[:LIVE_MAX_PLAYERS] if complete else []
+        return {"schema_version": LIVE_SCHEMA, "generated_at": stamp(now), "server_online": self.server_up,
+                "observer_complete": complete,
+                "players": [{"name": name, "online_since": stamp(min(since, now))} for name, since in players]}
+
+
+class LiveFile:
+    """Writes the live document atomically, readable by other local users (mode 0644)."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def write(self, document):
+        directory = os.path.dirname(self.path) or "."
+        temporary = os.path.join(directory, f".{os.path.basename(self.path)}.{os.getpid()}.tmp")
+        try:
+            with open(temporary, "w", encoding="utf-8") as stream:
+                json.dump(document, stream, ensure_ascii=False, separators=(",", ":"))
+                stream.write("\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.chmod(temporary, 0o644)
+            os.replace(temporary, self.path)
+        except OSError as error:
+            log(f"could not write the live-status file ({error.__class__.__name__})")
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+
+
+# ---------------------------------------------------------------------------------------
 # Rendering gameplay reports
 # ---------------------------------------------------------------------------------------
 
@@ -314,11 +385,21 @@ OUTBOX_LIMIT = 100
 
 
 class Herald:
-    def __init__(self, ledger, channel, unit, clock=time.time):
+    """`quiet_before`: events older than this (replayed from before the herald started) update who
+    is online but are never announced. `live` and `live_file` are optional."""
+
+    def __init__(self, ledger, channel, unit, clock=time.time, live=None, live_file=None, quiet_before=0.0):
         self.ledger, self.channel, self.unit, self.clock = ledger, channel, unit, clock
+        self.live, self.live_file, self.quiet_before = live, live_file, quiet_before
         self.deduper = Deduper()
         self.outbox = deque()
         self.retry_at = 0.0
+        self.live_dirty, self.live_written = True, 0.0
+
+    def caught_up(self):
+        if self.live is not None and not self.live.caught_up:
+            self.live.caught_up = True
+            self.live_dirty = True
 
     def observe(self, entry):
         if not isinstance(entry, dict) or not self.deduper.first_time(entry.get("MESSAGE", "")):
@@ -326,6 +407,8 @@ class Herald:
         event = parse_entry(entry, self.unit)
         if event is None:
             return
+        if self.live is not None and self.live.apply(event):
+            self.live_dirty = True
         if event.kind == "connected":
             self.queue(self.ledger.connected(event.player, event.at))
         elif event.kind == "disconnected":
@@ -341,6 +424,8 @@ class Herald:
 
     def queue(self, announcements):
         for announcement in announcements:
+            if announcement.at < self.quiet_before:
+                continue
             self.outbox.append(announcement)
             while len(self.outbox) > OUTBOX_LIMIT:
                 dropped = self.outbox.popleft()
@@ -348,6 +433,7 @@ class Herald:
 
     def tick(self):
         now = self.clock()
+        self.publish_live(now)
         self.queue(self.ledger.due(now))
         while self.outbox and now >= self.retry_at:
             announcement = self.outbox[0]
@@ -362,12 +448,21 @@ class Herald:
                 break
             self.outbox.popleft()
 
+    def publish_live(self, now):
+        if self.live is None or self.live_file is None:
+            return
+        if self.live_dirty or now - self.live_written >= LIVE_EVERY:
+            self.live_file.write(self.live.document(now))
+            self.live_dirty, self.live_written = False, now
+
 
 class JournalStream:
-    """`journalctl --follow` for the unit, read without blocking past `timeout`."""
+    """`journalctl --follow` for the unit, read without blocking past `timeout`. With `since`
+    (epoch seconds) it first replays the journal from that moment, else it starts at the end."""
 
-    def __init__(self, unit, popen=subprocess.Popen):
-        self.process = popen(["journalctl", "--follow", "--lines=0", "--output=json", f"--unit={unit}"],
+    def __init__(self, unit, since=None, popen=subprocess.Popen):
+        start = f"--since=@{int(since)}" if since is not None else "--lines=0"
+        self.process = popen(["journalctl", "--follow", start, "--output=json", f"--unit={unit}"],
                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         self.buffer = b""
 
@@ -394,6 +489,28 @@ def setting(name, default=None):
     return value if value else default
 
 
+def active_since(unit, run=subprocess.run):
+    """When the unit's current run began (epoch seconds), or None if it is not running."""
+    try:
+        result = run(["systemctl", "show", "--timestamp=unix", "-p", "ActiveState", "-p", "ActiveEnterTimestamp", unit],
+                     capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    values = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
+    started = values.get("ActiveEnterTimestamp", "")
+    if values.get("ActiveState") != "active" or not re.fullmatch(r"@[0-9]+", started):
+        return None
+    return int(started[1:])
+
+
+def live_path():
+    explicit = setting("SKYBLOCK_HERALD_LIVE_FILE")
+    if explicit:
+        return explicit
+    state = setting("STATE_DIRECTORY")
+    return os.path.join(state.split(":")[0], "live.json") if state else None
+
+
 def main():
     unit = setting("SKYBLOCK_HERALD_UNIT", "skyblock.service")
     grace = float(setting("SKYBLOCK_HERALD_GRACE_SECONDS", "120"))
@@ -401,12 +518,22 @@ def main():
         channel = LogChannel()
     else:
         channel = DiscordChannel(setting("DISCORD_BOT_TOKEN"), setting("SKYBLOCK_HERALD_CHANNEL_ID"))
-    herald = Herald(PresenceLedger(grace), channel, unit)
-    stream = JournalStream(unit)
-    log(f"following {unit} ({'dry run' if isinstance(channel, LogChannel) else 'posting to Discord'})")
+    started_at = time.time()
+    since = active_since(unit)
+    path = live_path()
+    herald = Herald(PresenceLedger(grace), channel, unit, live=LiveRoster(server_up=since is not None),
+                    live_file=LiveFile(path) if path else None, quiet_before=started_at)
+    # Replay the current server run (a few seconds early, to include its start) so the herald
+    # knows who is already online. Replayed events are never announced.
+    stream = JournalStream(unit, since=None if since is None else since - 5)
+    log(f"following {unit} ({'dry run' if isinstance(channel, LogChannel) else 'posting to Discord'}"
+        f"{', live file ' + path if path else ''})")
     while True:
-        for entry in stream.read(1.0):
+        entries = stream.read(1.0)
+        for entry in entries:
             herald.observe(entry)
+        if not entries:
+            herald.caught_up()
         herald.tick()
 
 

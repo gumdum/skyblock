@@ -4,6 +4,7 @@ import io
 import json
 import os
 import sys
+import tempfile
 import unittest
 import urllib.error
 
@@ -150,6 +151,111 @@ class HeraldTests(unittest.TestCase):
     def test_channel_id_is_validated(self):
         with self.assertRaises(ValueError):
             herald.DiscordChannel("token", "not-a-channel")
+
+
+class MemoryFile:
+    def __init__(self):
+        self.documents = []
+
+    def write(self, document):
+        self.documents.append(document)
+
+
+class LiveStatusTests(unittest.TestCase):
+    def make(self, server_up=True, now=1_700_000_000.0, quiet_before=0.0):
+        clock = Clock(now)
+        channel, live_file = RecordingChannel(), MemoryFile()
+        bot = herald.Herald(herald.PresenceLedger(120), channel, UNIT, clock=clock,
+                            live=herald.LiveRoster(server_up), live_file=live_file, quiet_before=quiet_before)
+        return bot, channel, live_file, clock
+
+    def test_roster_is_incomplete_until_caught_up_then_lists_players_without_grace(self):
+        bot, _, live_file, clock = self.make()
+        bot.observe(entry("Player connected: Pat, xuid: 1", at=clock.now - 60))
+        bot.tick()
+        first = live_file.documents[-1]
+        self.assertEqual((first["schema_version"], first["server_online"], first["observer_complete"], first["players"]),
+                         ("skyblock-live-v1", True, False, []))
+        bot.caught_up()
+        bot.tick()
+        self.assertEqual(live_file.documents[-1]["players"], [{"name": "Pat", "online_since": "2023-11-14T22:12:20Z"}])
+        self.assertTrue(live_file.documents[-1]["observer_complete"])
+        bot.observe(entry("Player disconnected: Pat, xuid: 1", at=clock.now))
+        bot.tick()
+        self.assertEqual(live_file.documents[-1]["players"], [])
+
+    def test_server_stop_and_start_clear_the_roster(self):
+        bot, _, live_file, clock = self.make()
+        bot.caught_up()
+        bot.observe(entry("Player connected: Pat, xuid: 1"))
+        bot.observe(entry("Stopping server...", at=clock.now + 1))
+        bot.tick()
+        down = live_file.documents[-1]
+        self.assertEqual((down["server_online"], down["observer_complete"], down["players"]), (False, False, []))
+        bot.observe(entry("Level Name: Skyblock", at=clock.now + 20))
+        bot.tick()
+        self.assertEqual((live_file.documents[-1]["server_online"], live_file.documents[-1]["observer_complete"]), (True, True))
+
+    def test_unchanged_roster_is_rewritten_every_thirty_seconds(self):
+        bot, _, live_file, clock = self.make()
+        bot.tick()
+        bot.tick()
+        self.assertEqual(len(live_file.documents), 1)
+        clock.now += herald.LIVE_EVERY
+        bot.tick()
+        self.assertEqual(len(live_file.documents), 2)
+        self.assertEqual(live_file.documents[-1]["generated_at"], "2023-11-14T22:13:50Z")
+
+    def test_replayed_events_update_the_roster_but_are_never_announced(self):
+        bot, channel, live_file, clock = self.make(quiet_before=1_700_000_000.0)
+        bot.observe(entry("Player connected: Old, xuid: 1", at=clock.now - 600))
+        bot.observe(entry("Player connected: Gone, xuid: 2", at=clock.now - 500))
+        bot.observe(entry("Player disconnected: Gone, xuid: 2", at=clock.now - 400))
+        bot.observe(report({"event": "death", "name": "Old", "cause": "void"}, at=clock.now - 300))
+        bot.caught_up()
+        clock.now += 300
+        bot.tick()
+        self.assertEqual(channel.posts, [])
+        self.assertEqual([p["name"] for p in live_file.documents[-1]["players"]], ["Old"])
+        bot.observe(entry("Player disconnected: Old, xuid: 1", at=clock.now))
+        clock.now += 121
+        bot.tick()
+        self.assertEqual(channel.posts[-1][0], "🔴 **Old** left **Gumdum Skyblock** (played 15 min)")
+
+    def test_offline_server_is_never_complete(self):
+        bot, _, live_file, _ = self.make(server_up=False)
+        bot.caught_up()
+        bot.tick()
+        self.assertEqual((live_file.documents[-1]["server_online"], live_file.documents[-1]["observer_complete"]), (False, False))
+
+    def test_live_file_is_written_atomically_and_world_readable(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "live.json")
+            herald.LiveFile(path).write({"schema_version": "skyblock-live-v1", "players": [{"name": "Pät"}]})
+            with open(path, encoding="utf-8") as stream:
+                self.assertEqual(json.load(stream)["players"][0]["name"], "Pät")
+            self.assertEqual(os.stat(path).st_mode & 0o777, 0o644)
+            self.assertEqual(os.listdir(directory), ["live.json"])
+
+    def test_active_since_reads_systemd(self):
+        class Result:
+            def __init__(self, stdout):
+                self.stdout = stdout
+
+        self.assertEqual(herald.active_since(UNIT, run=lambda *a, **k: Result("ActiveState=active\nActiveEnterTimestamp=@1796484305\n")), 1796484305)
+        self.assertIsNone(herald.active_since(UNIT, run=lambda *a, **k: Result("ActiveState=inactive\nActiveEnterTimestamp=\n")))
+
+    def test_journal_stream_replays_from_the_run_start(self):
+        calls = []
+
+        def popen(args, **kwargs):
+            calls.append(args)
+            return None
+
+        herald.JournalStream(UNIT, since=1796484300, popen=popen)
+        herald.JournalStream(UNIT, popen=popen)
+        self.assertIn("--since=@1796484300", calls[0])
+        self.assertIn("--lines=0", calls[1])
 
 
 if __name__ == "__main__":

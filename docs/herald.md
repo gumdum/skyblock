@@ -18,6 +18,29 @@ touches the world or the server console.
 A player who drops and rejoins within two minutes is not announced at all, so a
 shaky connection does not flood the channel.
 
+## Live status for a website (optional)
+
+The herald can also keep a small file that says who is on the server right now,
+for a website to show. It is rewritten whenever someone joins or leaves, and at
+least every 30 seconds:
+
+```json
+{"schema_version":"skyblock-live-v1","generated_at":"2026-12-05T18:00:00Z",
+ "server_online":true,"observer_complete":true,
+ "players":[{"name":"Pat","online_since":"2026-12-05T17:42:10Z"}]}
+```
+
+- Times are UTC. A file whose `generated_at` is a few minutes old means the
+  herald stopped; treat the status as unknown.
+- `observer_complete` is `true` only once the herald has read the whole current
+  server run and the server is up. Until then `players` is empty and must not be
+  read as "nobody is online".
+- Leaves show at once here; the two-minute quiet window only applies to Discord.
+
+When the herald starts while the server is already running, it re-reads the
+server's log from the start of that run, so it knows who is already online.
+Anything it re-reads is never announced again.
+
 ## Requirements
 
 - Linux with systemd: the server runs as a systemd service, and the herald reads
@@ -35,6 +58,7 @@ shaky connection does not flood the channel.
 | `SKYBLOCK_HERALD_UNIT` | The server's systemd unit | `skyblock.service` |
 | `SKYBLOCK_HERALD_GRACE_SECONDS` | Quiet-reconnect window | `120` |
 | `SKYBLOCK_HERALD_DRY_RUN` | `1` prints announcements instead of posting | `0` |
+| `SKYBLOCK_HERALD_LIVE_FILE` | Where to write the live-status file | `$STATE_DIRECTORY/live.json` when the service sets `StateDirectory=`, else no file |
 
 Keep the token in a root-only file (mode `0600`). Never commit it.
 
@@ -55,8 +79,14 @@ EnvironmentFile=/path/to/skyblock-herald.env
 ExecStart=/usr/bin/python3 -B /path/to/skyblock_herald.py
 Restart=always
 RestartSec=10
-DynamicUser=yes
+# A fixed system user (create it once with useradd --system), so the live file's
+# folder is readable by a local website. DynamicUser= would hide it under
+# /var/lib/private.
+User=skyblock-herald
+Group=skyblock-herald
 SupplementaryGroups=systemd-journal
+StateDirectory=skyblock-herald
+StateDirectoryMode=0755
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
