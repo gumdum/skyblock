@@ -34,6 +34,7 @@ export function bindingWarning({ title, label, hardcore }) {
 }
 
 // controls: { travel(player), returnBack(player), leave(player), start(player, gateId, ownerId),
+//             sendVillagersHome(player),
 //             enter(player, index, { skipWarning }) }
 export function createExpeditionsForms({ ui, forms, system, expeditions, controls, module }) {
   const { ActionFormData, ModalFormData, MessageFormData } = ui;
@@ -161,7 +162,12 @@ export function createExpeditionsForms({ ui, forms, system, expeditions, control
     await menu(player, `§l${title}`, lines.join('\n'), buttons);
   }
 
-  async function openExit(player) {
+  // In the Village, `villagers` is the quote for the villagers on the pad (see villager-trips.js).
+  async function openExit(player, villagers = null) {
+    if (villagers) {
+      await openVillageExit(player, villagers);
+      return;
+    }
     const response = await forms.show(player, () => new MessageFormData()
       .title('§lLeave Expedition')
       .body('§fGo back to Expedition Island? Your expedition stays just as you leave it, and you can come back any time.')
@@ -170,6 +176,35 @@ export function createExpeditionsForms({ ui, forms, system, expeditions, control
     if (response && !response.canceled && response.selection === 0) {
       later(() => controls.leave(player));
     }
+  }
+
+  function missingText(short) {
+    const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+    return [
+      ...short.items.map(({ item, count }) => plural(count, item.replace('minecraft:', '').replace(/_/g, ' '))),
+      ...(short.levels ? [plural(short.levels, 'level')] : []),
+    ].join(' and ');
+  }
+
+  async function openVillageExit(player, quote) {
+    const lines = ['§fGo back to Expedition Island? Your village stays just as you leave it.', ''];
+    const buttons = [];
+    if (quote.count === 0) {
+      lines.push('§7To take villagers home, bring up to two onto the exit pad (two in a boat works). Each costs 64 emeralds, 1 diamond, and 10 levels, and lands at your spawn point.');
+    } else if (quote.count > 2) {
+      lines.push(`§eThere are ${quote.count} villagers on the exit pad. Two at a time.`);
+    } else {
+      const who = quote.count === 1 ? 'the villager' : 'both villagers';
+      lines.push(`§fTake ${who} on the exit pad to your spawn point for §e${quote.text}§f.`);
+      if (quote.short) {
+        lines.push(`§cYou need ${missingText(quote.short)} more.`);
+      } else {
+        buttons.push({ label: `§lSend ${quote.count === 1 ? 'Villager' : 'Villagers'} Home§r\n§8${quote.text}`, icon: ICON.start, run: () => controls.sendVillagersHome(player) });
+      }
+    }
+    buttons.push({ label: 'Leave', icon: ICON.leave, run: () => controls.leave(player) });
+    buttons.push({ label: 'Stay', run: () => {} });
+    await menu(player, '§lLeave the Village', lines.join('\n'), buttons);
   }
 
   return Object.freeze({ open, openGate, openExit });

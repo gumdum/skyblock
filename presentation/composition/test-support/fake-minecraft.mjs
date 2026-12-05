@@ -120,7 +120,7 @@ const overworld = {
     if (type.includes('<')) {
       throw new Error('Invalid identifier: Spawn event set via the entity identifier is deprecated, use spawnEvent in SpawnEntityOptions instead.');
     }
-    const entity = { type, location: { ...location }, options, tags: new Set(), addTag(tag) { this.tags.add(tag); } };
+    const entity = { type, location: { ...location }, options, tags: new Set(), events: [], addTag(tag) { this.tags.add(tag); }, triggerEvent(event) { this.events.push(event); } };
     entities.push(entity);
     return entity;
   },
@@ -129,7 +129,13 @@ const overworld = {
     const inside = entity => !location || ['x', 'y', 'z'].every(axis => entity.location[axis] >= location[axis] && entity.location[axis] < location[axis] + volume[axis]);
     return entities.filter(entity => inside(entity) && !excludeTypes.includes(entity.type)).map(entity => ({
       typeId: entity.type,
+      isValid: true,
+      get location() { return entity.location; },
       remove: () => entities.splice(entities.indexOf(entity), 1),
+      teleport: location => { entity.location = { ...location }; },
+      hasTag: tag => Boolean(entity.tags?.has(tag)),
+      removeTag: tag => entity.tags?.delete(tag),
+      getComponent: () => undefined,
     }));
   },
   spawnItem(item, location) {
@@ -219,6 +225,12 @@ export function createPlayer(id, name) {
     },
     setSpawnPoint(point) {
       this.spawnPoint = point;
+    },
+    getSpawnPoint() {
+      return this.spawnPoint;
+    },
+    addLevels(levels) {
+      this.level = Math.max(0, this.level + levels);
     },
     sendMessage(text) {
       this.messages.push(text);

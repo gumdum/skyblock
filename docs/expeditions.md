@@ -41,6 +41,7 @@ coloured pad to see what it leads to and whether it is open for you.
 | 🟫 Dungeon | you rank up Sprout | a mossy room floating in the open void, with a monster spawner (zombie, skeleton, or spider) and two chests: walk the bedrock walkway, break in through the wall, and build a mob farm round the spawner if you like |
 | 💜 Amethyst Geode | you rank up Sprout | a real geode deep down: take the stairs and the tunnel to it |
 | 🌲 Camp | you rank up Sprout | an abandoned camp in the spruce woods: plank tents with one wool flap each, a chest, and a barrel |
+| 🏘️ Village | you rank up Settler | a plains village on a fenced hill: eight villagers with jobs (two farmers, a librarian, fletcher, cleric, armorer, toolsmith, and mason), ten beds, two fields of wheat, carrots, and potatoes, a bell, and an iron golem. Trade there for emeralds, and take villagers home (see [Villagers home](#-villagers-home)) |
 | 🏺 Trail Ruins | you rank up Settler | real trail ruins deep down: take the stairs, and bring a brush for the suspicious gravel |
 | 🏰 Pillager Outpost | you rank up Builder | a dark oak watchtower on a hill: climb the ladder to the lookout deck, where the captain guards the outpost's chest. An allay waits in a fenced cage in the yard. Pillagers keep coming round the tower while you are there |
 | ⚔️ Trial Chamber | you rank up Builder | a real trial chamber deep down, with trial spawners and vaults: take the long stairway |
@@ -51,7 +52,7 @@ coloured pad to see what it leads to and whether it is open for you.
   Master 40). See [⭐ Rank Up](challenges.md#-rank-up).
 - Gates belong to your **current run**: a Hardcore restart closes them until you
   finish the challenges and rank up again.
-- More gates stand **barred with iron bars** for later releases: village,
+- More gates stand **barred with iron bars** for later releases:
   shipwreck and buried treasure, desert and jungle temples, mineshaft, ocean
   monument, woodland mansion, and ancient city.
 - The real **Nether** already has its fortresses and bastions, and the **End** has its
@@ -96,6 +97,30 @@ everything in Survival.*
 - Before the entry that would bind you, a **warning** explains all this. Tick **Don't
   show this again** and it won't ask again; close it and you stay outside.
 - Realm Book → **Expeditions** lists every copy you are bound to.
+
+## 🏘️ Villagers home
+
+The Village's villagers can come home with you, two at a time:
+
+1. Get one or two villagers onto the **exit pad**: walk them on, or push two into a
+   boat and get the boat onto the pads.
+2. Step onto the pad yourself. The menu shows the price and **Send Villagers Home**.
+3. Each villager costs **64 emeralds, 1 diamond, and 10 levels**, taken from what you
+   carry when they go. Two villagers cost 128 emeralds, 2 diamonds, and 20 levels.
+4. They land at **your spawn point**: your island home, or the bed you last slept in
+   (sleep in a bed where you want them first). You stay in the Village; leave by the
+   pad as usual.
+
+- Earn the emeralds in the Village: sell sticks to the fletcher, crops to the farmers,
+  paper to the librarian, rotten flesh to the cleric, coal or iron to the armorer and
+  toolsmith, or build an iron farm there. Its iron golems stay; only wild mobs go.
+- Two villagers are enough: give them beds and food at home and they breed.
+- More than two on the pad: take some off. Not enough to pay: the menu says what is
+  missing, and nothing is taken.
+- Your spawn point has to be on an island: not in the lobby, on Expedition Island,
+  or in an expedition.
+- The fields' **farmland can't be broken** (trampled farmland turns to dirt, which
+  can't be broken either; till it again with a hoe), so the Village is no dirt mine.
 
 ## 👾 Monsters
 

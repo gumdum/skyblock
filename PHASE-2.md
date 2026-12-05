@@ -228,7 +228,13 @@ add-on.
   rank, the ladder holding to the top, the captain (with its banner) on the deck,
   the chest's loot, the allay staying in its cage, and pillagers coming back while
   he is there.
-- [ ] Expeditions 0.3.x: village, and shipwreck with a treasure
+- [x] Expeditions 0.4.0: the Village, with villagers to take home (see "Village"
+  below).
+- [ ] Gumdum checks the Village in game: trading with each job, a villager restocking
+  at its house's workstation, two villagers breeding there (and at home), an iron
+  golem spawning, two villagers in a boat on the exit pad, paying, and them landing
+  at his spawn point (and at a bed he slept in).
+- [ ] Expeditions 0.4.x: shipwreck with a treasure
   map and buried treasure. 0.4.0: desert and jungle temples, mineshaft, ocean
   monument. 0.5.0: woodland mansion and ancient city.
 - [ ] Gumdum checks the visuals in game with Vibrant Visuals on, on a PC and a
@@ -857,7 +863,7 @@ take home.
   gate), flint and steel refused inside, and an elytra flight into another team's
   copy.
 
-### Village: Gumdum's decisions (2026-12-05, not built yet)
+### Village: Gumdum's decisions (2026-12-05, built in 0.4.0)
 
 - Village next, at the Settler rank.
 - Villagers can be taken home through the exit pad, **two at a time** (two in a boat
@@ -868,4 +874,52 @@ take home.
   about once per island.
 - Players earn the emeralds in the village itself: trading, or an iron farm there,
   so the village's iron golems must not count as wild mobs.
+- Villagers land at the player's **spawn point** (Gumdum: "villagers land at my spawn
+  point"): `Player.getSpawnPoint()`, which main sets to the island home, or the last
+  bed slept in. Refused in the lobby, on Expedition Island, or in an expedition. The
+  player stays in the Village.
+
+#### How it is built (0.4.0)
+
+- `domain/expeditions/blueprints/village.js`: a 64 x 64 hill, fenced at the edge (the
+  void is past it), a cobblestone street with the bell, four houses each side (cobble
+  floor, oak walls, log corners, plank roof, open doorway), each with a bed (two
+  with two) and a workstation: composter x2, lectern, fletching table, brewing stand,
+  blast furnace, smithing table, stonecutter. Two 9 x 9 fields (wheat; carrots and
+  potatoes) on wet farmland, watered from the middle. Two chests with the vanilla
+  `chests/village/village_plains_house` and `village_toolsmith` loot. An iron golem.
+- Villagers spawn with `minecraft:spawn_from_village` (unemployed), then get
+  `minecraft:become_<job>` for their house: the mob step gained `then`, an event sent
+  straight after spawning.
+- The catalog's new fields: `keepsMobs` (iron golems and cats are never removed as
+  wild, so an iron farm works), `lockedBlocks` (farmland and dirt cannot be broken:
+  no dirt mine), `takesVillagersHome`.
+- `domain/expeditions/villager-trips.js` (price, two at a time, landing rules, the pad
+  box: the pads and a block either side, up to the arch);
+  `application/use-cases/expeditions/villager-trips.js` (quote, check, charge, with
+  the generators' `carried` and the challenges' `experience` adapters). The exit pad
+  menu offers Send Villagers Home with the price, or says what is missing. The
+  landing spot is loaded with its own ticking area (`skyblock_villagers`) first; the
+  villagers are checked again, moved (out of a boat first), untagged, and only then
+  is the price taken, for the ones that moved. One trip at a time.
+
+#### What the throwaway test showed (2026-12-05, BDS 1.26.66.1, a copy of the world)
+
+- Beds, the bell, the chests' loot, and the farmland states all placed from a script
+  with no warnings. At dusk every villager lay in a bed at its foot: script-placed
+  beds count.
+- A plain `spawnEntity` gives a random job. The `spawn_<job>` events are random too,
+  and `spawn_fletcher`, `spawn_toolsmith`, `spawn_mason` do not exist. Unemployed
+  villagers (`spawn_from_village`) stood by the workstations for ten minutes of
+  daylight and never took them, even ones placed with `setblock`; most likely
+  Bedrock only does that near a player. `minecraft:become_<job>` set all seven jobs
+  every time (14 of 14), still held 30 seconds later, and even turned a nitwit (which
+  `spawn_from_village` sometimes makes) into a mason. Rebuilt with it: all eight had
+  the right jobs at once.
+- Villagers wandered to the hill's edge, hence the fence.
+- Two villagers added to a boat, ejected, and teleported 20 blocks: both moved, out of
+  the boat. A query of the pad box found both villagers in a boat on the pads.
+- Not settled without a player: breeding (no babies in 4 minutes, but 37 extra test
+  villagers were about), iron golems spawning, restocking, and the whole exit pad
+  menu with payment and a real spawn point.
 

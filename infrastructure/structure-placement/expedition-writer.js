@@ -130,6 +130,13 @@ export function createExpeditionWriter({ dimension, BlockVolume, BlockPermutatio
             entity = dimension.spawnEntity(step.type, step.at, event);
           }
           entity?.addTag?.(EXPEDITION_MOB_TAG);
+          if (step.then) {
+            try {
+              entity?.triggerEvent?.(step.then);
+            } catch (error) {
+              warnOnce(`mob-event:${step.then}`, `${step.type} would not take ${step.then}: ${error}`);
+            }
+          }
           return WriteResult.OK;
         } catch (error) {
           warnOnce(`mob:${step.type}`, `Could not add ${step.type}: ${error}`);

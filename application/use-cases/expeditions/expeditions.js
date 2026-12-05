@@ -19,6 +19,7 @@ import { blueprintFor } from '../../../domain/expeditions/blueprints/index.js';
 import { exitArchBounds, isInBounds } from '../../../domain/expeditions/blueprints/blueprint-kit.js';
 import { checkMayEnter, checkMayTrip, normalizeReturnPoint } from '../../../domain/expeditions/expedition-trips.js';
 import { mobRuleFor } from '../../../domain/expeditions/expedition-mobs.js';
+import { villagerPadBox } from '../../../domain/expeditions/villager-trips.js';
 import { normalizeRoster } from '../../../domain/protection/team-roster.js';
 import { deriveSeed } from '../../../domain/shared/value-objects/seeded-random.js';
 import { DomainError } from '../../../domain/shared/errors/domain-error.js';
@@ -450,14 +451,30 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
   }
 
   // Whether a mob that just appeared here is a wild one to remove (see removesSpawnedMob).
-  function removesMob({ isMob, isMonster, ours, cause, position, dimensionId }) {
+  function removesMob({ isMob, isMonster, ours, cause, typeId, position, dimensionId }) {
     const instance = instanceAt(position, dimensionId);
-    return Boolean(instance) && removesSpawnedMob(findExpedition(instance.expeditionId), { isMob, isMonster, ours, cause });
+    return Boolean(instance) && removesSpawnedMob(findExpedition(instance.expeditionId), { isMob, isMonster, ours, cause, typeId });
+  }
+
+  // Whether nobody may break a block of this type here (the village's farmland and dirt).
+  function isLockedBlock(position, dimensionId, typeId) {
+    const instance = instanceAt(position, dimensionId);
+    return Boolean(instance) && Boolean(findExpedition(instance.expeditionId)?.lockedBlocks?.includes(typeId));
+  }
+
+  // For a player on the exit pad of an expedition that lets villagers go home (the Village): the
+  // box where villagers count as on the pad. Otherwise null.
+  function villagerPadAt(position, dimensionId) {
+    const instance = instanceAt(position, dimensionId);
+    if (!instance || !findExpedition(instance.expeditionId)?.takesVillagersHome || !isOnExit(position, dimensionId)) {
+      return null;
+    }
+    return villagerPadBox(layoutOf(instance).exitPad);
   }
 
   return Object.freeze({
     resume, startForOperator, endForOperator, recordPlayer, recordChallenge, recordTeam, gateView, gateAt, start, enter, leave, isOnExit,
     travel, returnBack, statusOf, upkeep, mobTargets, strayDestination, strays, playerDied, portalOf, instanceAt,
-    isExitArch, removesMob,
+    isExitArch, removesMob, isLockedBlock, villagerPadAt,
   });
 }

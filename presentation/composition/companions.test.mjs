@@ -440,6 +440,69 @@ test('no way into a copy but its gate: no fire, portals taken out, strangers sen
   assert.equal(fake.world.getDimension().getBlock({ ...portal, y: portal.y - 1 })?.typeId, 'minecraft:obsidian', 'its frame stays');
 });
 
+test('the village: two villagers on the exit pad go to Sam\'s spawn point, paid for in full', async () => {
+  const on = cell => ({ x: cell.x + 0.5, y: cell.y + 1, z: cell.z + 0.5 });
+  const near = (a, b) => Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01 && Math.abs(a.z - b.z) < 0.01;
+  sam.isOnGround = true;
+  const home = { ...sam.location };
+  const ranked = [...challengesIn('sprout'), ...challengesIn('settler')].map(entry => entry.id);
+  fake.system.sendScriptEvent('gumdum_skyblock:challenge_fact', JSON.stringify({ playerId: sam.id, run: 1, completed: ranked, ranks: ['sprout', 'settler'] }));
+  fake.formAnswers.push({ selection: 2 }, { selection: 0 });
+  openBook(sam);
+  await until(() => near(sam.location, ISLAND_ARRIVAL));
+  // Start Your Village, then Enter it (Sam turned the warning off in the dungeon).
+  fake.formAnswers.push({ selection: 0 }, { selection: 0 });
+  sam.location = on(gateLayout('village').pad[0]);
+  await until(() => sam.messages.some(text => plain(text).includes('Your Village is ready')), 6000);
+  await until(() => instanceIndexAt(sam.location, 'minecraft:overworld') !== null);
+  const square = instanceIndexAt(sam.location, 'minecraft:overworld');
+  const layout = blueprintFor('village').layout(instanceCentre(square));
+  const villagersIn = () => fake.entities.filter(entity => entity.type === 'minecraft:villager_v2' && instanceIndexAt(entity.location, 'minecraft:overworld') === square);
+  assert.equal(villagersIn().length, 8, 'eight villagers live there');
+  assert.ok(villagersIn().every(entity => entity.tags.has('gsb_expedition_mob')));
+  assert.deepEqual(villagersIn().map(entity => [entity.options.spawnEvent, entity.events[0]]).slice(0, 2), [['minecraft:spawn_from_village', 'minecraft:become_farmer'], ['minecraft:spawn_from_village', 'minecraft:become_librarian']], 'unemployed, then given the house\'s job');
+
+  // Two villagers walk onto the pad; Sam has the price and steps on.
+  const pad = layout.exitPad[1];
+  const walkers = villagersIn().slice(0, 2);
+  walkers.forEach((entity, index) => { entity.location = { x: pad.x + 0.5 - index, y: pad.y + 1, z: pad.z + 0.5 }; });
+  const bag = sam.getComponent('minecraft:inventory').container;
+  bag.addItem(new fake.ItemStack('minecraft:emerald', 64));
+  bag.addItem(new fake.ItemStack('minecraft:emerald', 64));
+  bag.addItem(new fake.ItemStack('minecraft:diamond', 3));
+  sam.level = 25;
+  const exitForms = () => fake.shownForms.filter(form => form.player === 'Sam' && plain(form.title) === 'Leave the Village');
+  fake.formAnswers.push({ selection: 0 });
+  sam.location = on(layout.exitPad[0]);
+  await until(() => sam.messages.some(text => plain(text).includes('villagers are at your spawn point')), 4000);
+  assert.match(plain(exitForms().at(-1).parts.find(part => part.type === 'body').args[0]), /both villagers on the exit pad to your spawn point for 128 emeralds, 2 diamonds, and 20 levels/);
+  const spawn = sam.getSpawnPoint();
+  for (const entity of walkers) {
+    assert.ok(near(entity.location, { x: spawn.x + 0.5, y: spawn.y + 0.6, z: spawn.z + 0.5 }), 'at Sam\'s spawn point');
+    assert.equal(entity.tags.has('gsb_expedition_mob'), false, 'an ordinary villager now');
+  }
+  const count = item => Array.from({ length: bag.size }, (_, slot) => bag.getItem(slot)).filter(stack => stack?.typeId === item).reduce((sum, stack) => sum + stack.amount, 0);
+  assert.deepEqual([count('minecraft:emerald'), count('minecraft:diamond'), sam.level], [0, 1, 5], 'paid 128 emeralds, 2 diamonds, and 20 levels');
+  assert.equal(villagersIn().length, 6);
+
+  // Trampled farmland cannot be dug up for dirt.
+  const field = { x: instanceCentre(square).x - 12 + 1, y: 63, z: instanceCentre(square).z - 22 };
+  const dig = { ...blockEvent(sam, field), block: { location: field, dimension: { id: 'minecraft:overworld' }, typeId: 'minecraft:dirt' } };
+  fake.world.beforeEvents.playerBreakBlock.fire(dig);
+  assert.equal(dig.cancel, true, 'no dirt mine');
+
+  // Off the pad and on again: no villagers now, so Leave is first.
+  sam.location = on(layout.arrival);
+  await fake.advanceTicks(12);
+  fake.formAnswers.push({ selection: 0 });
+  sam.location = on(layout.exitPad[1]);
+  await until(() => near(sam.location, gateLayout('village').returnSpot));
+  fake.formAnswers.push({ selection: 2 }, { selection: 0 });
+  openBook(sam);
+  await until(() => near(sam.location, home));
+  sam.isOnGround = false;
+});
+
 test('an operator test copy of the pillager outpost brings its captain, its allay, and its loot', async () => {
   const persistent = type => fake.entities.find(entity => entity.type === type && entity.options?.initialPersistence === true);
   fake.system.sendScriptEvent('skyblock_expeditions:test', 'pillager_outpost');

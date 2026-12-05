@@ -1,5 +1,7 @@
 // Bedrock adapter for the expeditions add-on: counting and adding an expedition's monsters,
-// reading which End portal frames hold an eye, and taking Nether portals out of an expedition.
+// reading which End portal frames hold an eye, taking Nether portals out of an expedition, and
+// moving villagers home from the Village's exit pad.
+import { isVillager } from '../../../domain/expeditions/villager-trips.js';
 
 export function countMobsNear(dimension, location, radius, types) {
   try {
@@ -40,6 +42,33 @@ export function clearNetherPortals(dimension, BlockVolume, around, log) {
   } catch (error) {
     log?.warn(`Could not take out a Nether portal at ${from.x + PORTAL_REACH}, ${from.z + PORTAL_REACH}: ${error}`);
     return 0;
+  }
+}
+
+// The villagers inside a box ({ min, max }, whole blocks), riding a boat or not.
+export function villagersIn(dimension, box) {
+  try {
+    const volume = { x: box.max.x - box.min.x + 1, y: box.max.y - box.min.y + 1, z: box.max.z - box.min.z + 1 };
+    return dimension.getEntities({ location: box.min, volume }).filter(entity => entity.isValid !== false && isVillager(entity.typeId));
+  } catch {
+    return [];
+  }
+}
+
+// Moves one villager to `landing` (out of its boat first) and drops the expedition's tag, so it is
+// an ordinary villager at home. Returns whether it moved.
+export function sendVillager(entity, landing, dimension, log) {
+  try {
+    const boat = entity.getComponent?.('minecraft:riding')?.entityRidingOn;
+    boat?.getComponent?.('minecraft:rideable')?.ejectRider?.(entity);
+    entity.teleport(landing, { dimension });
+    if (entity.hasTag?.(EXPEDITION_MOB_TAG)) {
+      entity.removeTag(EXPEDITION_MOB_TAG);
+    }
+    return true;
+  } catch (error) {
+    log?.warn(`Could not send a villager home: ${error}`);
+    return false;
   }
 }
 

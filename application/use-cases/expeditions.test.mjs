@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { createExpeditions } from './expeditions/expeditions.js';
 import { createInstanceBuilder } from './expeditions/instance-builder.js';
+import { createVillagerTrips, isNoPlaceForVillagers } from './expeditions/villager-trips.js';
 import { WriteResult } from '../ports/ports.js';
 import { challengesIn } from '../../domain/challenges/challenge-catalog.js';
 import { COPY_REVISION, EMPTY_MS, InstanceState, instanceArea, instanceCentre, normalizeInstance } from '../../domain/expeditions/instance-pool.js';
@@ -352,3 +353,29 @@ test('exit arches are locked, and wild mobs are turned away', () => {
   assert.equal(expeditions.removesMob({ ...skeleton, isMob: false, ...spot }), false, 'an item');
   assert.equal(expeditions.removesMob({ ...skeleton, position: { x: 0, y: 64, z: 0 }, dimensionId: OVERWORLD }), false, 'outside expeditions');
 });
+
+test('villager trips: quote, check, then charge only what was moved', () => {
+  const bag = { 'minecraft:emerald': 130, 'minecraft:diamond': 2 };
+  let level = 25;
+  const taken = [];
+  const trips = createVillagerTrips({
+    carried: {
+      counts: (playerId, items) => Object.fromEntries(items.map(item => [item, bag[item] ?? 0])),
+      take: (playerId, items) => items.forEach(({ item, count }) => { bag[item] -= count; taken.push([item, count]); }),
+    },
+    experience: { levelOf: () => level, spendLevels: (playerId, levels) => { level -= levels; } },
+  });
+  const home = { location: { x: 1000, y: 70, z: 1000 }, dimensionId: OVERWORLD };
+  assert.equal(trips.quote({ playerId: 'p', count: 2 }).short, null);
+  assert.equal(trips.quote({ playerId: 'p', count: 2 }).text, '128 emeralds, 2 diamonds, and 20 levels');
+  assert.throws(() => trips.check({ playerId: 'p', count: 3, spawn: home }), { code: 'too_many_villagers' });
+  assert.throws(() => trips.check({ playerId: 'p', count: 1, spawn: { location: { x: 0, y: 64, z: 0 }, dimensionId: OVERWORLD } }), { code: 'bad_spawn' }, 'the lobby');
+  assert.throws(() => trips.check({ playerId: 'p', count: 1, spawn: { location: { ...instanceCentre(2), y: 64 }, dimensionId: OVERWORLD } }), { code: 'bad_spawn' }, 'an expedition');
+  assert.deepEqual(trips.check({ playerId: 'p', count: 2, spawn: home }), { x: 1000.5, y: 70.6, z: 1000.5 });
+  assert.deepEqual(taken, [], 'checking takes nothing');
+  trips.charge({ playerId: 'p', count: 1 });
+  assert.deepEqual([bag['minecraft:emerald'], bag['minecraft:diamond'], level], [66, 1, 15], 'one villager moved, one paid for');
+  assert.throws(() => trips.check({ playerId: 'p', count: 2, spawn: home }), { code: 'cannot_pay' });
+  assert.equal(isNoPlaceForVillagers({ x: 1000, y: 70, z: 1000 }), false);
+});
+
