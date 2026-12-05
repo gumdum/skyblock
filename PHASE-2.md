@@ -183,7 +183,11 @@ add-on.
   answers. See [Expeditions: design](#expeditions-design-gumdum-approved-2026-12-04).
 - [x] Expeditions on a throwaway server with the built kit (2026-12-04): every
   expedition built and cleared from the console with no errors.
-- [ ] Expeditions live once Gumdum says so.
+- [x] Expeditions 0.1.0 and challenges 0.1.3 live on Gumdum's server (2026-12-04,
+  his option A), with one player sleeping enough to skip the night.
+- [ ] Expeditions 0.1.1 live: the trail ruins gate's frame and pad (0.1.0 asked for
+  `minecraft:terracotta`, which Bedrock calls `minecraft:hardened_clay`, so that
+  gate stands without them; the wall under it is whole).
 - [ ] Gumdum checks expeditions in game: travel and Return, a closed gate, a gate
   opening after the Settler challenges, building and entering, a teammate joining,
   the exit pads, a Hardcore player inside, loot in the chests, and twelve Eyes of
@@ -616,5 +620,9 @@ long time. The builder now waits a tick between areas, asks again for a tile tha
 not loaded after 5 seconds, and upkeep retries a clearing that failed. After that, four
 trail ruins and trial chamber clearings took 8 to 22 seconds with no warnings. The
 console commands moved to `skyblock_expeditions:test` and `skyblock_expeditions:end`,
-so the main add-on no longer logs them as unknown. Not on the live server; needs
-Gumdum's go-ahead.
+so the main add-on no longer logs them as unknown.
+
+Live 2026-12-04 with Gumdum's go-ahead: a fresh kit passed the throwaway check again,
+the Expedition Island site was confirmed empty first, and every add-on started with
+no script errors. The one warning was the trail ruins gate's terracotta, fixed in
+0.1.1 (the island rebuilds once when 0.1.1 starts).

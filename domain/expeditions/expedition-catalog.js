@@ -55,7 +55,7 @@ export const EXPEDITIONS = Object.freeze([
   }),
   expedition('trail_ruins', 'Trail Ruins', JIGSAW, tierOpen('builder'), {
     blurb: 'Real trail ruins under a hill. Bring a brush for the suspicious gravel.',
-    gateBlock: 'minecraft:terracotta', veil: 'minecraft:orange_stained_glass',
+    gateBlock: 'minecraft:hardened_clay', veil: 'minecraft:orange_stained_glass',
     structure: 'minecraft:trail_ruins',
   }),
   expedition('trial_chamber', 'Trial Chamber', JIGSAW, tierOpen('master'), {

@@ -8,7 +8,8 @@ export const ISLAND_CENTRE = Object.freeze({ x: 0, y: 63, z: -48 });
 export const ISLAND_HALF = 22;
 // Bump when the island's shape changes; the add-on rebuilds the island when this or the set of
 // open gates differs from what it last built.
-export const ISLAND_LAYOUT_REVISION = 1;
+// 2: the trail ruins gate's frame is hardened_clay (Bedrock's id for plain terracotta).
+export const ISLAND_LAYOUT_REVISION = 2;
 const GATE_OFFSETS = [-15, -5, 5, 15];
 const FLOOR = 'minecraft:polished_andesite';
 const WALL = 'minecraft:stone_brick_wall';

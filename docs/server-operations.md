@@ -35,13 +35,14 @@
 
 ## Ticking areas
 
-The add-on uses up to three of the world's ticking areas (the default limit is 10):
+The add-ons use up to four of the world's ticking areas (the default limit is 10):
 
 | Name | Purpose |
 |---|---|
 | `skyblock_spawn` | Keeps the lobby loaded; permanent |
 | `skyblock_purge` | The tile of a retired slot currently being cleared; removed when done and at every start |
 | `skyblock_build` | The island currently being built; removed when done and at every start |
+| `skyblock_expedition` | The tile of Expedition Island or an expedition currently being built or cleared (expeditions add-on); removed when done |
 
 ## Console tools
 

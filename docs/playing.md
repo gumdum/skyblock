@@ -292,6 +292,7 @@ fresh start brings a fresh set (every one is listed in
 ## Tips
 
 - Plant every sapling. Never fell your last tree.
+- One player sleeping is enough to skip the night on Gumdum's server.
 - Crouch at the edge while bridging. The void keeps everything it takes.
 - Get a bucket early, then build a cobblestone generator (water next to lava).
 - The lobby pad cannot be broken, so new players always have somewhere to stand.

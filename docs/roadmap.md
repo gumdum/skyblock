@@ -36,11 +36,11 @@
   ban, and team chat (see [Your team](playing.md#your-team) and
   [Visiting islands](playing.md#visiting-islands)). On Gumdum's server since
   2026-12-04.
-- `gumdum_skyblock_expeditions` 0.1.0: Expedition Island by the lobby and private
+- `gumdum_skyblock_expeditions`: Expedition Island by the lobby and private
   instances of a ruined portal, dungeon, amethyst geode, camp, trail ruins, trial
   chamber, and stronghold (with the End portal), opened by challenges (see
-  [Expeditions](playing.md#expeditions)). Being tested before it goes on Gumdum's
-  server.
+  [Expeditions](playing.md#expeditions)). 0.1.0 on Gumdum's server since
+  2026-12-04; 0.1.1 gives the trail ruins gate its terracotta frame.
 
 ## Planned
 
