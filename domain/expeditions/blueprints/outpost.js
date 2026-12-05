@@ -1,15 +1,15 @@
 // The pillager outpost: our own build, since Bedrock will not place its outpost structure from a
-// script (see PHASE-2). A watchtower of dark oak and birch on a grassy hill, after the vanilla
+// script (see PHASE-2). A watchtower of dark oak and birch on grassy ground, after the vanilla
 // outposts: a ground floor with a door facing the arrival, a first floor with fence windows, and
 // a lookout deck under a roof, joined by a ladder. The deck holds the outpost's loot chest and
 // its captain. An allay waits in a fenced cage beside the tower. Pillagers keep coming round the
-// tower while the party is inside (MOB_RULES in expedition-mobs.js). The ground ends as bedrock,
-// like every expedition's.
+// tower while the party is inside (MOB_RULES in expedition-mobs.js). Like every expedition, it
+// stands on one block of locked grass over bedrock.
 import { createRandom, deriveSeed } from '../../shared/value-objects/seeded-random.js';
-import { bedrockGround, block, exitSteps, fill, hill, hillBounds, loot, mob, offset, surfaceLayout } from './blueprint-kit.js';
+import { block, exitSteps, fill, loot, mob, offset, platform, surfaceLayout } from './blueprint-kit.js';
 
 const GROUND = 63;
-const HILL = Object.freeze({ half: 20, bottom: 58, top: GROUND });
+const HILL = Object.freeze({ half: 20, top: GROUND });
 export const TOWER_HALF = 3;
 export const FIRST_FLOOR = 5;
 export const DECK_FLOOR = 10;
@@ -91,7 +91,7 @@ export const pillagerOutpost = Object.freeze({
     const random = createRandom(deriveSeed(seed, 'pillager_outpost'));
     const layout = this.layout(centre);
     const base = { ...centre, y: GROUND };
-    const steps = [...hill(centre, HILL)];
+    const steps = [...platform(centre, HILL)];
     steps.push(...tower(base));
     steps.push(...cage(base));
     // Pumpkins and hay round the yard, a few more or fewer for each copy.
@@ -103,8 +103,6 @@ export const pillagerOutpost = Object.freeze({
     steps.push(block(offset(base, 6, 1, -7), 'minecraft:hay_block'));
     steps.push(block(offset(base, 7, 1, -6), 'minecraft:hay_block'));
     steps.push(block(offset(base, 6, 2, -7), 'minecraft:hay_block'));
-    const { min, max } = hillBounds(centre, HILL);
-    steps.push(...bedrockGround(min, max));
     steps.push(...exitSteps(layout));
     // Its own mobs last, once there is ground and a cage to hold them: the allay and the captain.
     steps.push(mob({ x: base.x + CAGE.dx + 0.5, y: GROUND + 1, z: base.z + CAGE.dz + 0.5 }, 'minecraft:allay'));

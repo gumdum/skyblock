@@ -1,8 +1,8 @@
 // Expeditions buried in the ground, the way the overworld would hide them: Bedrock's own trial
 // chambers and trail ruins (jigsaw structures) and its amethyst geode feature.
-// Players arrive on the ground above and take the stairway down. The ground is bedrock once the
-// structure is in (see bedrockGround), so the stairway is the only way down, and it stops at the
-// structure's own walls: players break in themselves.
+// Players arrive on the ground above and take the stairway down. Once the structure is in, all of
+// the hill but its locked top layer of grass is bedrock (see bedrockGround), so the stairway is the
+// only way down, and it stops at the structure's own walls: players break in themselves.
 import {
   bedrockGround, exitSteps, hill, hillBounds, offset, stairway, surfaceLayout,
 } from './blueprint-kit.js';

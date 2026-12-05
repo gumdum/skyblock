@@ -34,6 +34,7 @@ import { isRingComplete, isRingFrame, portalSteps } from '../../../domain/expedi
 import { MOB_CHECK_TICKS, nextMob } from '../../../domain/expeditions/expedition-mobs.js';
 import { instanceIndexAt } from '../../../domain/expeditions/instance-pool.js';
 import { isIgnitionItem } from '../../../domain/expeditions/expedition-trips.js';
+import { TREASURE_MAP_ITEM, bearingTo } from '../../../domain/expeditions/treasure-map.js';
 import { createRandom } from '../../../domain/shared/value-objects/seeded-random.js';
 import { createFormRunner } from '../../forms/form-runner.js';
 import { createExpeditionsForms, sayExpeditions } from '../../forms/expeditions-forms.js';
@@ -71,7 +72,7 @@ function start() {
   const say = sayExpeditions;
   const online = playerId => world.getPlayers().find(player => player.id === playerId && player.isValid) ?? null;
   const tell = (playerId, text) => online(playerId)?.sendMessage(say(text));
-  const writer = createExpeditionWriter({ dimension: overworld, BlockVolume, BlockPermutation, structureManager: world.structureManager, log });
+  const writer = createExpeditionWriter({ dimension: overworld, BlockVolume, BlockPermutation, ItemStack, structureManager: world.structureManager, log });
   const builder = createInstanceBuilder({
     areaLoader: createTickingAreaLoader({ dimension: overworld, log, name: EXPEDITION_AREA_NAME }),
     blockWriter: writer,
@@ -373,16 +374,43 @@ function start() {
   world.beforeEvents.playerBreakBlock.subscribe(event => {
     const { player, block } = event;
     if (block?.location && expeditions.isLockedBlock(block.location, block.dimension?.id, block.typeId)) {
-      // The village's farmland (and the dirt it turns into when trampled) stays: no dirt mine.
+      // An expedition's ground stays: grass, dirt, sand, and the village's farmland. No dirt mine.
       event.cancel = true;
       const now = system.currentTick;
       if (now - (lastWarning.get(player.id) ?? -WARNING_COOLDOWN_TICKS) >= WARNING_COOLDOWN_TICKS) {
         lastWarning.set(player.id, now);
-        system.run(() => player.sendMessage(say('§7The village\'s farmland stays. Till trampled dirt with a hoe.')));
+        const tilled = block.typeId === 'minecraft:farmland' || block.typeId === 'minecraft:dirt';
+        const text = tilled ? '§7An expedition\'s ground stays. Till trampled dirt with a hoe.' : '§7An expedition\'s ground stays where it is.';
+        system.run(() => player.sendMessage(say(text)));
       }
       return;
     }
     guard(event, player, block);
+  });
+  // Explosions spare an expedition's ground, its exit arches, and Expedition Island, so TNT is no
+  // way round the lock.
+  world.beforeEvents.explosion?.subscribe(event => {
+    try {
+      const dimensionId = event.dimension?.id;
+      if (dimensionId !== OVERWORLD) {
+        return;
+      }
+      const blocks = event.getImpactedBlocks();
+      const spared = block => {
+        const { location, typeId } = block;
+        if (isExpeditionGround(location, dimensionId)) {
+          return true;
+        }
+        return instanceIndexAt(location, dimensionId) !== null
+          && (expeditions.isLockedBlock(location, dimensionId, typeId) || expeditions.isExitArch(location, dimensionId));
+      };
+      const kept = blocks.filter(block => !spared(block));
+      if (kept.length !== blocks.length) {
+        event.setImpactedBlocks(kept);
+      }
+    } catch (error) {
+      log.warn(`Could not check an explosion: ${error}`);
+    }
   });
   world.beforeEvents.playerInteractWithBlock.subscribe(event => {
     if (!event.itemStack) {
@@ -401,6 +429,29 @@ function start() {
       return;
     }
     guard(event, event.player, block);
+  });
+
+  // ---- the shipwreck's treasure map ------------------------------------------------------------
+  world.afterEvents.itemUse.subscribe(({ itemStack, source }) => {
+    if (itemStack?.typeId !== TREASURE_MAP_ITEM || source?.typeId !== 'minecraft:player') {
+      return;
+    }
+    const spot = expeditions.treasureAt(source.location, source.dimension.id);
+    let text;
+    if (!spot) {
+      text = '§7The map shows a beach with an X on it. It means nothing here: use it on the shipwreck\'s island.';
+    } else {
+      const bearing = bearingTo(source.location, spot);
+      const parts = [['north', bearing.north], ['south', bearing.south], ['east', bearing.east], ['west', bearing.west]]
+        .filter(([, blocks]) => blocks > 0)
+        .map(([way, blocks]) => `${blocks} ${blocks === 1 ? 'block' : 'blocks'} ${way}`);
+      text = bearing.here ? '§eX marks the spot: you are standing on it. Dig!' : `§eX marks the spot: ${parts.join(' and ')} of you.`;
+    }
+    try {
+      source.onScreenDisplay.setActionBar(text);
+    } catch {
+      source.sendMessage(say(text));
+    }
   });
 
   // ---- Nether portals: none in an expedition -----------------------------------------------------

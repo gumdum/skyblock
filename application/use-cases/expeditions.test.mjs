@@ -354,6 +354,23 @@ test('exit arches are locked, and wild mobs are turned away', () => {
   assert.equal(expeditions.removesMob({ ...skeleton, position: { x: 0, y: 64, z: 0 }, dimensionId: OVERWORLD }), false, 'outside expeditions');
 });
 
+test('an expedition\'s ground is locked but for the treasure, and the map finds the X', () => {
+  const { expeditions, runBuilder } = setup();
+  const instance = expeditions.startForOperator('shipwreck');
+  assert.equal(expeditions.treasureAt(instanceCentre(instance.index), OVERWORLD), null, 'not until it is built');
+  runBuilder();
+  const layout = BLUEPRINTS.shipwreck.layout(instanceCentre(instance.index), instance.seed);
+  const centre = instanceCentre(instance.index);
+  assert.deepEqual(expeditions.treasureAt(layout.arrival, OVERWORLD), layout.treasure);
+  assert.equal(expeditions.treasureAt({ x: 0, y: 64, z: 0 }, OVERWORLD), null, 'outside any copy');
+  const sand = { x: centre.x, y: 63, z: centre.z + 12 };
+  assert.equal(expeditions.isLockedBlock(sand, OVERWORLD, 'minecraft:sand'), true);
+  assert.equal(expeditions.isLockedBlock(layout.digSpots[0], OVERWORLD, 'minecraft:sand'), false, 'the X can be dug');
+  assert.equal(expeditions.isLockedBlock(sand, OVERWORLD, 'minecraft:spruce_planks'), false, 'the ship is there to take');
+  assert.equal(expeditions.isLockedBlock(sand, 'minecraft:nether', 'minecraft:sand'), false);
+  assert.equal(expeditions.isLockedBlock({ x: 0, y: 63, z: 0 }, OVERWORLD, 'minecraft:grass_block'), false, 'islands are not expeditions');
+});
+
 test('villager trips: quote, check, then charge only what was moved', () => {
   const bag = { 'minecraft:emerald': 130, 'minecraft:diamond': 2 };
   let level = 25;

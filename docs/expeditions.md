@@ -18,7 +18,7 @@ from every island, and kept for good.
 | 💾 **Kept for good** | One copy of each expedition per team, never reset |
 | 💍 **Bound** | The first copy you go into is yours until a Hardcore death |
 | 👥 **Teams** | Any teammate can go in, alone or together |
-| 🪨 **Bedrock ground** | Only what belongs to the structure can be taken home |
+| 🪨 **Locked ground** | One block of grass or sand over bedrock, and it stays: only what belongs to the structure can be taken home |
 | ☠️ **Hardcore** | Welcome inside. Dying there is a real Hardcore death. |
 | 🚫 **No wild mobs** | Only the monsters that belong to a structure ever turn up |
 
@@ -37,13 +37,14 @@ coloured pad to see what it leads to and whether it is open for you.
 
 | Gate | Opens when | What is there |
 |---|---|---|
-| 🟣 Ruined Portal | you rank up Sprout | a broken Nether portal (it can't be lit) on a floating scrap of bedrock: obsidian and crying obsidian, a little netherrack and magma round the frame, a little lava, a gold block, and a chest |
+| 🟣 Ruined Portal | you rank up Sprout | a broken Nether portal (it can't be lit) on a floating scrap of grass and bedrock: obsidian and crying obsidian, a little netherrack and magma round the frame, a little lava, a gold block, and a chest |
 | 🟫 Dungeon | you rank up Sprout | a mossy room floating in the open void, with a monster spawner (zombie, skeleton, or spider) and two chests: walk the bedrock walkway, break in through the wall, and build a mob farm round the spawner if you like |
 | 💜 Amethyst Geode | you rank up Sprout | a real geode deep down: take the stairs and the tunnel to it |
 | 🌲 Camp | you rank up Sprout | an abandoned camp in the spruce woods: plank tents with one wool flap each, a chest, and a barrel |
-| 🏘️ Village | you rank up Settler | a plains village on a fenced hill: eight villagers with jobs (two farmers, a librarian, fletcher, cleric, armorer, toolsmith, and mason), ten beds, two fields of wheat, carrots, and potatoes, a bell, and an iron golem. Trade there for emeralds, and take villagers home (see [Villagers home](#-villagers-home)) |
+| 🏘️ Village | you rank up Settler | a plains village on fenced grassland: eight villagers with jobs (two farmers, a librarian, fletcher, cleric, armorer, toolsmith, and mason), ten beds, two fields of wheat, carrots, and potatoes, a bell, and an iron golem. Trade there for emeralds, and take villagers home (see [Villagers home](#-villagers-home)) |
 | 🏺 Trail Ruins | you rank up Settler | real trail ruins deep down: take the stairs, and bring a brush for the suspicious gravel |
-| 🏰 Pillager Outpost | you rank up Builder | a dark oak watchtower on a hill: climb the ladder to the lookout deck, where the captain guards the outpost's chest. An allay waits in a fenced cage in the yard. Pillagers keep coming round the tower while you are there |
+| 🏰 Pillager Outpost | you rank up Builder | a dark oak watchtower on a grassy patch: climb the ladder to the lookout deck, where the captain guards the outpost's chest. An allay waits in a fenced cage in the yard. Pillagers keep coming round the tower while you are there |
+| 🏴‍☠️ Shipwreck | you rank up Builder | a wrecked ship beached on a sandy island, with a broken mast and a lagoon: supplies in the bow, treasure in the hold (down the hatch), and a **Treasure Map** in the captain's cabin that leads to a chest buried in the sand (see [Buried treasure](#-buried-treasure)) |
 | ⚔️ Trial Chamber | you rank up Builder | a real trial chamber deep down, with trial spawners and vaults: take the long stairway |
 | 👁️ Stronghold | you rank up Master | the End portal room and a library, sealed in bedrock: bring Eyes of Ender to open the End |
 
@@ -53,8 +54,8 @@ coloured pad to see what it leads to and whether it is open for you.
 - Gates belong to your **current run**: a Hardcore restart closes them until you
   finish the challenges and rank up again.
 - More gates stand **barred with iron bars** for later releases:
-  shipwreck and buried treasure, desert and jungle temples, mineshaft, ocean
-  monument, woodland mansion, and ancient city.
+  desert and jungle temples, mineshaft, ocean monument, woodland mansion, and ancient
+  city.
 - The real **Nether** already has its fortresses and bastions, and the **End** has its
   End cities and gateways, so those need no gate.
 
@@ -75,10 +76,15 @@ coloured pad to see what it leads to and whether it is open for you.
   **Fire can't be lit** in an expedition, so no Nether portal can be lit there either
   (the Ruined Portal stays broken), and a portal Bedrock makes there anyway is taken
   out as soon as someone goes through it.
-- Inside, you may break and build freely, but the ground is **bedrock**: only what
-  belongs to the structure can be taken home. Buried expeditions have a **stairway**
-  down that ends at the structure's wall; break through it yourself. The Dungeon
-  floats in the void instead, so mind your step.
+- Inside, you may break and build freely, but the **ground stays**: every expedition
+  stands on one block of grass or sand with bedrock under it, and that block can't be
+  broken, blown up, or dug out as farmland or a path. Only what belongs to the
+  structure can be taken home. Grass, dirt, or sand you bring in stays too, so build
+  with something else. Buried expeditions have a **stairway** down that ends at the
+  structure's wall; break through it yourself. The Dungeon floats in the void
+  instead, so mind your step.
+- Copies built before the Shipwreck release stand on bedrock right to the top, and
+  stay that way.
 
 ## 💍 Bound for good
 
@@ -121,6 +127,17 @@ The Village's villagers can come home with you, two at a time:
   or in an expedition.
 - The fields' **farmland can't be broken** (trampled farmland turns to dirt, which
   can't be broken either; till it again with a hoe), so the Village is no dirt mine.
+
+## 🏴‍☠️ Buried treasure
+
+- The Shipwreck's **map chest**, in the captain's cabin at the back of the ship, holds
+  a **Treasure Map**.
+- **Use** it anywhere on the Shipwreck's island: it tells you how many blocks north or
+  south and east or west the X is from where you stand. Keep using it as you walk.
+- When it says you are standing on it, **dig**: the chest of buried treasure is two
+  blocks down. That sand is the only sand on the beach that can be dug.
+- Every team's copy hides its treasure somewhere different. The map works in whichever
+  Shipwreck you are in, and means nothing anywhere else.
 
 ## 👾 Monsters
 

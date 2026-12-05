@@ -78,7 +78,8 @@ export const stronghold = Object.freeze({
       const top = dx > 6 ? f + 6 : dz > 5 ? f + 5 : f + 9;
       steps.push(block(offset(centre, dx, top, dz), 'minecraft:glowstone'));
     }
-    // The rock round it is bedrock: the stronghold's own bricks and shelves are what there is to take.
+    // The rock round it is bedrock under a locked top of grass: the stronghold's own bricks and
+    // shelves are what there is to take.
     const { min, max } = hillBounds(centre, HILL);
     steps.push(...bedrockGround(min, max));
     steps.push(...exitSteps(layout));

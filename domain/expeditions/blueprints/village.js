@@ -1,14 +1,15 @@
 // The village: our own build, since Bedrock will not place its villages from a script (see
-// PHASE-2). A plains village on a wide hill: a cobblestone street with the bell in the middle,
+// PHASE-2). A plains village on wide grassy ground: a cobblestone street with the bell in the middle,
 // a row of houses on each side, two fields north of the houses, and an iron golem. Each house has
 // a bed and a workstation (two have a spare bed for breeding); each villager starts in a house.
 // The jobs buy cheap things (sticks, crops, coal, iron, paper, rotten flesh, clay), so players can
-// earn the emeralds to take villagers home (domain/expeditions/villager-trips.js). The ground ends
-// as bedrock, like every expedition's; the fields' farmland stays, and cannot be broken there.
-import { block, bedrockGround, exitSteps, fill, hill, hillBounds, loot, mob, offset, surfaceLayout } from './blueprint-kit.js';
+// earn the emeralds to take villagers home (domain/expeditions/villager-trips.js). Like every
+// expedition, it stands on one block of locked grass over bedrock; the fields' farmland is ground
+// too, and cannot be broken there (see expedition-ground.js).
+import { block, exitSteps, fill, loot, mob, offset, platform, surfaceLayout } from './blueprint-kit.js';
 
 const GROUND = 63;
-const HILL = Object.freeze({ half: 32, bottom: 58, top: GROUND });
+const HILL = Object.freeze({ half: 32, top: GROUND });
 const STREET = Object.freeze({ half: 27, halfDepth: 6 });
 
 const PLANKS = 'minecraft:oak_planks';
@@ -109,7 +110,7 @@ export const village = Object.freeze({
   steps(centre) {
     const layout = this.layout(centre);
     const base = { ...centre, y: GROUND };
-    const steps = [...hill(centre, HILL)];
+    const steps = [...platform(centre, HILL)];
     // The street and the path south to the arrival and the exit.
     steps.push(fill(offset(base, -STREET.half, 0, -STREET.halfDepth), offset(base, STREET.half, 0, STREET.halfDepth), FLOOR));
     steps.push(fill(offset(base, -1, 0, STREET.halfDepth + 1), offset(base, 1, 0, 18), FLOOR));
@@ -125,14 +126,12 @@ export const village = Object.freeze({
       steps.push(...field(base, spec));
     }
     steps.push(block(offset(base, -2, 1, 3), 'minecraft:hay_block'), block(offset(base, -3, 1, 3), 'minecraft:hay_block'));
-    // A fence round the edge of the hill: past it is the void, and villagers wander.
+    // A fence round the edge of the ground: past it is the void, and villagers wander.
     const [lo, hi] = [-HILL.half, HILL.half - 1];
     steps.push(fill(offset(base, lo, 1, lo), offset(base, hi, 1, lo), 'minecraft:oak_fence'));
     steps.push(fill(offset(base, lo, 1, hi), offset(base, hi, 1, hi), 'minecraft:oak_fence'));
     steps.push(fill(offset(base, lo, 1, lo + 1), offset(base, lo, 1, hi - 1), 'minecraft:oak_fence'));
     steps.push(fill(offset(base, hi, 1, lo + 1), offset(base, hi, 1, hi - 1), 'minecraft:oak_fence'));
-    const { min, max } = hillBounds(centre, HILL);
-    steps.push(...bedrockGround(min, max));
     steps.push(...exitSteps(layout));
     // Its own mobs last, once the houses stand: a villager by each door, and the iron golem.
     for (const spec of HOUSES) {

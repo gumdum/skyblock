@@ -237,9 +237,15 @@ add-on.
   at its house's workstation, two villagers breeding there (and at home), an iron
   golem spawning, two villagers in a boat on the exit pad, paying, and them landing
   at his spawn point (and at a bed he slept in).
-- [ ] Expeditions 0.4.x: shipwreck with a treasure
-  map and buried treasure. 0.4.0: desert and jungle temples, mineshaft, ocean
-  monument. 0.5.0: woodland mansion and ancient city.
+- [x] Expeditions 0.5.0: the Shipwreck with its treasure map and buried treasure, and
+  one block of locked ground over bedrock in every expedition (see "Shipwreck and thin,
+  locked ground" below).
+- [ ] Gumdum checks the Shipwreck in game: the gate opening at the Builder rank, the
+  ship's three chests, the hatch ladder, the Treasure Map's directions, digging up the
+  buried chest, and that no other sand, grass, or dirt breaks or blows up in any new
+  copy (the map's icon and name in the inventory too).
+- [ ] Later expeditions: desert and jungle temples, mineshaft, ocean monument
+  (0.6.x), then woodland mansion and ancient city.
 - [ ] Gumdum checks the visuals in game with Vibrant Visuals on, on a PC and a
   phone (morning, noon, sunset, night, and looking down off an island edge), and
   once with it off to confirm nothing changes. Then tune the numbers.
@@ -930,4 +936,57 @@ take home.
 `20261205T140709Z-pre-expeditions-0.4.0`; every add-on ready and Expedition Island
 rebuilt with the Village gate open. A console test copy had both farmers and one
 each of the other six jobs, its iron golem, and the fence; it was cleared afterwards.
+
+### Shipwreck and thin, locked ground (Gumdum, 2026-12-05, built in 0.5.0)
+
+- Shipwreck next, at the Builder rank, with the buried treasure **in the same copy**.
+- Every expedition's ground is **one block deep** with bedrock under it (Gumdum's ask),
+  and that block is **locked** (Gumdum chose "thin + locked", Claude's recommendation):
+  since 0.2.0 the ground had been bedrock right to the top, unfarmable but grey; one
+  breakable layer would have given away about 3,000 grass from the Village and 16,000
+  from the Trial Chamber's hill, again with every Hardcore death or new team.
+
+#### How it is built (0.5.0)
+
+- `domain/expeditions/expedition-ground.js`: `LOCKED_GROUND` (grass, dirt, coarse dirt,
+  farmland, paths, rooted dirt, podzol, mycelium, mud, sand, red sand) cannot be broken
+  anywhere in a copy, by kind and not by height, so a block a sticky piston pulls up is
+  still locked; ground a player brings in stays too. A layout may list `digSpots`.
+  This replaces the Village's `lockedBlocks` (the field still works for extra kinds).
+- Explosions in the overworld spare locked ground, exit arches (their lodestones were
+  open to TNT before), and Expedition Island (`world.beforeEvents.explosion`).
+- `blueprint-kit.js`: `platform()` lays one layer of grass over one of bedrock for the
+  Camp, Village, and Pillager Outpost; `bedrockGround()` now keeps a hill's top layer,
+  so the buried expeditions and the Stronghold have grass on top and bedrock below.
+  The Ruined Portal's top is grass round its netherrack; the Dungeon's pad stays one
+  block of bedrock. `COPY_REVISION` stays 2: copies built on bedrock are just as safe
+  and are kept as they are.
+- `domain/expeditions/blueprints/shipwreck.js`: a sandy island (radius 24 with a seeded
+  wobble) of sand over three layers of bedrock, a small lagoon, and a ship 19 long in
+  spruce, oak, or dark oak: hull sunk into the sand, a two-high hold, a deck with
+  worn holes and broken rails, a hatch with a ladder, a mast stump and the fallen mast
+  on the sand, and a cabin at the stern. Chests: `chests/shipwreck_supply` in the bow,
+  `chests/shipwreck_treasure` aft in the hold, and a map chest in the cabin with the
+  add-on's Treasure Map, paper, and feathers. Bedrock's own `chests/shipwreck_map` is
+  not used: its explorer map searches the world for buried treasure, which the void
+  does not have.
+- The buried chest (`chests/buried_treasure`) lies under two sand at a seeded spot on
+  the open beach, within 17 of the middle and clear of the ship, mast, lagoon, and the
+  way in, with bedrock beside and under it. Those two sand blocks are the copy's
+  `digSpots`.
+- `gumdum_expeditions:treasure_map` (`behavior-pack/items/treasure_map.json`, the
+  vanilla `map_filled` icon): using it in a Shipwreck copy shows on the action bar how
+  many blocks north or south and east or west the X is (`domain/expeditions/treasure-map.js`),
+  or "standing on it. Dig!"; elsewhere it says it means nothing here. The writer gained
+  an `item` step that puts one of the add-on's items (with lore) in a container.
+- Layouts take the copy's seed (`layout(centre, seed)`); the use case keeps each copy's
+  layout once worked out.
+
+#### Not settled without a player
+
+- That the map shows Bedrock's filled-map icon from a behaviour-pack item, and that
+  `itemUse` fires for it; that `world.beforeEvents.explosion` spares the ground; that
+  `addItem` takes the map with its lore; the ship's look, the ladder, and the logs'
+  `pillar_axis`.
+- Wither block-breaking (not an explosion) is not covered by the lock.
 

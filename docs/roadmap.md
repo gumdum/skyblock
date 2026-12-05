@@ -51,7 +51,10 @@
   returning pillagers; 0.3.1 makes the captain appear on Bedrock 1.26. 0.3.2 makes the gate the only way
   in: no fire or Nether portals in an expedition, and strays are sent back to the gate.
   0.4.0 opens the Village gate at the Settler rank, with villagers to take home from
-  its exit pad.
+  its exit pad. 0.5.0 opens the Shipwreck gate at the Builder rank: a beached ship
+  whose Treasure Map leads to a chest buried on the same beach; new copies stand on
+  one block of grass or sand over bedrock, and no expedition's ground can be broken
+  or blown up.
 
 ## Planned
 
@@ -67,6 +70,5 @@ its own `gumdum_skyblock_<name>` add-on.
 - `gumdum_skyblock_achievements`: achievements across Gumdum servers.
 - `gumdum_skyblock_economy`: island coins, a shop, player trading, and an auction house.
 - A Skyblock-style Nether.
-- More expeditions: shipwreck with a treasure map and
-  buried treasure, desert and jungle temples, mineshaft, ocean monument, woodland
+- More expeditions: desert and jungle temples, mineshaft, ocean monument, woodland
   mansion, and ancient city.

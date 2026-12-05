@@ -13,7 +13,9 @@ import {
 import { clearPlan } from './instance-clearing.js';
 import { ISLAND_CENTRE, buildIslandBlueprint, gateAt, gateLayout, gateSignText, isExpeditionGround, isOnIsland } from './expedition-island.js';
 import { BLUEPRINTS } from './blueprints/index.js';
-import { BEDROCK, GROUND_BLOCKS, MAX_FILL_BLOCKS, exitArchBounds, isInBounds } from './blueprints/blueprint-kit.js';
+import { BEDROCK, GRASS, GROUND_BLOCKS, MAX_FILL_BLOCKS, exitArchBounds, isInBounds } from './blueprints/blueprint-kit.js';
+import { LOCKED_GROUND, isLockedGround } from './expedition-ground.js';
+import { TREASURE_MAP_ITEM, bearingTo } from './treasure-map.js';
 import { portalRing } from './blueprints/stronghold.js';
 import { isRingComplete, isRingFrame } from './end-portal.js';
 import { MOB_RULES, nextMob } from './expedition-mobs.js';
@@ -154,7 +156,8 @@ test('Expedition Island: pads, arrival, the bridge, and a solid gate veil', () =
   assert.equal(gateSignText('dungeon').replace(/§./g, ''), 'Dungeon\nSprout rank');
   assert.equal(gateSignText('stronghold').replace(/§./g, ''), 'Stronghold\nMaster rank');
   assert.equal(gateSignText('pillager_outpost').replace(/§./g, ''), 'Pillager Outpost\nBuilder rank');
-  assert.equal(gateSignText('shipwreck'), 'Shipwreck\nComing later');
+  assert.equal(gateSignText('shipwreck').replace(/§./g, ''), 'Shipwreck\nBuilder rank');
+  assert.equal(gateSignText('mineshaft'), 'Mineshaft\nComing later');
 });
 
 test('every blueprint stays inside its square and within Bedrock fill limits', () => {
@@ -219,7 +222,7 @@ test('monsters stop at the cap; trips need solid ground and an open gate', () =>
   assert.equal(normalizeReturnPoint({ playerId: 'p', location: { x: 1, y: 2 } }).location, null);
 });
 
-test('the ruined portal stands on bedrock: nothing to take but Nether things', async () => {
+test('the ruined portal: locked grass over bedrock, nothing to take but Nether things', async () => {
   const { ruinedPortal, PLATFORM_RADIUS, NETHERRACK_RADIUS } = await import('./blueprints/surface.js');
   const centre = instanceCentre(3);
   const steps = ruinedPortal.steps(centre, null, 42);
@@ -229,6 +232,10 @@ test('the ruined portal stands on bedrock: nothing to take but Nether things', a
     const at = step.at ?? step.from;
     if (isInBounds(at, arch)) {
       continue; // the locked exit arch
+    }
+    if (step.block === GRASS) {
+      assert.equal(at.y, 63, 'grass only on top, one block deep');
+      continue;
     }
     assert.ok(nether.has(step.block), `${step.block} is not a Nether block`);
     assert.ok(Math.hypot(at.x - centre.x, at.z - centre.z) <= PLATFORM_RADIUS, 'within the platform');
@@ -274,26 +281,134 @@ function play(steps) {
   return world;
 }
 
-test('no expedition leaves any dirt, grass, or stone to take: the ground is bedrock', () => {
+test('every expedition stands on one block of locked ground over bedrock', () => {
+  const groundish = new Set([...GROUND_BLOCKS, ...LOCKED_GROUND]);
   for (const expedition of EXPEDITIONS) {
     if (expedition.id === 'trial_chamber' || expedition.id === 'trail_ruins') {
       continue; // the same helpers as the others, but too big to play out here; checked below
     }
-    const world = play(BLUEPRINTS[expedition.id].steps(instanceCentre(1), expedition, 42));
-    const left = [...world.values()].filter(id => GROUND_BLOCKS.includes(id));
-    assert.deepEqual(left, [], `${expedition.id} leaves ${left.length} ground blocks`);
+    const centre = instanceCentre(1);
+    const layout = BLUEPRINTS[expedition.id].layout(centre, 42);
+    const world = play(BLUEPRINTS[expedition.id].steps(centre, expedition, 42));
+    const dig = new Set((layout.digSpots ?? []).map(spot => `${spot.x},${spot.y},${spot.z}`));
+    let ground = 0;
+    for (const [cell, id] of world) {
+      if (!groundish.has(id)) {
+        continue;
+      }
+      ground += 1;
+      const [x, y, z] = cell.split(',').map(Number);
+      assert.ok(LOCKED_GROUND.includes(id), `${expedition.id}: ${id} at ${cell} is ground nobody may keep`);
+      if (dig.has(cell)) {
+        assert.equal(isLockedGround(expedition, layout, { x, y, z }, id), false, `${expedition.id}: ${cell} is there to be dug`);
+        continue;
+      }
+      assert.equal(isLockedGround(expedition, layout, { x, y, z }, id), true, `${expedition.id}: ${id} at ${cell} is locked`);
+      const below = world.get(`${x},${y - 1},${z}`);
+      assert.ok(!groundish.has(below), `${expedition.id}: ${id} at ${cell} is one block deep (${below} under it)`);
+    }
+    assert.ok(expedition.id === 'dungeon' || ground > 0, `${expedition.id} has ground to walk on`);
     assert.ok([...world.values()].includes(BEDROCK), `${expedition.id} stands on bedrock`);
   }
   for (const id of ['trial_chamber', 'trail_ruins']) {
     const steps = BLUEPRINTS[id].steps(instanceCentre(1), findExpedition(id), 42);
     const bedrock = steps.filter(step => step.op === 'replace' && step.block === BEDROCK);
     const ground = steps.filter(step => step.op === 'fill' && GROUND_BLOCKS.includes(step.block));
+    const top = Math.max(...ground.map(step => step.to.y));
     const lastGround = steps.lastIndexOf(ground.at(-1));
     assert.ok(steps.indexOf(bedrock[0]) > lastGround, `${id}: bedrock comes after the ground`);
+    assert.ok(bedrock.every(step => step.to.y < top), `${id}: the top layer stays`);
     const covered = bedrock.reduce((sum, step) => sum + volume(step), 0);
-    const all = ground.reduce((sum, step) => sum + volume(step), 0);
-    assert.equal(covered, all, `${id}: the bedrock pass covers all the ground`);
+    const below = ground.filter(step => step.from.y < top).reduce((sum, step) => sum + volume(step), 0);
+    assert.equal(covered, below, `${id}: the bedrock pass covers all the ground under the top layer`);
+    assert.ok(ground.filter(step => step.from.y === top).every(step => step.block === GRASS && step.to.y === top), `${id}: a top of grass, one block deep`);
   }
+});
+
+test('the ground lock: by kind of block, anywhere in a copy, but not the spots to dig', () => {
+  const camp = findExpedition('camp');
+  const spot = { x: 10, y: 63, z: 10 };
+  assert.equal(isLockedGround(camp, {}, spot, GRASS), true);
+  assert.equal(isLockedGround(camp, {}, { ...spot, y: 64 }, GRASS), true, 'grass a sticky piston pulled up is still locked');
+  for (const id of ['minecraft:farmland', 'minecraft:grass_path', 'minecraft:dirt', 'minecraft:mud', 'minecraft:sand']) {
+    assert.equal(isLockedGround(camp, {}, spot, id), true, `${id}: what grass becomes, or beach sand`);
+  }
+  assert.equal(isLockedGround(camp, {}, spot, 'minecraft:spruce_log'), false, 'the structure is there to take');
+  assert.equal(isLockedGround(camp, {}, spot, 'minecraft:cobblestone'), false);
+  assert.equal(isLockedGround(camp, { digSpots: [spot] }, { x: 10.7, y: 63.2, z: 10.1 }, 'minecraft:sand'), false, 'a spot to dig');
+  assert.equal(isLockedGround(null, {}, spot, GRASS), false, 'outside an expedition');
+  assert.equal(isLockedGround({ lockedBlocks: ['minecraft:clay'] }, {}, spot, 'minecraft:clay'), true, 'an expedition may lock more');
+});
+
+test('the shipwreck: a beached ship with three chests, and treasure buried under two sand', async () => {
+  const {
+    shipwreck, SAND, SHIP, SUPPLY_CHEST, TREASURE_CHEST, MAP_CHEST, TREASURE_DEPTH, TREASURE_REACH, HATCH, hullHalf,
+  } = await import('./blueprints/shipwreck.js');
+  const expedition = findExpedition('shipwreck');
+  assert.equal(expedition.unlock.tier, 'builder');
+  assert.equal(expedition.unlock.rule, 'tier_rank');
+  const centre = instanceCentre(4);
+  const key = at => `${at.x},${at.y},${at.z}`;
+  const treasures = new Set();
+  for (const seed of [1, 2, 3, 42, 99, 1234]) {
+    const layout = shipwreck.layout(centre, seed);
+    const steps = shipwreck.steps(centre, expedition, seed);
+    const world = play(steps);
+    const { treasure } = layout;
+    treasures.add(key(treasure));
+    assert.deepEqual(shipwreck.layout(centre, seed).treasure, treasure, 'the same seed, the same X');
+    // The X: a chest of buried treasure under two sand, bedrock beside and under it.
+    assert.equal(world.get(key(treasure)), 'minecraft:chest');
+    assert.ok(steps.some(step => step.op === 'loot' && key(step.at) === key(treasure) && step.table === 'chests/buried_treasure'));
+    assert.equal(layout.digSpots.length, TREASURE_DEPTH);
+    for (const spot of layout.digSpots) {
+      assert.equal(world.get(key(spot)), SAND, 'sand over the treasure');
+      assert.equal(isLockedGround(expedition, layout, spot, SAND), false, 'and it can be dug');
+    }
+    assert.equal(world.get(key({ ...treasure, y: treasure.y - 1 })), BEDROCK, 'bedrock under the chest');
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      assert.equal(world.get(key({ x: treasure.x + dx, y: treasure.y, z: treasure.z + dz })), BEDROCK, 'bedrock beside it');
+      assert.equal(world.get(key({ x: treasure.x + dx, y: 63, z: treasure.z + dz })), SAND, 'beach all round the X');
+      assert.equal(isLockedGround(expedition, layout, { x: treasure.x + dx, y: 63, z: treasure.z + dz }, SAND), true, 'the rest of the beach is locked');
+    }
+    const [dx, dz] = [treasure.x - centre.x, treasure.z - centre.z];
+    assert.ok(Math.hypot(dx, dz) <= TREASURE_REACH, 'on the beach');
+    assert.ok(!(dz >= SHIP.bow - 3 && dz <= SHIP.stern + 3 && Math.abs(dx) <= SHIP.half + 3), 'clear of the ship');
+    // The ship: three chests where they belong, the map chest holding the map.
+    const at = (cell, dy = 0) => ({ x: centre.x + cell.dx, y: 63 + cell.dy + dy, z: centre.z + cell.dz });
+    const tables = new Map(steps.filter(step => step.op === 'loot').map(step => [key(step.at), step.table]));
+    assert.equal(tables.get(key(at(SUPPLY_CHEST))), 'chests/shipwreck_supply');
+    assert.equal(tables.get(key(at(TREASURE_CHEST))), 'chests/shipwreck_treasure');
+    assert.equal(tables.has(key(at(MAP_CHEST))), false, 'not Bedrock\'s explorer map, which searches a void for treasure');
+    for (const chest of [SUPPLY_CHEST, TREASURE_CHEST, MAP_CHEST]) {
+      assert.equal(world.get(key(at(chest))), 'minecraft:chest');
+      assert.ok(!world.get(key(at(chest, 1))) || world.get(key(at(chest, 1))) === 'minecraft:air', 'room to open it');
+    }
+    const maps = steps.filter(step => step.op === 'item' && step.item === TREASURE_MAP_ITEM);
+    assert.equal(maps.length, 1);
+    assert.equal(key(maps[0].at), key(at(MAP_CHEST)));
+    // The hull sits on bedrock, the hatch ladder hangs on a wall, and the hold has headroom.
+    for (let z = SHIP.bow; z <= SHIP.stern; z += 1) {
+      for (let x = -hullHalf(z); x <= hullHalf(z); x += 1) {
+        assert.equal(world.get(`${centre.x + x},62,${centre.z + z}`), BEDROCK, `the hull at ${x}, ${z} rests on bedrock`);
+      }
+    }
+    for (let dy = 1; dy <= SHIP.deck; dy += 1) {
+      assert.equal(world.get(`${centre.x + HATCH.dx},${63 + dy},${centre.z + HATCH.dz}`), 'minecraft:ladder');
+      assert.match(world.get(`${centre.x + HATCH.dx + 1},${63 + dy},${centre.z + HATCH.dz}`), /_planks$/, 'the ladder has a wall behind it');
+    }
+    // Arrival and exit on the sand.
+    assert.equal(world.get(`${Math.floor(layout.arrival.x)},63,${Math.floor(layout.arrival.z)}`), SAND);
+    assert.ok(layout.exitPad.every(cell => world.get(`${cell.x},62,${cell.z}`) === BEDROCK));
+  }
+  assert.ok(treasures.size >= 4, 'the X moves from copy to copy');
+});
+
+test('the treasure map counts the blocks to the X', () => {
+  const spot = { x: 10, y: 61, z: -5 };
+  assert.deepEqual({ ...bearingTo({ x: 4.5, y: 64, z: 2.2 }, spot) }, { north: 7, south: 0, east: 6, west: 0, here: false });
+  assert.deepEqual({ ...bearingTo({ x: 12.9, y: 64, z: -9.5 }, spot) }, { north: 0, south: 5, east: 0, west: 2, here: false });
+  assert.equal(bearingTo({ x: 10.5, y: 63, z: -4.5 }, spot).here, true);
 });
 
 test('the dungeon floats in the void with its spawner in the middle, for a mob farm', async () => {
@@ -420,7 +535,11 @@ test('the village: beds that hold together, a workstation and villager per house
   assert.equal(vill.unlock.tier, 'settler');
   assert.equal(removesSpawnedMob(vill, { isMob: true, isMonster: false, ours: false, cause: 'Spawned', typeId: 'minecraft:iron_golem' }), false, 'golems stay: an iron farm works');
   assert.equal(removesSpawnedMob(vill, { isMob: true, isMonster: true, ours: false, cause: 'Spawned', typeId: 'minecraft:zombie' }), true, 'a zombie siege does not');
-  assert.ok(vill.lockedBlocks.includes('minecraft:farmland') && vill.takesVillagersHome);
+  assert.ok(vill.takesVillagersHome);
+  const layout = village.layout(centre);
+  for (const id of ['minecraft:farmland', 'minecraft:dirt', GRASS]) {
+    assert.equal(isLockedGround(vill, layout, { x: centre.x, y: 63, z: centre.z }, id), true, `${id} stays: no dirt mine`);
+  }
 });
 
 test('villagers home: two at a time, 64 emeralds, 1 diamond, and 10 levels each, to a real spawn point', async () => {

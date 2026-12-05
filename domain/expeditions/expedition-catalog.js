@@ -62,8 +62,8 @@ export const EXPEDITIONS = Object.freeze([
     blurb: 'A plains village with eight villagers, their beds and workstations, two fields, and an iron golem. Trade for emeralds, then take villagers home from the exit pad: two at a time, each for 64 emeralds, 1 diamond, and 10 levels.',
     gateBlock: 'minecraft:oak_log', veil: 'minecraft:lime_stained_glass',
     keepsMobs: Object.freeze(['minecraft:iron_golem', 'minecraft:cat']),
-    // Farmland breaks into dirt, and the ground is bedrock so that no expedition is a dirt mine.
-    lockedBlocks: Object.freeze(['minecraft:farmland', 'minecraft:dirt']),
+    // Its farmland, and the dirt it turns into when trampled, are ground like the grass round them:
+    // locked in every expedition (see expedition-ground.js), so the Village is no dirt mine.
     takesVillagersHome: true,
   }),
   expedition('ruined_portal', 'Ruined Portal', BUILT, tierRank('sprout'), {
@@ -92,6 +92,10 @@ export const EXPEDITIONS = Object.freeze([
   expedition('pillager_outpost', 'Pillager Outpost', BUILT, tierRank('builder'), {
     blurb: 'A pillager watchtower on a grassy hill: its captain waits on the lookout deck with the loot, an allay sits caged in the yard, and pillagers keep coming while you are there.',
     gateBlock: 'minecraft:dark_oak_log', veil: 'minecraft:black_stained_glass',
+  }),
+  expedition('shipwreck', 'Shipwreck', BUILT, tierRank('builder'), {
+    blurb: 'A wrecked ship beached on a sandy island: supplies in the bow, treasure in the hold, and a treasure map in the captain\'s cabin. The map leads to a chest buried in the sand.',
+    gateBlock: 'minecraft:spruce_planks', veil: 'minecraft:light_blue_stained_glass',
   }),
   expedition('trial_chamber', 'Trial Chamber', JIGSAW, tierRank('builder'), {
     blurb: 'A real trial chamber deep in stone: trial spawners, vaults, and the breeze.',

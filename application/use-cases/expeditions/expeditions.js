@@ -20,6 +20,7 @@ import { exitArchBounds, isInBounds } from '../../../domain/expeditions/blueprin
 import { checkMayEnter, checkMayTrip, normalizeReturnPoint } from '../../../domain/expeditions/expedition-trips.js';
 import { mobRuleFor } from '../../../domain/expeditions/expedition-mobs.js';
 import { villagerPadBox } from '../../../domain/expeditions/villager-trips.js';
+import { isLockedGround } from '../../../domain/expeditions/expedition-ground.js';
 import { normalizeRoster } from '../../../domain/protection/team-roster.js';
 import { deriveSeed } from '../../../domain/shared/value-objects/seeded-random.js';
 import { DomainError } from '../../../domain/shared/errors/domain-error.js';
@@ -64,8 +65,18 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
     return Boolean(expedition) && isUnlocked(expedition, progressForRun(challengeFacts.get(playerId), fact));
   }
 
+  // A copy's layout, from its square and seed (the shipwreck's treasure depends on the seed).
+  // Asked for often (every block an explosion reaches), so each is worked out once.
+  const layouts = new Map();
   function layoutOf(instance) {
-    return blueprintFor(instance.expeditionId).layout(instanceCentre(instance.index));
+    const key = `${instance.index}:${instance.expeditionId}:${instance.seed}`;
+    if (!layouts.has(key)) {
+      if (layouts.size > 64) {
+        layouts.clear();
+      }
+      layouts.set(key, blueprintFor(instance.expeditionId).layout(instanceCentre(instance.index), instance.seed));
+    }
+    return layouts.get(key);
   }
 
   // ---- building and clearing ---------------------------------------------------------------
@@ -456,10 +467,18 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
     return Boolean(instance) && removesSpawnedMob(findExpedition(instance.expeditionId), { isMob, isMonster, ours, cause, typeId });
   }
 
-  // Whether nobody may break a block of this type here (the village's farmland and dirt).
+  // Whether nobody may break or blow up a block of this type here: an expedition's ground (see
+  // expedition-ground.js), all but the spots meant to be dug.
   function isLockedBlock(position, dimensionId, typeId) {
     const instance = instanceAt(position, dimensionId);
-    return Boolean(instance) && Boolean(findExpedition(instance.expeditionId)?.lockedBlocks?.includes(typeId));
+    return Boolean(instance) && isLockedGround(findExpedition(instance.expeditionId), layoutOf(instance), position, typeId);
+  }
+
+  // Where the X on a treasure map is, for someone at this spot: the buried chest of the copy they
+  // are in, or null outside a copy with buried treasure.
+  function treasureAt(position, dimensionId) {
+    const instance = instanceAt(position, dimensionId);
+    return instance && instance.state === InstanceState.OPEN ? layoutOf(instance).treasure ?? null : null;
   }
 
   // For a player on the exit pad of an expedition that lets villagers go home (the Village): the
@@ -475,6 +494,6 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
   return Object.freeze({
     resume, startForOperator, endForOperator, recordPlayer, recordChallenge, recordTeam, gateView, gateAt, start, enter, leave, isOnExit,
     travel, returnBack, statusOf, upkeep, mobTargets, strayDestination, strays, playerDied, portalOf, instanceAt,
-    isExitArch, removesMob, isLockedBlock, villagerPadAt,
+    isExitArch, removesMob, isLockedBlock, treasureAt, villagerPadAt,
   });
 }

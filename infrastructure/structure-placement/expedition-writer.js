@@ -1,8 +1,9 @@
 // Writes expedition build steps into the overworld. Plain steps go through the island block
 // writer (which refuses unloaded chunks); this adds blocks with states, Bedrock jigsaw
 // structures, the add-on's own structure files (a configured monster spawner, a glowing sign),
-// signs with text, loot tables for containers, an expedition's own mobs, and sweeping creatures
-// out of an area being cleared.
+// signs with text, loot tables for containers, the add-on's own items in containers (the
+// shipwreck's treasure map), an expedition's own mobs, and sweeping creatures out of an area being
+// cleared.
 import { WriteResult } from '../../application/ports/ports.js';
 import { createBlockWriter } from '../bedrock/world/block-writer.js';
 import { createCreatureSweeper } from '../bedrock/world/creature-sweeper.js';
@@ -12,7 +13,7 @@ import { EXPEDITION_MOB_TAG } from '../bedrock/world/expedition-gateways.js';
 const FACING_DIRECTION = Object.freeze({ north: 2, south: 3, west: 4, east: 5 });
 export const glowSignStructure = facing => `gumdum_expeditions:glow_sign_${facing}`;
 
-export function createExpeditionWriter({ dimension, BlockVolume, BlockPermutation, structureManager, log }) {
+export function createExpeditionWriter({ dimension, BlockVolume, BlockPermutation, ItemStack, structureManager, log }) {
   const plain = createBlockWriter({ dimension, BlockVolume, log });
   const sweeper = createCreatureSweeper({ dimension, log });
   const warned = new Set();
@@ -110,6 +111,26 @@ export function createExpeditionWriter({ dimension, BlockVolume, BlockPermutatio
           }
         } catch (error) {
           warnOnce(`loot:${step.table}`, `Could not fill a container from ${step.table}: ${error}`);
+        }
+        return WriteResult.OK;
+      }
+      case 'item': {
+        if (!loaded(step.at)) {
+          return WriteResult.UNLOADED;
+        }
+        try {
+          const stack = new ItemStack(step.item, step.amount ?? 1);
+          if (step.lore) {
+            stack.setLore([...step.lore]);
+          }
+          const container = dimension.getBlock(step.at)?.getComponent('minecraft:inventory')?.container;
+          if (!container) {
+            warnOnce(`item-container:${step.item}`, `No container at ${step.at.x} ${step.at.y} ${step.at.z} for ${step.item}.`);
+            return WriteResult.SKIPPED;
+          }
+          container.addItem(stack);
+        } catch (error) {
+          warnOnce(`item:${step.item}`, `Could not put ${step.item} in a container: ${error}`);
         }
         return WriteResult.OK;
       }

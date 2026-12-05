@@ -3,6 +3,7 @@
 //   { op: 'block', at, block, states }   a block with block states (e.g. a facing direction)
 //   { op: 'jigsaw', at, structure }      a Bedrock jigsaw structure (trial chambers, trail ruins)
 //   { op: 'loot', at, table }            fills the container at `at` from a vanilla loot table
+//   { op: 'item', at, item, amount, lore? } puts one of the add-on's own items in the container
 //   { op: 'replace', from, to, block, only }  a fill that only changes blocks listed in `only`
 //   { op: 'structure', at, name }        one of the add-on's own .mcstructure files (a configured
 //                                        monster spawner, a glowing sign)
@@ -19,6 +20,9 @@ export const MAX_FILL_BLOCKS = 32768;
 export const fill = (from, to, block) => ({ op: 'fill', from, to, block });
 export const block = (at, id, states) => (states ? { op: 'block', at, block: id, states } : { op: 'block', at, block: id });
 export const loot = (at, table) => ({ op: 'loot', at, table });
+export function item(at, id, amount = 1, lore) {
+  return { op: 'item', at, item: id, amount, ...(lore ? { lore: [...lore] } : {}) };
+}
 export const offset = (centre, dx, dy, dz) => ({ x: centre.x + dx, y: centre.y + dy, z: centre.z + dz });
 export const replace = (from, to, id, only) => ({ op: 'replace', from, to, block: id, only });
 export const structure = (at, name) => ({ op: 'structure', at, name });
@@ -26,12 +30,14 @@ export function mob(at, type, event, then) {
   return { op: 'mob', at, type, ...(event ? { event } : {}), ...(then ? { then } : {}) };
 }
 
-// Ground is only there to stand on (Gumdum, 2026-12-04): every expedition's ground ends up as
-// bedrock, so nobody carries home dirt, grass, or stone they did not earn. Blueprints build their
-// ground from these blocks, place the structure, dig the way down, then turn what is left of the
-// ground to bedrock with bedrockGround.
+// Ground is only there to stand on (Gumdum, 2026-12-04 and 2026-12-05): every expedition stands on
+// one block of real ground (grass, sand) with bedrock under it, and that one block is locked (see
+// expedition-ground.js), so nobody carries home dirt, grass, sand, or stone they did not earn.
+// Expeditions on the ground build a platform; buried ones build a hill, place the structure, dig
+// the way down, then turn all of the hill but its top layer to bedrock with bedrockGround.
 export const BEDROCK = 'minecraft:bedrock';
-export const GROUND_BLOCKS = Object.freeze(['minecraft:stone', 'minecraft:dirt', 'minecraft:coarse_dirt', 'minecraft:grass_block']);
+export const GRASS = 'minecraft:grass_block';
+export const GROUND_BLOCKS = Object.freeze(['minecraft:stone', 'minecraft:dirt', 'minecraft:coarse_dirt', GRASS]);
 
 // A solid box, split into fills Bedrock accepts (at most MAX_FILL_BLOCKS each).
 export function solidBox(min, max, id) {
@@ -52,9 +58,24 @@ export function replaceBox(min, max, id, only) {
   return solidBox(min, max, id).map(step => replace(step.from, step.to, id, only));
 }
 
-// Every ground block left in a box becomes bedrock; what a structure placed stays as it is.
+// Every ground block in a box but the top layer becomes bedrock; what a structure placed stays as
+// it is. The top layer (a hill's grass) is the one block of real ground left to walk on.
 export function bedrockGround(min, max) {
-  return replaceBox(min, max, BEDROCK, GROUND_BLOCKS);
+  return max.y > min.y ? replaceBox(min, { ...max, y: max.y - 1 }, BEDROCK, GROUND_BLOCKS) : [];
+}
+
+// Ground for an expedition that stands on it: one layer of `surface` at `top`, over `depth` layers
+// of bedrock, a square 2 * half across.
+export function platform(centre, { half, top, surface = GRASS, depth = 1 }) {
+  const { min, max } = platformBounds(centre, { half, top, depth });
+  return [
+    ...solidBox(min, { ...max, y: top - 1 }, BEDROCK),
+    ...solidBox({ ...min, y: top }, max, surface),
+  ];
+}
+
+export function platformBounds(centre, { half, top, depth = 1 }) {
+  return hillBounds(centre, { half, bottom: top - depth, top });
 }
 
 // The way down to something buried: from the surface block at `top`, a stairway one block wide

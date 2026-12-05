@@ -191,8 +191,9 @@ from every island. Every detail is in [Expeditions](expeditions.md).
 - The gate is the only way in: anyone in a copy they didn't enter through its gate
   (Nether portal, elytra, ender pearl) is sent back to the gate. Fire can't be lit in
   an expedition, so neither can a Nether portal.
-- The ground is **bedrock**: only what belongs to the structure can be taken home.
-  Buried ones have a stairway down; break through the wall at the bottom.
+- The ground is **one block of grass or sand over bedrock**, and it can't be broken or
+  blown up: only what belongs to the structure can be taken home. Buried ones have a
+  stairway down; break through the wall at the bottom.
 - Nothing wild spawns in an expedition: no stray monsters, animals, or bats. Only the
   mobs that belong there turn up, such as the dungeon's spawner, a trial chamber's
   spawners, and the pillager outpost's pillagers. (A spawn egg used inside counts as wild too.)
@@ -204,17 +205,18 @@ closes them again):
 
 | Gate | Opens when | What is there |
 |---|---|---|
-| Ruined Portal | you rank up Sprout | a broken Nether portal on a scrap of bedrock: obsidian, a little netherrack, gold, lava, and a chest |
+| Ruined Portal | you rank up Sprout | a broken Nether portal on a floating scrap of ground: obsidian, a little netherrack, gold, lava, and a chest |
 | Dungeon | you rank up Sprout | a mossy room floating in the void with a monster spawner and two chests: break in, or build a mob farm round it |
 | Amethyst Geode | you rank up Sprout | a real geode deep down: take the stairs and tunnel to it |
 | Camp | you rank up Sprout | an abandoned camp in the spruce woods, with a chest and a barrel |
 | Village | you rank up Settler | eight villagers with jobs, beds, fields, and an iron golem: trade for emeralds, then take villagers home from the exit pad, two at a time, each for 64 emeralds, 1 diamond, and 10 levels; they land at your spawn point |
 | Trail Ruins | you rank up Settler | real trail ruins under a hill: bring a brush for the suspicious gravel |
 | Pillager Outpost | you rank up Builder | a watchtower with its captain and loot chest on the lookout deck, a caged allay, and pillagers that keep coming while you are there |
+| Shipwreck | you rank up Builder | a wrecked ship on a sandy island, with supply, treasure, and map chests: the Treasure Map in the captain's cabin leads to a chest buried in the sand |
 | Trial Chamber | you rank up Builder | a real trial chamber deep in stone, with trial spawners and vaults |
 | Stronghold | you rank up Master | the End portal room and a library: bring 12 Eyes of Ender to open the End |
 
-More gates stand barred for later: shipwreck and buried treasure, desert and jungle temples, mineshaft, ocean monument, woodland mansion, and
+More gates stand barred for later: desert and jungle temples, mineshaft, ocean monument, woodland mansion, and
 ancient city. The real Nether already has its fortresses and bastions, and the End has
 its End cities and gateways, so those need no gate.
 
