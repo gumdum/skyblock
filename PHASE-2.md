@@ -258,7 +258,7 @@ add-on.
   hub and the tunnels, the chest minecarts' loot, the rails, the ore, the cave spider
   spawner, and that the dirt floor will not break.
 - [x] Expeditions 0.7.0: the Desert Temple at the Builder rank (see "Desert Temple"
-  below). Built and tested in source; not packaged or deployed yet.
+  below). Checked on a throwaway server 2026-12-05; the deploy waits for nobody online.
 - [ ] Gumdum checks the Desert Temple in game: the gate opening at the Builder rank,
   the temple's look, the shaft under the blue terracotta, the four chests' loot, the
   TNT trap going off when the plate is stepped on, and the sand refusing to break.
@@ -1115,3 +1115,18 @@ error, and Expedition Island rebuilt with the Shipwreck gate open.
   `minecraft:chiseled_sandstone`, `cut_sandstone`, and the coloured terracotta ids place
   on BDS 1.26.66.1 (a warning in the log says if not).
 - That the plate primes the TNT through the floor block, and the temple's look.
+
+#### What the throwaway test showed (2026-12-05, BDS 1.26.66.1, the 0.6.0 backup world)
+
+- Built with main 0.1.10 beside it: every add-on ready, no warning or error, and the
+  Operator copy in square 0 built cleanly.
+- `testforblock`: the blue terracotta in its ring of orange, the open shaft in its
+  sandstone ring, the plate, the cut sandstone floor, nine TNT, bedrock under them,
+  all four chests, the open doorway in its chiseled frame, the tower faces, the
+  chiseled roof top, and sand over bedrock at the arrival. All in place.
+- A chest broken open dropped sand, bone, spider eye, and string, so
+  `chests/desert_pyramid` is the right table.
+- A pig summoned on the plate set the trap off: the TNT, the plate, the floor, and the
+  nearest chest went, and the bedrock under it and the arrival's sand stayed.
+- Not settled without a player: the gate at the Builder rank and the look.
+- The production deploy waited: one player was online.
