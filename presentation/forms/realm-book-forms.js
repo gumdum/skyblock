@@ -18,6 +18,14 @@ const ICON = Object.freeze({
   help: 'textures/items/paper',
   map: 'textures/items/map_filled',
   startOver: 'textures/blocks/tnt_side',
+  // The Help page: our own icons in the main resource pack (infrastructure/packaging/generators/
+  // help_icons.py), and vanilla ones for the other servers.
+  discord: 'textures/gumdum/help/chat',
+  website: 'textures/gumdum/help/globe',
+  friend: 'textures/gumdum/help/friend',
+  code: 'textures/gumdum/help/code',
+  hardcoreServer: 'textures/ui/hardcore/heart',
+  smpServer: 'textures/items/iron_pickaxe',
 });
 
 
@@ -56,7 +64,7 @@ export function createRealmBookForms({ ui, forms, system, journey, modes, settin
         const subtitle = module.id === registry.skyblock.id ? 'Island, mode & display' : (module.summary || `v${module.version}`);
         form.button(`§l${module.buttonLabel}§r\n§8${subtitle}`, module.icon ?? (module.id === registry.skyblock.id ? ICON.skyblock : ICON.module));
       }
-      form.button('§lHelp§r\n§8What is this book?', ICON.help);
+      form.button('§lHelp§r\n§8Discord, website, servers & code', ICON.help);
       return form;
     });
     if (!response || response.canceled) {
@@ -84,19 +92,43 @@ export function createRealmBookForms({ ui, forms, system, journey, modes, settin
     });
   }
 
+  // Bedrock forms show pictures only on buttons, so each link is a button with its icon; pressing
+  // one opens a small page with the address (nothing goes to chat).
+  const HELP_LINKS = Object.freeze([
+    { label: '§lDiscord§r\n§8discord.gumdum.com', icon: ICON.discord, title: 'Discord', lines: ['§bdiscord.gumdum.com', '', '§7Chat, news, and help from other players.'] },
+    { label: '§lWebsite & Wiki§r\n§8gumdum.com · how to play & connect', icon: ICON.website, title: 'Website & Wiki', lines: ['§bgumdum.com', '', '§7The wiki: how to play and how to connect.'] },
+    { label: '§lJoin from Xbox§r\n§8Add friend gumdumskyblock', icon: ICON.friend, title: 'Join from Xbox', lines: ['§fAdd §bgumdumskyblock§f as an Xbox friend.', '', '§7It invites you automatically, so this server shows up under Friends.'] },
+    { label: '§lGumdum Hardcore§r\n§8Add friend gumdumhc · vanilla', icon: ICON.hardcoreServer, title: 'Gumdum Hardcore', lines: ['§fAdd §bgumdumhc§f as an Xbox friend.', '', '§7Hardcore vanilla: one life.'] },
+    { label: '§lGumdum SMP§r\n§8Add friend gumdumsmp · Survival, Hard', icon: ICON.smpServer, title: 'Gumdum SMP', lines: ['§fAdd §bgumdumsmp§f as an Xbox friend.', '', '§7Vanilla Survival on Hard.'] },
+    { label: '§lSource Code§r\n§8github.com/gumdum/skyblock', icon: ICON.code, title: 'Source Code', lines: ['§bgithub.com/gumdum/skyblock', '', '§7Download the code for this game.'] },
+  ]);
+
   async function openHelp(player) {
+    const response = await forms.show(player, () => {
+      const form = new ActionFormData()
+        .title('§l§6Gumdum Help')
+        .body('§fYour menu for everything Gumdum. Lost it? Type §e/skyblock:book§f.')
+        .divider();
+      for (const link of HELP_LINKS) {
+        form.button(link.label, link.icon);
+      }
+      form.button('Back');
+      return form;
+    });
+    if (!response || response.canceled) {
+      return;
+    }
+    const link = HELP_LINKS[response.selection];
+    later(() => (link ? openHelpLink(player, link) : openBook(player)));
+  }
+
+  async function openHelpLink(player, link) {
     const response = await forms.show(player, () => new ActionFormData()
-      .title('§l§6About the Realm Book')
-      .body([
-        '§fThe Gumdum Realm Book is your menu for everything Gumdum on this server.',
-        '',
-        '§7• It stays with you when you die, and comes back if you drop it.',
-        '§7• Every installed Gumdum add-on adds its own page here.',
-        '§7• Lost it? Type §f/skyblock:book§7.',
-      ].join('\n'))
-      .button('Back'));
+      .title(`§l§6${link.title}`)
+      .body(link.lines.join('\n'))
+      .button('Back', link.icon));
     if (response && !response.canceled) {
-      later(() => openBook(player));
+      later(() => openHelp(player));
     }
   }
 

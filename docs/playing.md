@@ -57,6 +57,11 @@ around them, so the sky stays tidy. Slots are never reused.
 
 Every player carries the **Gumdum Realm Book**. Use it to open the menu. It stays
 with you when you die, and comes back if you drop it. Lost it? Type `/skyblock:book`.
+Its **Help** page has the Discord (discord.gumdum.com), the website and wiki
+(gumdum.com), the Xbox friend to add for an automatic invite (gumdumskyblock), and
+Gumdum's other servers: gumdumhc (Hardcore vanilla) and gumdumsmp (vanilla Survival
+on Hard), and where to download this game's code (github.com/gumdum/skyblock). Tap
+any of them for a page with the address.
 
 The **Skyblock** page shows your mode, island day, how many islands are built,
 and your milestones. From it you can open:
