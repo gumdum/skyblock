@@ -1,5 +1,7 @@
-// Empties a player for Start Over: inventory, armour and off hand, experience, and ender chest.
-// Each part is attempted on its own so one failure never leaves the rest untouched.
+// Empties a player for Start Over: inventory, armour and off hand, experience, and ender chest, and
+// gives them a fresh body: status effects cleared, fire out, full hunger and health (Gumdum,
+// 2026-12-05: new islands should not start hungry or hurt). Each part is attempted on its own so
+// one failure never leaves the rest untouched.
 
 const ARMOUR_SLOTS = ['Head', 'Chest', 'Legs', 'Feet', 'Offhand'];
 export const ENDER_CHEST_SLOTS = 27;
@@ -27,6 +29,25 @@ export function createFreshStart({ log }) {
           }
         }),
         experience: attempt(player, 'experience', () => player.resetLevel()),
+        // Effects first, so a hunger or poison effect does not undo the rest.
+        effects: attempt(player, 'status effects', () => {
+          for (const effect of player.getEffects()) {
+            player.removeEffect(effect.typeId);
+          }
+          player.extinguishFire?.();
+        }),
+        hunger: attempt(player, 'hunger', () => {
+          const hunger = player.getComponent('minecraft:player.hunger');
+          if (!hunger) {
+            // Without the attribute components, a moment of Saturation fills hunger and saturation.
+            player.addEffect('saturation', 1, { amplifier: 255, showParticles: false });
+            return;
+          }
+          hunger.resetToMaxValue();
+          player.getComponent('minecraft:player.saturation')?.resetToDefaultValue();
+          player.getComponent('minecraft:player.exhaustion')?.resetToDefaultValue();
+        }),
+        health: attempt(player, 'health', () => player.getComponent('minecraft:health').resetToMaxValue()),
         enderChest: attempt(player, 'the ender chest', () => {
           // Every slot is tried even if one fails; only a chest where nothing worked is reported.
           let succeeded = 0;

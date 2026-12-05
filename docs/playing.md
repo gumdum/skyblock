@@ -44,6 +44,7 @@ Want a clean slate in either mode? Open the Realm Book → **Skyblock** →
 - Your current islands are **retired**, just like after a Hardcore death.
 - Your inventory, armour, experience, and ender chest are emptied (you keep the
   Realm Book), and you go back to the lobby to choose Survival or Hardcore.
+- You start fresh: full health and hunger, no status effects, and no fire.
 - You get brand-new islands in a new spot, a new starter kit, and fresh challenges.
 - There is no waiting time: you can start over as often as you like.
 

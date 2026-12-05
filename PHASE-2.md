@@ -181,6 +181,13 @@ add-on.
   Details: [docs/server-operations.md](docs/server-operations.md#how-retired-islands-are-cleared).
 - [ ] Gumdum checks Start Over in game: both confirmations, the emptied inventory
   and ender chest, the new islands, the old ones locked, and (from main 0.1.8) no waiting time.
+- [x] Main 0.1.9: Start Over also gives full health and hunger and clears status
+  effects and fire (Gumdum, 2026-12-05: hunger and damage carried over to the new
+  islands). `infrastructure/bedrock/players/fresh-start.js` resets the health and
+  hunger attributes (saturation to its new-player default, exhaustion to 0), with a
+  moment of the Saturation effect if the hunger attribute is not there.
+- [ ] Gumdum checks in game: Start Over while hungry, hurt, and poisoned lands on the
+  new islands with full hunger and health and no effects.
 - [x] Expeditions, `gumdum_skyblock_expeditions` 0.1.0 with challenges 0.1.3
   (companion contract 1.3.0): built 2026-12-04 with Gumdum's four recommended
   answers. See [Expeditions: design](#expeditions-design-gumdum-approved-2026-12-04).

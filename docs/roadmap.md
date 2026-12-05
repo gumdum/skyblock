@@ -12,6 +12,9 @@
   sugar cane, and every sapling type.
 - Survival and Hardcore, with a one-way switch up to Hardcore, and fresh
   islands after a Hardcore death.
+- Start Over: brand-new islands whenever you like (no waiting time since main
+  0.1.8), with an emptied inventory, and since main 0.1.9 full health and hunger
+  and no status effects (see [Playing](playing.md)).
 - The Gumdum Realm Book with Skyblock settings, an on-screen display, milestones,
   and a how-to-play guide.
 - Milestones for reaching islands, key firsts, and Hardcore streaks.
