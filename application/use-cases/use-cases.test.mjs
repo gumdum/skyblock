@@ -200,7 +200,8 @@ test('settings save, milestones are awarded once and reported', () => {
   const { archipelago } = journey.start({ playerId: 'p1', name: 'Pat', mode: PlayMode.SURVIVAL });
   assert.equal(createPlayerSettings(env.ports).save('p1', { showCoordinates: false }).showCoordinates, false);
 
-  const tracker = createMilestoneTracker(env.ports);
+  const published = [];
+  const tracker = createMilestoneTracker({ ...env.ports, companionBus: { publish: (route, payload) => published.push({ route, payload }) } });
   const target = islandsOf(archipelago)[2];
   const centre = centreOf(archipelago);
   const position = { x: centre.x + target.offset.dx, y: centre.y + target.offset.dy + 1, z: centre.z + target.offset.dz };
@@ -208,6 +209,10 @@ test('settings save, milestones are awarded once and reported', () => {
   assert.deepEqual(first.map(m => m.id), [`visit:${target.themeId}`, 'item:iron_ingot']);
   assert.deepEqual(tracker.check({ playerId: 'p1', position, itemIds: ['minecraft:iron_ingot'] }), []);
   assert.equal(env.reports.filter(event => event.event === 'milestone').length, 2);
+  // One milestone fact for the check that earned something, holding the run's milestones.
+  assert.equal(published.length, 1);
+  assert.equal(published[0].route, 'gumdum_skyblock:milestone_fact');
+  assert.deepEqual(published[0].payload, { playerId: 'p1', run: 1, milestones: [`visit:${target.themeId}`, 'item:iron_ingot'] });
   const status = journey.status('p1');
   assert.equal(status.milestones, 2);
   assert.equal(status.islandDay, 1);

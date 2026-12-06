@@ -5,6 +5,7 @@ import { PlayMode } from '../../../domain/players/play-mode.js';
 import { DomainError } from '../../../domain/shared/errors/domain-error.js';
 import { islandsOf, centreOf } from '../../services/archipelago-geometry.js';
 import { requirePorts } from '../../ports/ports.js';
+import { MILESTONE_FACT_ROUTE, milestoneFactOf } from '../../ports/skyblock-companion-contract.js';
 
 export function createPlayerSettings(ports) {
   requirePorts(ports, ['profiles']);
@@ -26,8 +27,10 @@ export function createPlayerSettings(ports) {
 export function createMilestoneTracker(ports) {
   requirePorts(ports, ['profiles', 'archipelagos', 'clock', 'reporter']);
   const { profiles, archipelagos, clock, reporter } = ports;
+  const companionBus = ports.companionBus ?? null;
 
-  // Returns the milestones newly earned on this check (already saved and reported).
+  // Returns the milestones newly earned on this check (already saved, reported, and published to
+  // the companion add-ons).
   function check({ playerId, position, itemIds }) {
     let profile = profiles.get(playerId);
     if (!profile || profile.state !== ProfileState.ACTIVE) {
@@ -44,6 +47,10 @@ export function createMilestoneTracker(ports) {
       profile = withMilestone(profile, id).profile;
     }
     profiles.save(profile);
+    const fact = milestoneFactOf(profile);
+    if (fact) {
+      companionBus?.publish(MILESTONE_FACT_ROUTE, fact);
+    }
     const results = earned.map(id => ({ id, title: milestoneTitle(id) }));
     for (const milestone of results) {
       reporter.report({ event: 'milestone', name: profile.name, mode: profile.mode, id: milestone.id, title: milestone.title });

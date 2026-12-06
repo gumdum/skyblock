@@ -2,23 +2,164 @@
 
 [← Docs index](README.md)
 
-Skyblock's achievements are called **milestones**. There are **29**, and every one is
-listed below. They are earned automatically: no button to press.
+Skyblock has two kinds of goals that earn themselves, with no button to press:
 
-- **📖 See yours:** Gumdum Realm Book → **Skyblock** → **Milestones**. The ones
-  you have not earned yet show as `???`.
-- **📣 Shout-outs:** on Gumdum's server, each new milestone is posted to the
-  Discord **#skyblock** channel.
-- **🏝️ Per run:** every fresh start brings a fresh set. After a Hardcore
-  death your new run starts from zero.
-- **🎮 Why not Minecraft's own achievements?** Minecraft switches its Xbox
-  achievements off in worlds that use custom add-ons, and add-ons cannot read them
-  anyway, so Skyblock keeps its own.
+- **🏅 Achievements** (the `gumdum_skyblock_achievements` add-on): **98** of them,
+  26 Skyblock ones and 72 from Minecraft. They are **yours for good**: a Hardcore
+  death or Start Over keeps them. Each pays a little XP **once, ever**: 🥉 Bronze
+  10 points, 🥈 Silver 25, 🥇 Gold 50 (experience points, not levels).
+- **🏆 Milestones** (part of Skyblock itself): **29** per run, for reaching biome
+  islands, key firsts, and Hardcore streaks. Every fresh start brings a fresh set.
 
-Looking for goals with rewards? See [🏆 Challenges](challenges.md): 31 more, each
-with a prize.
+**📖 See yours:** Gumdum Realm Book → **Achievements**: Skyblock, Minecraft, and this
+run's Milestones. Secret achievements show as `???` until you earn them. Milestones
+are also under Realm Book → **Skyblock** → **Milestones**.
 
-## 🗺️ Explorer: reach every biome island (22)
+**📣 Shout-outs:** you get a chat line, a sound, and the XP. A 🥇 Gold achievement is
+announced to everyone, and on Gumdum's server posted to the Discord **#skyblock**
+channel, like each new milestone.
+
+**🎮 Why not Minecraft's own achievements?** Minecraft switches its Xbox achievements
+off for good in a world with add-ons ("External behavior packs are activated"), and
+add-ons cannot read or award them. So Skyblock keeps its own list, with Minecraft's
+names and goals where an add-on can see them happen.
+
+**⏳ Earned offline?** A sapling can fall on your islands while you are away: you
+still earn it, and its XP waits for you to come back.
+
+Looking for goals with prizes? See [🏆 Challenges](challenges.md): 31 more.
+
+## 🏝️ Skyblock achievements (26)
+
+"Your islands" means islands you own or are on the team of.
+
+| Achievement | How to earn it | Medal |
+|---|---|---|
+| Something to Grow On | Your first sapling drops on your islands | 🥉 Bronze |
+| Second Tree | Plant a sapling on your islands | 🥉 Bronze |
+| Cobble Together | Your cobblestone generator makes its first block | 🥉 Bronze |
+| Lucky Strike | Your generator makes its first ore | 🥉 Bronze |
+| Copper Generator | Upgrade your generator to Copper | 🥈 Silver |
+| Gilded Generator | Upgrade your generator to Gilded | 🥈 Silver |
+| Azure Generator | Upgrade your generator to Azure | 🥇 Gold |
+| Gem Generator | Upgrade your generator to Gem | 🥇 Gold |
+| Harvest Moon | Harvest a fully grown crop on your islands | 🥉 Bronze |
+| Barnyard | Breed an animal on your islands | 🥉 Bronze |
+| Breaking New Ground | Place 1,000 blocks on your islands | 🥈 Silver |
+| Mob Farmer | Kill 100 monsters | 🥈 Silver |
+| Adventuring Time | Reach 17 biome islands in one run | 🥈 Silver |
+| Sprout | Rank Up the Sprout tier | 🥉 Bronze |
+| Settler | Rank Up the Settler tier | 🥈 Silver |
+| Builder | Rank Up the Builder tier | 🥈 Silver |
+| Master | Rank Up the Master tier | 🥇 Gold |
+| Challenge Accepted | Finish 10 challenges in one run | 🥉 Bronze |
+| Completionist | Finish all 31 challenges in one run | 🥇 Gold |
+| Iron Will | Rank Up the Master tier in Hardcore | 🥇 Gold |
+| Gatecrasher | Enter your first expedition | 🥉 Bronze |
+| Seen It All | Enter all 14 expeditions | 🥇 Gold |
+| Welcome Home | Take a villager home from the Village | 🥈 Silver |
+| Better Together | Join a team, or invite someone to yours | 🥉 Bronze |
+| Clean Slate *(secret)* | Start Over for the first time | 🥉 Bronze |
+| Into the Void *(secret)* | Fall into the void | 🥉 Bronze |
+
+## ⛏️ Minecraft achievements (72)
+
+Bedrock does not tell add-ons when you craft or smelt, so "craft" and "smelt" ones are
+earned when the item is in your inventory, the rule challenges use too. The Shipwreck
+and Ocean Monument ones happen on their [expeditions](expeditions.md).
+
+| Achievement | Minecraft says | Medal |
+|---|---|---|
+| Taking Inventory | Open your inventory. *Here: Given on your first visit.* | 🥉 Bronze |
+| Getting Wood | Punch a tree until a block of wood pops out. | 🥉 Bronze |
+| Benchmaking | Craft a Crafting Table with four blocks of wooden planks. | 🥉 Bronze |
+| Time to Mine! | Use planks and sticks to make a pickaxe. | 🥉 Bronze |
+| Time to Strike! | Use planks and sticks to make a sword. | 🥉 Bronze |
+| Monster Hunter | Attack and destroy a monster. | 🥉 Bronze |
+| Getting an Upgrade | Construct a better pickaxe. | 🥉 Bronze |
+| MOAR Tools | Construct one type of each tool. | 🥉 Bronze |
+| Hot Topic | Construct a furnace out of eight cobblestone blocks. | 🥉 Bronze |
+| Pork Chop | Cook and eat a porkchop. | 🥉 Bronze |
+| Acquire Hardware | Smelt an iron ingot. | 🥉 Bronze |
+| DIAMONDS! | Acquire diamonds with your iron tools. | 🥉 Bronze |
+| Chestful of Cobblestone | Mine 1,728 Cobblestone and place it in a chest. | 🥉 Bronze |
+| Time to Farm! | Make a Hoe. | 🥉 Bronze |
+| Repopulation | Breed two cows with wheat. | 🥉 Bronze |
+| Cow Tipper | Harvest some leather. | 🥉 Bronze |
+| Have a Shearful Day | Use Shears to obtain wool from a sheep. | 🥉 Bronze |
+| Rainbow Collection | Gather all 16 colors of wool. | 🥉 Bronze |
+| Artificial Selection | Breed a mule from a horse and a donkey. | 🥉 Bronze |
+| Bake Bread | Turn wheat into bread. | 🥉 Bronze |
+| The Lie | Bake a cake using: wheat, sugar, milk, and eggs. | 🥉 Bronze |
+| Delicious Fish | Catch and cook a fish! | 🥉 Bronze |
+| Local Brewery | Brew a potion. | 🥉 Bronze |
+| Pot Planter | Craft and place a Flower Pot. | 🥉 Bronze |
+| It's a Sign! | Craft and place an Oak Sign. | 🥉 Bronze |
+| Top of the World | Place scaffolding to the world limit. | 🥉 Bronze |
+| Body Guard | Create an Iron Golem. | 🥉 Bronze |
+| Zombie Doctor | Cure a zombie villager. | 🥉 Bronze |
+| Kill the Beast! | Defeat a Ravager. | 🥉 Bronze |
+| I've got a bad feeling about this | Kill a Pillager Captain. *Here: Drink an Ominous Bottle.* | 🥉 Bronze |
+| Enchanter | Construct an Enchanting Table. | 🥉 Bronze |
+| Librarian | Build some bookshelves to improve your enchantment table. | 🥉 Bronze |
+| Overpowered | Eat an Enchanted Apple | 🥉 Bronze |
+| Stayin' Frosty | Swim in lava while having the Fire Resistance effect. | 🥉 Bronze |
+| Dispense With This | Construct a Dispenser. | 🥉 Bronze |
+| Dry Spell | Dry a sponge in a furnace | 🥉 Bronze |
+| I am a Marine Biologist | Collect a fish in a bucket | 🥉 Bronze |
+| Me Gold! | Dig up a buried treasure *Here: Dig up the Shipwreck expedition's buried chest.* | 🥉 Bronze |
+| Ahoy! | Find a shipwreck *Here: Enter the Shipwreck expedition.* | 🥉 Bronze |
+| The Deep End | Defeat an Elder Guardian | 🥇 Gold |
+| Iron Man | Wear a full suit of Iron Armor. | 🥉 Bronze |
+| Camouflage | Kill a mob while wearing the same type of mob head. | 🥉 Bronze |
+| Cover me in debris | Wear a full set of Netherite armor | 🥇 Gold |
+| Archer | Kill a Creeper with Bow and Arrows. | 🥉 Bronze |
+| Sniper Duel | Kill a Skeleton with a Bow and Arrows from more than 50 meters. | 🥈 Silver |
+| Overkill | Deal nine hearts of damage in a single hit. | 🥈 Silver |
+| Over-Overkill | Deal 50 hearts of damage in a single hit using the Mace | 🥇 Gold |
+| Feeling Ill | Defeat an Evoker | 🥉 Bronze |
+| Into The Nether | Entered the Nether. | 🥉 Bronze |
+| Return to Sender | Destroy a Ghast with a fireball. | 🥉 Bronze |
+| Into Fire | Relieve a Blaze of its rod. | 🥉 Bronze |
+| The Beginning? | Spawn the Wither | 🥉 Bronze |
+| The Beginning. | Kill the Wither | 🥇 Gold |
+| The End? | Enter an End Portal | 🥉 Bronze |
+| The End. | Kill the Ender Dragon | 🥇 Gold |
+| You Need a Mint | Collect dragons breath in a glass bottle | 🥉 Bronze |
+| With Our Powers Combined! | Have all 3 froglights in your inventory | 🥉 Bronze |
+| Planting the past | Plant any Sniffer seed | 🥉 Bronze |
+| Heart Transplanter | Place a Creaking Heart with the correct alignment between two Pale Oak Log blocks | 🥉 Bronze |
+| Stay Hydrated! | Place a Dried Ghast block into water | 🥉 Bronze |
+| Organizational Wizard | Name a Shulker Box with an Anvil | 🥉 Bronze |
+| Careful restoration | Make a Decorated Pot out of 4 Pottery Sherds *Here: Carry a Decorated Pot.* | 🥉 Bronze |
+| One Pickle, Two Pickle, Sea Pickle, Four | Place four Sea Pickles in a group | 🥉 Bronze |
+| Revaulting | Unlock an Ominous Vault with an Ominous Trial Key | 🥉 Bronze |
+| Free Diver | Stay underwater for 2 minutes | 🥉 Bronze |
+| Sleep with the Fishes | Spend a day underwater. | 🥈 Silver |
+| Passing the Time | Play for 100 days. | 🥇 Gold |
+| Zoologist | Breed two pandas with bamboo | 🥉 Bronze |
+| Saddle Up | Tame a horse. | 🥉 Bronze |
+| Leader of the Pack | Befriend five wolves. | 🥉 Bronze |
+| Lion Hunter | Gain the trust of an Ocelot. | 🥉 Bronze |
+| Plethora of Cats | Befriend twenty stray cats. | 🥉 Bronze |
+
+### 🔜 Coming in a later release (36)
+
+They need more work, or a guess at what you meant to do: Cheating Death; Bullseye; Beam Me Up; Trampoline; Who Needs Rockets?; Do a Barrel Roll!; Sticky Situation; When Pigs Fly; Whatever Floats Your Goat; Great View From Up Here; Moskstraumen; Taste of Your Own Medicine; We're being attacked!; Sound the Alarm!; Inception; Wax on, Wax off; Smithing with style; The Beaconator; The End... Again...; Castaway; Feels Like Home; On A Rail; It Spreads; The Healing Power of Friendship!; Sound of Music; Hot tourist destination; Super Fuel; Renewable Energy; Alternative Fuel; Bee our guest; Total Beelocation; Tie Dye Outfit; Fruit on the Loom; Mob Kabob; Uh-oh.; Oooh, shiny!.
+
+### 🚫 Left out (21)
+
+Bedrock cannot show these to an add-on (trading, some container and redstone work,
+another player's or a pet's actions), or they cannot happen in a sky world with no
+oceans, ruins, dolphins, or sculk: The Haggler; Buy Low, Sell High; Master Trader; Star trader; Treasure Hunter; Atlantis?; Sail the 7 Seas; Let It Go!; Echolocation; Sneak 100; Caves and Cliffs; Map Room; Freight Station; Smelt Everything!; Crafters Crafting Crafters; Disenchanted; Diamonds to you!; Where have you been?; So I Got That Going for Me; Birthday Song; Super Sonic. Minecraft's Adventuring Time is in the
+Skyblock list, adapted to the biome islands.
+
+## 🏆 Milestones (29 per run)
+
+There are **29**, earned again on every run. A new run, after Start Over or a Hardcore
+death, starts from zero.
+
+### 🗺️ Explorer: reach every biome island (22)
 
 Set foot on an island to earn it. Every run has all 21.
 
@@ -47,7 +188,7 @@ Set foot on an island to earn it. Every run has all 21.
 | 21 | 🪨 Reached the Dripstone Caves island |
 | 22 | 🏆 **Set foot on all 21 biome islands** |
 
-## ⭐ Firsts (4)
+### ⭐ Firsts (4)
 
 Earned the moment the item is in your inventory.
 
@@ -58,7 +199,7 @@ Earned the moment the item is in your inventory.
 | 💎 Found a diamond in the sky | A diamond |
 | 🟣 Got their hands on an ender pearl | An ender pearl |
 
-## ☠️ Hardcore streaks (3)
+### ☠️ Hardcore streaks (3)
 
 Counted in Minecraft days since you went Hardcore on these islands.
 

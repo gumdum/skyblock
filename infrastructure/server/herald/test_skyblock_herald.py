@@ -75,6 +75,14 @@ class RenderingTests(unittest.TestCase):
         self.assertIn("top tier, **Gem**", top.text)
         self.assertIsNone(herald.render_report({"event": "generator_tier", "name": "Pat", "mode": "survival", "tier": 3, "tierName": "Gilded"}, 1))
 
+    def test_gold_achievements_are_announced_and_bronze_and_silver_stay_quiet(self):
+        gold = herald.render_report({"event": "achievement", "name": "Pat", "id": "the_deep_end", "title": "The Deep End", "medal": "gold"}, 1)
+        self.assertEqual(gold.text, "🥇 **Pat** earned the Gold achievement **The Deep End**.")
+        other = herald.render_report({"event": "achievement", "name": "Pat", "id": "gem_generator", "title": "Gem Generator", "medal": "gold"}, 1)
+        self.assertNotEqual(gold.key, other.key, "two at once are both posted")
+        for medal in ("bronze", "silver", None):
+            self.assertIsNone(herald.render_report({"event": "achievement", "name": "Pat", "id": "barnyard", "title": "Barnyard", "medal": medal}, 1))
+
     def test_names_are_escaped(self):
         self.assertEqual(herald.bold("x_y*z"), "**x\\_y\\*z**")
 

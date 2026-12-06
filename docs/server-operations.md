@@ -131,6 +131,7 @@ The add-on writes one line to the server log for each notable event:
 | `death` | `name`, `cause`, `mode`, `islandDay`, `hardcoreDays`, `outcome` (`respawn_home` or `retire_and_restart`) |
 | `start_over` | `name`, `mode`, `islandDay` |
 | `milestone` | `name`, `mode`, `id`, `title` |
+| `achievement` | `name`, `id`, `title`, `medal` (`bronze`, `silver`, or `gold`); from `gumdum_skyblock_achievements` |
 
 The add-on never contacts the network. Anything that wants these events, such as
 the [Skyblock Herald](herald.md), reads them from the log.
@@ -144,7 +145,9 @@ chunks players changed in each slot (`skyblock:touched:<slot>`), and the slot co
 prefixes; Expeditions, for example, keeps each copy (`gsb_expeditions:instance:<n>`),
 each player's bindings, life, and warning setting (`gsb_expeditions:explorer:<id>`), each
 player's way back (`gsb_expeditions:trip:<id>`), and the island's last built layout
-(`gsb_expeditions:island`). Back up the world folder and you have backed up everything.
+(`gsb_expeditions:island`), and Achievements keeps each player's lifetime record
+(`gsb_achievements:record:<id>`: what they earned and when, counts in progress, and XP
+paid or still owed). Back up the world folder and you have backed up everything.
 
 ## Backups
 

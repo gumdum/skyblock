@@ -1,6 +1,8 @@
-// Main's side of the companion contract: publishes player and archipelago facts whenever they
-// change, and all of them when a companion asks.
-import { PLAYER_FACT_ROUTE, ARCHIPELAGO_FACT_ROUTE, playerFactOf, archipelagoFactOf } from '../../ports/skyblock-companion-contract.js';
+// Main's side of the companion contract: publishes player, milestone, and archipelago facts
+// whenever they change, and all of them when a companion asks.
+import {
+  PLAYER_FACT_ROUTE, ARCHIPELAGO_FACT_ROUTE, MILESTONE_FACT_ROUTE, playerFactOf, archipelagoFactOf, milestoneFactOf,
+} from '../../ports/skyblock-companion-contract.js';
 import { requirePorts } from '../../ports/ports.js';
 
 export function createFactFeed(ports) {
@@ -14,6 +16,10 @@ export function createFactFeed(ports) {
     const profile = profiles.get(playerId);
     if (profile) {
       companionBus.publish(PLAYER_FACT_ROUTE, playerFactOf(profile));
+      const milestones = milestoneFactOf(profile);
+      if (milestones) {
+        companionBus.publish(MILESTONE_FACT_ROUTE, milestones);
+      }
     }
   }
 

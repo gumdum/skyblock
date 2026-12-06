@@ -20,6 +20,8 @@ animals. Bridge out to them, gather what you need, and grow your corner of the s
   rank up the challenge tiers. Each team keeps its own copy of each for good.
 - **Ore generators.** Your cobblestone generator sometimes makes ore; upgrade it
   through five tiers, all the way to diamonds.
+- **Achievements.** 98 of them, Skyblock's own (your first sapling to fall, generator
+  tiers, every expedition) and Minecraft's, kept for good, each paying a little XP once.
 - **Challenges and daily rewards.** 31 challenges with rewards in four tiers,
   each finished with a Rank Up that spends experience levels for the tier's title,
   plus a daily reward streak and a starter kit for new players.
@@ -71,10 +73,10 @@ and developers.
 | [Challenges](docs/challenges.md) | Players: every challenge, daily reward, and the starter kit |
 | [Ore generators](docs/generators.md) | Players: generator tiers, odds, and upgrade costs |
 | [Expeditions](docs/expeditions.md) | Players: Expedition Island, every gate, and what opens it |
-| [Achievements](docs/achievements.md) | Players: all 29 milestones |
+| [Achievements](docs/achievements.md) | Players: all 98 achievements and 29 milestones |
 | [Installing](docs/installing.md) | Server owners: void world, packs, upgrades, building from source |
 | [Server operations](docs/server-operations.md) | Operators: console tools, report lines, backups |
-| [Skyblock Herald](docs/herald.md) | Optional: Discord announcements for joins, deaths, and milestones |
+| [Skyblock Herald](docs/herald.md) | Optional: Discord announcements for joins, deaths, milestones, and Gold achievements |
 | [Architecture](docs/architecture.md) | Developers: the four DDD layers, add-ons, tests, packaging |
 | [Roadmap](docs/roadmap.md) | What is done and what is planned |
 

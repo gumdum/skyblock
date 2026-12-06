@@ -40,6 +40,7 @@ const keyOf = (dimensionId, { x, y, z }) => `${dimensionId}|${x}|${y}|${z}`;
 
 function start() {
   const store = createJsonStore({ world, log });
+  const bus = createCompanionBus({ system, log });
   const generators = createGenerators({
     generatorRecords: createGeneratorRecordRepository(store, log),
     playerFacts: createMemoryRepository(fact => fact.playerId),
@@ -47,8 +48,8 @@ function start() {
     carried: createCarried({ world, ItemStack, log }),
     random: { next: () => Math.random() },
     reporter: createConsoleReporter(),
+    companionBus: bus,
   });
-  const bus = createCompanionBus({ system, log });
   const module = createCompanionModule({
     system,
     log,
@@ -97,6 +98,10 @@ function start() {
       }
       return;
     }
+    if (event.id === FACTS_REQUEST_ROUTE && isFromScript(event)) {
+      generators.publishTiers();
+      return;
+    }
     if (event.id === 'skyblock_generators:status') {
       // Operator tool: only from the server console.
       if (event.sourceType === 'Server') {
@@ -111,6 +116,7 @@ function start() {
   });
   module.start();
   bus.publish(FACTS_REQUEST_ROUTE, 'refresh');
+  generators.publishTiers();
 
   // Spots a player just mined, waiting for the generator to make a new block.
   const watches = new Map();

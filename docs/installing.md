@@ -11,6 +11,7 @@ share the one Realm Book:
 | Add-on | What it adds |
 |---|---|
 | `gumdum_skyblock_main` | The game mode: your own islands, Survival and Hardcore, the Realm Book, milestones. Required by the others. |
+| `gumdum_skyblock_achievements` | 98 achievements with XP rewards and the Achievements page (uses facts from main, protection, challenges, generators, and expeditions) |
 | `gumdum_skyblock_challenges` | Challenges, daily rewards, and the starter kit |
 | `gumdum_skyblock_generators` | Ore generators with five upgrade tiers |
 | `gumdum_skyblock_protection` | Island protection, your team, invites, and roles |

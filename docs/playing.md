@@ -76,7 +76,7 @@ and your milestones. From it you can open:
 - **Start Over.** Begin again on brand-new islands (above), whenever you like.
 
 Other Gumdum add-ons installed on the server add their own pages to the book. On
-Gumdum's server those are **Challenges**, **Island Team**, **Ore Generator**,
+Gumdum's server those are **Achievements**, **Challenges**, **Island Team**, **Ore Generator**,
 **Visit Islands**, and **Waypoints** (below).
 
 ## Challenges and daily rewards
@@ -317,6 +317,15 @@ fresh start brings a fresh set (every one is listed in
 - **Reaching each biome island**, plus one for reaching all 21.
 - **Firsts:** your first iron ingot, lava bucket, diamond, and ender pearl.
 - **Hardcore streaks:** surviving 7, 30, and 100 days in Hardcore.
+
+## Achievements
+
+**Realm Book → Achievements** lists 98 achievements: 26 of Skyblock's own (your first
+sapling to fall, generator tiers, ranks, expeditions, your team) and 72 of Minecraft's.
+Unlike milestones they stay yours for good, through Start Over and Hardcore deaths,
+and each pays experience points once: Bronze 10, Silver 25, Gold 50. Gold ones are
+announced to everyone. The page also shows this run's milestones. Every one is listed
+in [🎖️ Achievements](achievements.md).
 
 ## Tips
 

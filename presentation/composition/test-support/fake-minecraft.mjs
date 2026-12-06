@@ -234,6 +234,18 @@ export function createPlayer(id, name) {
     addLevels(levels) {
       this.level = Math.max(0, this.level + levels);
     },
+    // Experience points: the fake only adds them up.
+    xp: 0,
+    addExperience(points) {
+      this.xp += points;
+      return this.xp;
+    },
+    getHeadLocation() {
+      return { x: this.location.x, y: this.location.y + 1.6, z: this.location.z };
+    },
+    getEffects() {
+      return [...this.effects].map(id => ({ typeId: id, amplifier: 0 }));
+    },
     sendMessage(text) {
       this.messages.push(text);
     },
@@ -297,6 +309,7 @@ export const world = {
     worldLoad: signal(), playerSpawn: signal(), entityDie: signal(), playerLeave: signal(),
     itemUse: signal(), entitySpawn: signal(), playerBreakBlock: signal(), playerPlaceBlock: signal(), entityHurt: signal(),
     playerInteractWithBlock: signal(), playerDimensionChange: signal(),
+    itemCompleteUse: signal(), playerInteractWithEntity: signal(), dataDrivenEntityTrigger: signal(),
   },
   beforeEvents: {
     playerBreakBlock: signal(), playerInteractWithBlock: signal(), playerInteractWithEntity: signal(), playerPlaceBlock: signal(),

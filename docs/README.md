@@ -35,7 +35,7 @@ Everything about Gumdum Skyblock, in one place. Pick the shelf that fits you.
 |---|---|---|
 | 📦 | [Installing](installing.md) | Downloads, Quick Install, Full Install, upgrades, manual steps |
 | 🔧 | [Server operations](server-operations.md) | How islands and expeditions are built and cleared, world settings, console tools, report lines, saved data, backups |
-| 📣 | [Skyblock Herald](herald.md) | Optional Discord posts for joins, deaths, milestones, and top-tier generators |
+| 📣 | [Skyblock Herald](herald.md) | Optional Discord posts for joins, deaths, milestones, Gold achievements, and top-tier generators |
 
 ## 🧩 The add-ons
 
@@ -44,6 +44,7 @@ Every feature is its own add-on, and they all share the Gumdum Realm Book.
 | | Add-on | What it adds | Read more |
 |---|---|---|---|
 | 🏝️ | `gumdum_skyblock_main` | The game mode: your own islands, Survival and Hardcore, the Realm Book, milestones. The others need it. | [How to play](playing.md) |
+| 🏅 | `gumdum_skyblock_achievements` | 98 achievements, Skyblock's and Minecraft's, kept for good, each paying XP once | [Achievements](achievements.md) |
 | 🏆 | `gumdum_skyblock_challenges` | Challenges, daily rewards, and the starter kit | [Challenges](challenges.md) |
 | ⛏️ | `gumdum_skyblock_generators` | Cobblestone generators that make ore, in five tiers | [Ore generators](generators.md) |
 | 🛡️ | `gumdum_skyblock_protection` | Only you and your team can build on your islands; invites and roles | [Your team](playing.md#your-team) |

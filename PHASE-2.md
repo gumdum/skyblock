@@ -88,9 +88,10 @@ alike; the tracker can be switched on and off in the Realm Book.
 Asked for: separate add-ons named `gumdum_skyblock_<name>` that appear in the same
 Realm Book. Proposed designs, waiting for Gumdum's approval:
 
-- [ ] `gumdum_skyblock_achievements`. Gumdum chose Skyblock first, with a little XP
-  for each (2026-12-06, option A): see "Achievements: design" below, waiting for his
-  approval. Achievements across Gumdum servers (the earlier proposal: a small
+- [x] `gumdum_skyblock_achievements` release 1 (0.1.0): Gumdum chose Skyblock first,
+  with a little XP for each (2026-12-06, option A), and approved the design with all
+  three recommended answers: see "Achievements: design" below. Built and tested
+  locally; not on the server yet. Achievements across Gumdum servers (the earlier proposal: a small
   server-side program reading each game's report lines) stay a later step.
 - [ ] `gumdum_skyblock_economy`. Proposal, built in this order, one release each:
   (1) island coins earned from milestones, daily play, and selling to the shop;
@@ -292,7 +293,7 @@ add-on.
 
 ---
 
-## Achievements: design (Gumdum chose option A with XP rewards, 2026-12-06; waiting for approval)
+## Achievements: design (Gumdum chose option A with XP rewards and approved it, 2026-12-06)
 
 Asked for: all of Minecraft's achievements, and Skyblock ones such as your first sapling
 falling. Gumdum chose option A: Skyblock first, in a new add-on, with the vanilla
@@ -319,12 +320,12 @@ gives a little XP.
   line).
 - **XP (proposal):** Bronze 10 points, Silver 25, Gold 50, given as experience points,
   not levels, so achievements help with Rank Up without paying for it (Rank Up costs 10
-  to 40 levels; 50 points takes a new player from level 0 to about level 7). Minecraft's
+  to 40 levels; 50 points takes a new player from level 0 to level 4). Minecraft's
   achievements are mostly Bronze; the hard ones (Sniper Duel, Overkill, Sleep with the
   Fishes) Silver; the bosses and the End (The Deep End, The Beginning., The End.,
   Over-Overkill, Cover me in debris, Passing the Time) Gold. Release 1 holds 98
-  achievements (72 from Minecraft, 26 Skyblock), worth about 1,800 points in all: level
-  0 to about 33 if none were spent, spread over a whole game.
+  achievements (72 from Minecraft, 26 Skyblock), worth 1,625 points in all: level
+  0 to 31 if none were spent, spread over a whole game.
 - **Lifetime, paid once (proposal):** achievements belong to the player, not the run:
   a Hardcore death or Start Over keeps them and never pays their XP again, so Start Over
   cannot farm XP. Milestones stay per run, exactly as today, and are shown on the same
@@ -422,7 +423,7 @@ whether the piglin was angry).
   property store; XP through `addExperience`.
 - `presentation/`: the composition root and the Realm Book page through the module
   contract.
-- Companion contract 1.4.0: three new facts, published by script only, like the others:
+- Companion contract 1.5.0 (1.4.0 was already taken by the challenge ranks): three new facts, published by script only, like the others:
   `milestone_fact` (main: a player's milestones this run), `generator_fact` (generators:
   first block, first ore, upgrades), and `expedition_fact` (expeditions: entered an
   expedition, dug up the treasure, took a villager home). Main 0.1.11, generators 0.1.4,
@@ -444,6 +445,31 @@ whether the piglin was angry).
 2. XP: Bronze 10, Silver 25, Gold 50 experience points (recommended), or another amount.
 3. Announcements: Gold to everyone and Discord, Bronze and Silver to the player only
    (recommended), or all of them to everyone.
+
+### Build status (built 2026-12-06)
+
+Gumdum approved the design with all three recommended answers (lifetime achievements
+with XP paid once, milestones still per run; Bronze 10, Silver 25, Gold 50 experience
+points; Gold to everyone and Discord). Built and tested locally; not on the server yet.
+
+- `gumdum_skyblock_achievements` 0.1.0, main 0.1.11, generators 0.1.4, expeditions
+  0.10.0, companion contract 1.5.0, and the Herald's `achievement` line.
+- Release 1 holds 98 achievements worth 1,625 points; the domain tests check the
+  Minecraft lists add up to the Wiki's 130 (72 + 36 later + 21 left out + Adventuring
+  Time, adapted).
+- Changes from the design while building: each Minecraft achievement keeps its own
+  words from the Wiki's Bedrock table, with a short "Here:" note where the add-on sees
+  something else (Taking Inventory on the first visit; I've got a bad feeling about
+  this for drinking an Ominous Bottle, as Bedrock awards it; Careful restoration for
+  carrying a Decorated Pot, since add-ons cannot read a pot's sherds; Me Gold! and
+  Ahoy! on the Shipwreck expedition). Taming uses Bedrock's tame and trust entity
+  events; a baby counts for the nearest player within 8 blocks; an iron golem or the
+  wither for everyone within 50.
+- Still to check on a throwaway server (BDS 1.26.66.1): the eaten-item, tame, and
+  trust events; a dropped item's contents; potion effect ids; the cause Bedrock gives a
+  built iron golem and wither (a golem a village makes near you may count too); a sea
+  pickle placed into a cluster; an arrow's and a reflected fireball's killer; and the
+  mace's damage number.
 
 ## Ore generators: design (Gumdum chose option C, 2026-12-04)
 

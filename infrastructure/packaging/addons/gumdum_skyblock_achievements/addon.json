@@ -1,0 +1,6 @@
+{
+  "name": "gumdum_skyblock_achievements",
+  "title": "Gumdum Skyblock Achievements",
+  "entry": "presentation/composition/achievements/main.js",
+  "version_file": "presentation/composition/achievements/version.js"
+}

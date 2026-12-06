@@ -28,6 +28,7 @@ import {
 import { createExpeditions } from '../../../application/use-cases/expeditions/expeditions.js';
 import { createInstanceBuilder } from '../../../application/use-cases/expeditions/instance-builder.js';
 import { createVillagerTrips } from '../../../application/use-cases/expeditions/villager-trips.js';
+import { createExpeditionFacts } from '../../../application/use-cases/expeditions/expedition-facts.js';
 import { UNINVITED_VISITORS, findExpedition } from '../../../domain/expeditions/expedition-catalog.js';
 import { isExpeditionGround, isOnIsland } from '../../../domain/expeditions/expedition-island.js';
 import { isRingComplete, isRingFrame, portalSteps } from '../../../domain/expeditions/end-portal.js';
@@ -130,6 +131,7 @@ function start() {
       tell(instance.startedBy, '§cThat expedition could not be built this time. Try its gate again in a few minutes.');
     },
   });
+  const expeditionFacts = createExpeditionFacts({ companionBus: bus }, { treasureAt: expeditions.treasureAt });
 
   function attempt(player, action) {
     try {
@@ -204,6 +206,7 @@ function start() {
       const moved = villagers.filter(villager => sendVillager(villager, spot, overworld, log)).length;
       attempt(player, () => trips.charge({ playerId: player.id, count: moved }));
       if (moved) {
+        expeditionFacts.villagersHome(player.id);
         player.sendMessage(say(`§a${moved === 1 ? 'Your villager is' : `Your ${moved} villagers are`} at your spawn point. §7Paid ${trips.quote({ playerId: player.id, count: moved }).text}.`));
         log.info(`${player.name} took ${moved} villager${moved === 1 ? '' : 's'} home.`);
       }
@@ -245,6 +248,7 @@ function start() {
       const entry = attempt(player, () => expeditions.enter({ playerId: player.id, index, onGround: player.isOnGround === true, skipWarning }));
       if (entry && mover.move(player, entry.arrival, { dimension: overworld })) {
         padOf.set(player.id, 'arrived');
+        expeditionFacts.entered(player.id, entry.instance.expeditionId);
         player.sendMessage(say(`§aWelcome to the ${findExpedition(entry.instance.expeditionId).title}. §7Stand on the lodestone pads to leave.`));
         if (entry.bound) {
           log.info(`${player.name} is now bound to ${entry.instance.ownerName}'s ${entry.instance.expeditionId} in square ${entry.instance.index}.`);
@@ -332,6 +336,13 @@ function start() {
       }
     }
   }, MOB_CHECK_TICKS);
+
+  // ---- the shipwreck's buried treasure, opened ---------------------------------------------------
+  world.afterEvents.playerInteractWithBlock.subscribe(({ block, player }) => {
+    if (block?.typeId === 'minecraft:chest' && player && block.dimension?.id === OVERWORLD) {
+      expeditionFacts.openedChest({ playerId: player.id, position: block.location, dimensionId: OVERWORLD });
+    }
+  });
 
   // ---- the stronghold's End portal -------------------------------------------------------------
   world.afterEvents.playerInteractWithBlock.subscribe(({ block }) => {

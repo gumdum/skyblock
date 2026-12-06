@@ -83,3 +83,8 @@ export function earnedMilestones({ held, standingOnThemeId, itemIds, hardcoreDay
   }
   return earned;
 }
+
+// How many biome islands a run's milestones say the player reached.
+export function islandsReached(milestones) {
+  return (milestones ?? []).filter(id => typeof id === 'string' && id.startsWith(VISIT_PREFIX) && id !== ALL_ISLANDS_MILESTONE).length;
+}

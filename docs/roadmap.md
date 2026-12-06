@@ -65,6 +65,12 @@
   puzzle guarding two chests. 0.9.0 opens the Ocean Monument gate at the Master
   rank: a prismarine monument in a walled lagoon, with three elder guardians,
   guardians, a sponge room, and eight gold blocks in its core.
+- `gumdum_skyblock_achievements` 0.1.0: 98 lifetime achievements (26 Skyblock, 72
+  Minecraft), each paying XP once (Bronze 10, Silver 25, Gold 50), with Gold ones
+  announced and posted by the Herald; main 0.1.11, generators 0.1.4, and expeditions
+  0.10.0 publish the new milestone, generator, and expedition facts (companion contract
+  1.5.0). Built 2026-12-06; not yet on Gumdum's server (see
+  [Achievements](achievements.md)).
 
 ## Planned
 
@@ -77,7 +83,8 @@ its own `gumdum_skyblock_<name>` add-on.
 
 ### Separate add-ons
 
-- `gumdum_skyblock_achievements`: achievements across Gumdum servers.
+- Achievements across Gumdum servers, and Minecraft's 36 achievements still to come
+  (see [Achievements](achievements.md#-coming-in-a-later-release-36)).
 - `gumdum_skyblock_economy`: island coins, a shop, player trading, and an auction house.
 - A Skyblock-style Nether.
 - More expeditions: woodland mansion and ancient city.

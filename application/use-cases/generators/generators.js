@@ -1,15 +1,34 @@
 // Ore generator use cases: the Generators page's view, upgrading, and deciding what a freshly
-// formed generator block becomes. Owners and runs come from gumdum_skyblock_main's facts.
+// formed generator block becomes. Owners and runs come from gumdum_skyblock_main's facts. A
+// GENERATOR_FACT tells the other companion add-ons about an owner's first block and first ore
+// since startup, and every tier change.
 import { emptyGeneratorRecord, forRun, tierForSlot, upgradeProgress, upgradeGenerator } from '../../../domain/generators/generator-record.js';
 import { MAX_TIER, tierInfo, rollGeneratorBlock, nextUpgrade } from '../../../domain/generators/generator-tiers.js';
 import { isGeneratorSpot } from '../../../domain/generators/generator-spot.js';
 import { claimSlotAt } from '../../../domain/protection/island-claims.js';
 import { DomainError } from '../../../domain/shared/errors/domain-error.js';
 import { requireGeneratorPorts } from '../../ports/generator-ports.js';
+import { GENERATOR_FACT_ROUTE, generatorFactOf } from '../../ports/skyblock-companion-contract.js';
 
 export function createGenerators(ports) {
   requireGeneratorPorts(ports);
   const { generatorRecords, playerFacts, claims, carried, random, reporter } = ports;
+  const companionBus = ports.companionBus ?? null;
+  // The first-block and first-ore facts already sent for each owner since startup.
+  const announced = new Map();
+
+  function publish(record, event) {
+    companionBus?.publish(GENERATOR_FACT_ROUTE, generatorFactOf({ playerId: record.playerId, run: record.run, event, tier: record.tier }));
+  }
+
+  function announceOnce(record, event) {
+    const sent = announced.get(record.playerId) ?? new Set();
+    if (!sent.has(event)) {
+      sent.add(event);
+      announced.set(record.playerId, sent);
+      publish(record, event);
+    }
+  }
 
   const activeFact = playerId => {
     const fact = playerFacts.get(playerId);
@@ -64,6 +83,7 @@ export function createGenerators(ports) {
       const result = upgradeGenerator(record, counts);
       carried.take(playerId, result.take);
       generatorRecords.save(result.record);
+      publish(result.record, 'tier');
       reporter.report({ event: 'generator_tier', name: fact.name, mode: fact.mode, tier: result.tier.tier, tierName: result.tier.name });
       return result.tier;
     },
@@ -102,8 +122,22 @@ export function createGenerators(ports) {
       if (!claim) {
         return null;
       }
-      const tier = tierForSlot(generatorRecords.get(claim.ownerId), claim.slot);
-      return rollGeneratorBlock(tier, random.next());
+      const record = generatorRecords.get(claim.ownerId);
+      const tier = tierForSlot(record, claim.slot);
+      const ore = rollGeneratorBlock(tier, random.next());
+      const owner = record ?? emptyGeneratorRecord(claim.ownerId);
+      announceOnce(owner, 'formed');
+      if (ore) {
+        announceOnce(owner, 'ore');
+      }
+      return ore;
+    },
+
+    // Every owner's tier, for a companion that asked for every fact.
+    publishTiers() {
+      for (const record of generatorRecords.all?.() ?? []) {
+        publish(record, 'tier');
+      }
     },
   });
 }

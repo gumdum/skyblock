@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Skyblock Herald: posts Skyblock joins, leaves, deaths, milestones, and Hardcore moments to
-Discord as the Herald bot, and keeps a small "who is online" file for a website.
+"""Skyblock Herald: posts Skyblock joins, leaves, deaths, milestones, Gold achievements, and
+Hardcore moments to Discord as the Herald bot, and keeps a small "who is online" file for a website.
 
 It only reads the Skyblock server's journal. The game pack writes one structured line per
 event (GUMDUM_SKYBLOCK_REPORT v=1 {json}); joins and leaves come from the server's own log
@@ -321,6 +321,13 @@ def render_report(report, at):
             tier_name = str(report.get("tierName") or "top")
             return Announcement(key, f"⛏️ {name} upgraded their ore generator to the top tier, **{tier_name}**. Diamonds incoming.", at)
         return None
+    if event == "achievement":
+        # Bronze and Silver stay in the game; Gold goes to Discord (Gumdum, 2026-12-06). Several
+        # can arrive at once, so each keeps its own key.
+        if report.get("medal") != "gold":
+            return None
+        title = str(report.get("title") or report.get("id") or "an achievement")
+        return Announcement(f"{key}:{report.get('id')}", f"🥇 {name} earned the Gold achievement **{title}**.", at)
     if event == "run_start":
         if hardcore:
             return Announcement(key, f"🏝️ {name} started a **Hardcore** run. Good luck up there.", at)

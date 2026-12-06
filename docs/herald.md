@@ -7,6 +7,7 @@ The Skyblock Herald posts Skyblock activity to a Discord channel:
 - 🟢 joins and 🔴 leaves (with play time),
 - 💀 deaths, and ☠️ the end of Hardcore runs,
 - 🏆 milestones,
+- 🥇 Gold achievements (Bronze and Silver stay in the game),
 - ⛏️ ore generators reaching the top tier,
 - ☠️ players going Hardcore, and new Hardcore runs.
 

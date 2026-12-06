@@ -1,7 +1,7 @@
 // Runs gumdum_skyblock_main and every companion add-on together against a fake Bedrock, the way a
 // server with the whole set installed would: protection, waypoints with the tracker switch,
-// challenges with the daily reward and starter kit, ore generators, and hardcore hearts, all
-// talking over the companion contract.
+// challenges with the daily reward and starter kit, ore generators, hardcore hearts, teams,
+// expeditions, and achievements, all talking over the companion contract.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
@@ -22,6 +22,7 @@ await import('./generators/main.js');
 await import('./hardcore-hearts/main.js');
 await import('./teams/main.js');
 await import('./expeditions/main.js');
+await import('./achievements/main.js');
 const { slotCenter } = await import('../../domain/island-grid/archipelago-slots.js');
 const { standingBlocks } = await import('../../domain/teams/island-warp.js');
 const { HEARTS_MARKER, HEARTS_OFF } = await import('../hud/hardcore-hearts-token.js');
@@ -47,6 +48,9 @@ async function until(predicate, limit = 3000) {
 }
 
 const plain = text => String(text ?? '').replace(/§./g, '');
+// The Realm Book's buttons: Skyblock first, then the companion add-ons by label, then Help.
+const HUB = ['Skyblock', 'Achievements', 'Challenges', 'Expeditions', 'Island Team', 'Ore Generator', 'Visit Islands', 'Waypoints', 'Help'];
+const hub = label => ({ selection: HUB.indexOf(label) });
 let pat;
 let sam;
 
@@ -77,7 +81,7 @@ test('the Realm Book lists the companion add-ons after Skyblock', async () => {
   await until(() => fake.shownForms.some(form => form.title.includes('Gumdum Realm Book')));
   const hub = fake.shownForms.findLast(form => form.title.includes('Gumdum Realm Book'));
   const labels = hub.parts.filter(part => part.type === 'button').map(part => plain(part.args[0]).split('\n')[0]);
-  assert.deepEqual(labels, ['Skyblock', 'Challenges', 'Expeditions', 'Island Team', 'Ore Generator', 'Visit Islands', 'Waypoints', 'Help']);
+  assert.deepEqual(labels, HUB);
 });
 
 test('only the owner can build on their islands until they trust someone', async () => {
@@ -95,7 +99,7 @@ test('only the owner can build on their islands until they trust someone', async
   assert.equal(owner.cancel, false);
 
   // Pat: book -> Island Team -> Invite a Player -> Sam as member -> (page again) close.
-  fake.formAnswers.push({ selection: 3 }, { selection: 0 }, { formValues: [undefined, 0, 0] }, 'close');
+  fake.formAnswers.push(hub('Island Team'), { selection: 0 }, { formValues: [undefined, 0, 0] }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Invite sent: Sam')));
   const invited = blockEvent(sam, onPats);
@@ -103,7 +107,7 @@ test('only the owner can build on their islands until they trust someone', async
   assert.equal(invited.cancel, true, 'an invite alone gives no access');
   assert.ok(sam.messages.some(text => plain(text).includes('Pat invited you')));
   // Sam: book -> Island Team -> Invites -> Pat's Team -> Join -> (page again) close.
-  fake.formAnswers.push({ selection: 3 }, { selection: 0 }, { selection: 0 }, { selection: 0 }, 'close');
+  fake.formAnswers.push(hub('Island Team'), { selection: 0 }, { selection: 0 }, { selection: 0 }, 'close');
   openBook(sam);
   await until(() => sam.messages.some(text => plain(text).includes("You joined Pat's team")));
   assert.ok(pat.messages.some(text => plain(text).includes('Sam joined your team')));
@@ -147,12 +151,12 @@ test('visitors warp to an open island, get kicked and banned, and teams chat', a
   fake.blocks.set(`${spot.head.x},${spot.head.y},${spot.head.z}`, 'minecraft:air');
   const warpSpot = { ...pat.location };
   lee.isOnGround = true;
-  fake.formAnswers.push({ selection: 5 }, { selection: 0 }, { selection: 0 }, 'close');
+  fake.formAnswers.push(hub('Visit Islands'), { selection: 0 }, { selection: 0 }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Warp set')));
 
   // Lee: book -> Visit Islands -> (Your Island, then) Pat's Island, and stands still.
-  fake.formAnswers.push({ selection: 5 }, { selection: 1 });
+  fake.formAnswers.push(hub('Visit Islands'), { selection: 1 });
   openBook(lee);
   await until(() => lee.messages.some(text => plain(text).includes("Warping to Pat's island")));
   const visitPage = fake.shownForms.findLast(form => form.player === 'Lee' && form.title.includes('Visit Islands'));
@@ -167,13 +171,13 @@ test('visitors warp to an open island, get kicked and banned, and teams chat', a
   assert.equal(visiting.cancel, true, 'visitors cannot build');
 
   // Pat: book -> Visit Islands -> Your Island -> Visitors -> Lee -> Kick.
-  fake.formAnswers.push({ selection: 5 }, { selection: 0 }, { selection: 3 }, { selection: 0 }, { selection: 1 }, 'close');
+  fake.formAnswers.push(hub('Visit Islands'), { selection: 0 }, { selection: 3 }, { selection: 0 }, { selection: 1 }, 'close');
   openBook(pat);
   await until(() => plain(lee.messages.at(-1)).includes('sent you back to the lobby'));
   assert.deepEqual(lee.location, { x: 0.5, y: 64, z: 0.5 });
 
   // Pat: book -> Visit Islands -> Your Island -> Ban a Player -> Lee; then Lee bridges back in.
-  fake.formAnswers.push({ selection: 5 }, { selection: 0 }, { selection: 4 }, { formValues: [undefined, 0] }, 'close');
+  fake.formAnswers.push(hub('Visit Islands'), { selection: 0 }, { selection: 4 }, { formValues: [undefined, 0] }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes("Lee is banned from Pat's island")));
   lee.location = { ...warpSpot };
@@ -193,7 +197,7 @@ test('visitors warp to an open island, get kicked and banned, and teams chat', a
 
 test('a saved waypoint shows on the display and the Realm Book switch hides it', async () => {
   // Book -> Waypoints -> Save This Spot -> name it -> (page again) close.
-  fake.formAnswers.push({ selection: 6 }, { selection: 1 }, { formValues: [undefined, 'Iron Island'] }, 'close');
+  fake.formAnswers.push(hub('Waypoints'), { selection: 1 }, { formValues: [undefined, 'Iron Island'] }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Saved Iron Island')));
   pat.location = { x: pat.location.x, y: pat.location.y, z: pat.location.z - 30 };
@@ -202,7 +206,7 @@ test('a saved waypoint shows on the display and the Realm Book switch hides it',
   assert.ok(plain(pat.actionBar).includes('XYZ'), 'the tracker joins the normal display line');
 
   // Book -> Waypoints -> Tracker: On (turns it off) -> (page again: switch, save, Iron Island, Back) Back -> (hub) close.
-  fake.formAnswers.push({ selection: 6 }, { selection: 0 }, { selection: 3 }, 'close');
+  fake.formAnswers.push(hub('Waypoints'), { selection: 0 }, { selection: 3 }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Tracker off')));
   await until(() => !plain(pat.actionBar).includes('⚑'), 200);
@@ -223,7 +227,7 @@ test('first-run players get a starter kit, a daily reward, and challenge rewards
   await until(() => plain(pat.actionBar).includes('Daily reward ready'), 100);
 
   // Book -> Challenges -> Daily Reward -> (page again) close.
-  fake.formAnswers.push({ selection: 1 }, { selection: 0 }, 'close');
+  fake.formAnswers.push(hub('Challenges'), { selection: 0 }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Day 1 reward: Bread ×4')));
   assert.equal(carried(pat, 'minecraft:bread'), 10);
@@ -236,7 +240,7 @@ test('first-run players get a starter kit, a daily reward, and challenge rewards
 
   // Book -> Challenges -> Sprout -> Timber (after Rank Up), holding 16 logs -> (Sprout again) close.
   pat.items[20] = new fake.ItemStack('minecraft:oak_log', 16);
-  fake.formAnswers.push({ selection: 1 }, { selection: 1 }, { selection: 1 }, 'close');
+  fake.formAnswers.push(hub('Challenges'), { selection: 1 }, { selection: 1 }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Challenge complete: Timber!')));
   assert.equal(carried(pat, 'minecraft:bone_meal'), 8);
@@ -284,7 +288,7 @@ test('a generator on your island sometimes makes ore, and upgrading takes the co
   pat.items[29] = new fake.ItemStack('minecraft:coal', 40);
   pat.items[30] = new fake.ItemStack('minecraft:iron_ingot', 16);
   // Book -> Ore Generator -> Upgrade -> confirm -> (page again) close.
-  fake.formAnswers.push({ selection: 4 }, { selection: 0 }, { selection: 0 }, 'close');
+  fake.formAnswers.push(hub('Ore Generator'), { selection: 0 }, { selection: 0 }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Your generator is now Tier 2 Copper')));
   assert.equal(carried(pat, 'minecraft:cobblestone'), 0);
@@ -334,7 +338,7 @@ test('a player travels to Expedition Island, opens a gate with challenges, and r
   sam.isOnGround = true;
   const home = { ...sam.location };
   // Book -> Expeditions -> Travel to Expedition Island.
-  fake.formAnswers.push({ selection: 2 }, { selection: 0 });
+  fake.formAnswers.push(hub('Expeditions'), { selection: 0 });
   openBook(sam);
   await until(() => sam.messages.some(text => plain(text).includes('Welcome to Expedition Island')));
   assert.ok(near(sam.location, ISLAND_ARRIVAL));
@@ -408,7 +412,7 @@ test('a player travels to Expedition Island, opens a gate with challenges, and r
   sam.location = on(layout.exitPad[1]);
   await until(() => near(sam.location, gateLayout('dungeon').returnSpot));
   // Return takes Sam home.
-  fake.formAnswers.push({ selection: 2 }, { selection: 0 });
+  fake.formAnswers.push(hub('Expeditions'), { selection: 0 });
   openBook(sam);
   await until(() => near(sam.location, home));
   sam.isOnGround = false;
@@ -460,7 +464,7 @@ test('the village: two villagers on the exit pad go to Sam\'s spawn point, paid 
   const home = { ...sam.location };
   const ranked = [...challengesIn('sprout'), ...challengesIn('settler')].map(entry => entry.id);
   fake.system.sendScriptEvent('gumdum_skyblock:challenge_fact', JSON.stringify({ playerId: sam.id, run: 1, completed: ranked, ranks: ['sprout', 'settler'] }));
-  fake.formAnswers.push({ selection: 2 }, { selection: 0 });
+  fake.formAnswers.push(hub('Expeditions'), { selection: 0 });
   openBook(sam);
   await until(() => near(sam.location, ISLAND_ARRIVAL));
   // Start Your Village, then Enter it (Sam turned the warning off in the dungeon).
@@ -510,7 +514,7 @@ test('the village: two villagers on the exit pad go to Sam\'s spawn point, paid 
   fake.formAnswers.push({ selection: 0 });
   sam.location = on(layout.exitPad[1]);
   await until(() => near(sam.location, gateLayout('village').returnSpot));
-  fake.formAnswers.push({ selection: 2 }, { selection: 0 });
+  fake.formAnswers.push(hub('Expeditions'), { selection: 0 });
   openBook(sam);
   await until(() => near(sam.location, home));
   sam.isOnGround = false;
@@ -533,6 +537,53 @@ test('an operator test copy of the pillager outpost brings its captain, its alla
   assert.equal(fake.world.getDimension().getBlock({ x: centre.x, y: 63, z: centre.z })?.typeId, 'minecraft:cobblestone');
   fake.system.sendScriptEvent('skyblock_expeditions:end', '');
   await fake.advanceTicks(2);
+});
+
+test('achievements: the first visit, a sapling falling on a team island, a Gold for everyone, and the page', async () => {
+  const said = player => player.messages.map(plain);
+  const overworld = { id: 'minecraft:overworld' };
+  assert.ok(said(pat).some(text => text.includes('Achievement earned: Taking Inventory')), 'every player gets it on their first visit');
+  assert.ok(said(pat).some(text => text.includes('Achievement earned: Into the Void')), "Pat's Hardcore fall into the void");
+  assert.ok(sam.xp >= 10, 'its XP is paid as experience points');
+
+  // A sapling drops on Sam's own island: Sam's achievement, and nobody else's.
+  const home = { ...sam.location };
+  const drop = itemId => fake.world.afterEvents.entitySpawn.fire({
+    cause: 'Spawned',
+    entity: { typeId: 'minecraft:item', isValid: true, location: home, dimension: overworld, getComponent: () => ({ itemStack: { typeId: itemId } }) },
+  });
+  drop('minecraft:dirt');
+  assert.ok(!said(sam).some(text => text.includes('Something to Grow On')), 'dirt is not a sapling');
+  const xpBefore = sam.xp;
+  drop('minecraft:birch_sapling');
+  drop('minecraft:oak_sapling');
+  assert.equal(said(sam).filter(text => text.includes('Achievement earned: Something to Grow On')).length, 1, 'once');
+  assert.equal(sam.xp, xpBefore + 10);
+
+  // A Gold medal is announced to everyone.
+  const chatBefore = fake.chat.length;
+  fake.world.afterEvents.entityDie.fire({
+    deadEntity: { typeId: 'minecraft:elder_guardian', location: { ...home, x: home.x + 3 }, getComponent: () => undefined },
+    damageSource: { cause: 'entityAttack', damagingEntity: sam },
+  });
+  assert.ok(fake.chat.slice(chatBefore).some(text => plain(text).includes('Sam earned the Gold achievement The Deep End')));
+
+  // A player sending a fact by hand is ignored.
+  sam.runCommand('scriptevent gumdum_skyblock:generator_fact {"playerId":"-2","run":1,"event":"tier","tier":5}');
+  await fake.advanceTicks(2);
+  assert.ok(!said(sam).some(text => text.includes('Gem Generator')));
+
+  // Realm Book -> Achievements -> Skyblock: the earned ones first, with their medals.
+  fake.formAnswers.push(hub('Achievements'), { selection: 0 }, 'close');
+  openBook(sam);
+  await until(() => fake.shownForms.some(form => plain(form.title) === 'Skyblock'));
+  const page = fake.shownForms.findLast(form => plain(form.title) === 'Achievements');
+  const summary = plain(page.parts.find(part => part.type === 'body').args[0]);
+  assert.match(summary, /Earned  \d+\/98  Gold  1/);
+  const skyblock = plain(fake.shownForms.findLast(form => plain(form.title) === 'Skyblock').parts.find(part => part.type === 'body').args[0]);
+  assert.match(skyblock, /\+ Something to Grow On  Bronze/);
+  assert.match(skyblock, /- Breaking New Ground  Silver \+25 XP/);
+  assert.match(skyblock, /- \?\?\?  Bronze/, 'Clean Slate is still a secret for Sam');
 });
 
 test.after(() => {

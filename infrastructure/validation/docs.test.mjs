@@ -1,4 +1,4 @@
-// The player docs list every challenge, reward, and milestone. This keeps them in step with the
+// The player docs list every challenge, reward, milestone, and achievement. This keeps them in step with the
 // game, and checks that every relative link in the docs points at a file that exists.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,6 +14,8 @@ import { ITEM_MILESTONES, HARDCORE_STREAKS, ALL_ISLANDS_MILESTONE, visitMileston
 import { rewardText, itemLabel } from '../../presentation/forms/challenges-forms.js';
 import { GENERATOR_TIERS, BASE } from '../../domain/generators/generator-tiers.js';
 import { percent } from '../../presentation/forms/generators-forms.js';
+import { ACHIEVEMENTS } from '../../domain/achievements/achievement-catalog.js';
+import { MINECRAFT_LATER, MINECRAFT_LEFT_OUT } from '../../domain/achievements/minecraft-achievements.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = path => readFileSync(join(ROOT, path), 'utf8');
@@ -49,6 +51,22 @@ test('docs/achievements.md lists every milestone', () => {
   }
   assert.ok(doc.includes(`there are **${ids.length}**`) || doc.includes(`There are **${ids.length}**`), `the page should say there are ${ids.length}`);
   assert.ok(read('docs/README.md').includes(`All ${ids.length} milestones`));
+});
+
+test('docs/achievements.md lists every achievement with its medal, and the Minecraft ones left for later', () => {
+  const doc = read('docs/achievements.md');
+  const medals = { bronze: '🥉 Bronze', silver: '🥈 Silver', gold: '🥇 Gold' };
+  const rows = doc.split('\n').filter(line => line.startsWith('| '));
+  for (const achievement of ACHIEVEMENTS) {
+    const name = achievement.name.replace(/\|/g, '\\|');
+    const row = rows.find(line => line.startsWith(`| ${name} |`) || line.startsWith(`| ${name} *(secret)* |`));
+    assert.ok(row, `missing ${achievement.name}`);
+    assert.ok(row.endsWith(`| ${medals[achievement.medal]} |`), `${achievement.name} should be ${achievement.medal}`);
+  }
+  for (const name of [...MINECRAFT_LATER, ...MINECRAFT_LEFT_OUT]) {
+    assert.ok(doc.includes(name), `missing ${name}`);
+  }
+  assert.ok(doc.includes(`**${ACHIEVEMENTS.length}** of them`));
 });
 
 test('docs/generators.md lists every tier\'s odds and cost exactly', () => {

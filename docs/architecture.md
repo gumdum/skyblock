@@ -31,6 +31,7 @@ infrastructure/packaging/addons/
     behavior-pack/      manifest, items, icon (scripts are added by the build)
     resource-pack/      manifest, textures
     world-template/     void level.dat and levelname.txt for the .mcworld
+  gumdum_skyblock_achievements/      behavior pack only
   gumdum_skyblock_challenges/        behavior pack only
   gumdum_skyblock_generators/        behavior pack only
   gumdum_skyblock_protection/        behavior pack only
@@ -68,7 +69,10 @@ read-only copies:
 | `gumdum_skyblock:archipelago_fact` | main → companions | an archipelago's slot, owner, and whether it is retired |
 | `gumdum_skyblock:team_fact` | protection → companions | an owner's team: each member's id, name, and role (member or co-owner), since contract 1.2.0 |
 | `gumdum_skyblock:challenge_fact` | challenges → companions | the challenges a player finished on their current run, since contract 1.3.0 |
-| `gumdum_skyblock:facts_request` | companion → main, protection, and challenges | "send everything again" (sent at companion start) |
+| `gumdum_skyblock:milestone_fact` | main → companions | the milestones on a player's current run, since contract 1.5.0 |
+| `gumdum_skyblock:generator_fact` | generators → companions | an owner's generator: its first block and first ore since startup, and its tier, since contract 1.5.0 |
+| `gumdum_skyblock:expedition_fact` | expeditions → companions | a player entered an expedition, opened the shipwreck's buried chest, or took villagers home, since contract 1.5.0 |
+| `gumdum_skyblock:facts_request` | companion → main, protection, challenges, and generators | "send everything again" (sent at companion start) |
 | `gumdum_skyblock:hud_segment` | companion → main | one line for main's on-screen display, kept 3 seconds unless refreshed |
 | `gumdum_skyblock:book_open` | player → main | reopen the Realm Book hub (a companion page's Back button) |
 
@@ -106,6 +110,17 @@ rule. Players' copies are never cleared; `expedition-bindings.js` decides who ma
 which copy (the first one entered, for good, until a Hardcore death), and only the
 operator's test copies and failed builds are cleared, in 48-block tiles. Gates open
 from the challenges add-on's `challenge_fact`, matched to the player's current run.
+Achievements (`domain/achievements/`) turns everything into plain evidence: a kind
+(`look`, `kill`, `place`, `generator`, ...) and a few fields. Each achievement's rule
+says which kind it reads and what the evidence must show (`on`, `count`, or `distinct`,
+with conditions such as `min`, `allOf`, and `oneSetOf`), and `evidence-facts.js` adds
+the Minecraft knowledge an adapter should not hold (a crop at full growth, a mob's own
+head). The player's record is for life and pays each achievement's XP once. Its
+adapter (`infrastructure/bedrock/achievements/achievement-senses.js`) only reports what
+Bedrock saw, plus a once-a-second look at each player's inventory, armour, effects,
+and water; the use case adds whether a place is the player's own islands, from
+`archipelago_fact` and `team_fact`.
+
 The domain also decides which spawned mobs are wild (`removesSpawnedMob`: only the
 add-on's own tagged monsters, trial spawner monsters, bred animals, and anything not a
 living mob stay), where the locked exit arch stands (`exitArchBounds`), and which
