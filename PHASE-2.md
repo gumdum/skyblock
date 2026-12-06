@@ -262,8 +262,12 @@ add-on.
 - [ ] Gumdum checks the Desert Temple in game: the gate opening at the Builder rank,
   the temple's look, the shaft under the blue terracotta, the four chests' loot, the
   TNT trap going off when the plate is stepped on, and the sand refusing to break.
-- [ ] Later expeditions: jungle temple, ocean monument (0.8.x), then woodland mansion
-  and ancient city.
+- [x] Expeditions 0.8.0: the Jungle Temple at the Builder rank (see "Jungle Temple"
+  below). Built and tested in source; not packaged or deployed yet.
+- [ ] Gumdum checks the Jungle Temple in game: the gate at the Builder rank, the look,
+  the stairs, the tripwire firing arrows, both chests, the wired lever opening the
+  iron door (and the other two doing nothing), and the grass refusing to break.
+- [ ] Later expeditions: ocean monument, then woodland mansion and ancient city.
 - [ ] Gumdum checks the visuals in game with Vibrant Visuals on, on a PC and a
   phone (morning, noon, sunset, night, and looking down off an island edge), and
   once with it off to confirm nothing changes. Then tune the numbers.
@@ -1136,3 +1140,33 @@ nobody online, backup `20261205T220745Z-pre-expeditions-0.7.0-main-0.1.10` (tar 
 `36ad165ca45bdae9a62f9ca2690cc52477ec9e0b21a2ee892768bb3016f13ed6`, rollback-packs
 expeditions 0.6.0 and main 0.1.9 BP and RP); every add-on ready, expeditions 0.7.0 and
 main 0.1.10 in the Pack Stack, no warning or error, and Expedition Island rebuilt.
+
+### Jungle Temple (Gumdum, 2026-12-05, built in 0.8.0)
+
+- Gumdum asked for the Jungle Temple next. It opens at the Builder rank, as the gate
+  plan above has it, in the gate place GATE_ORDER kept for it beside the Desert Temple.
+  Gate frame jungle log, cyan glass veil.
+- `domain/expeditions/blueprints/jungle-temple.js`: a 48 x 48 clearing of one block of
+  locked grass over 8 layers of bedrock, seven jungle trees round it, melons and ferns
+  (all seeded). The temple is 13 x 15: three stepped tiers of cobblestone with about a
+  third of the outer faces mossy, jungle leaves on the ledges, a chiseled stone brick
+  doorway facing the arrival, window slits, and a hall with a stone brick floor (some
+  mossy) and four pillars.
+- A one-wide stairway in the hall goes down five steps to a basement cut from a block of
+  cobblestone (bedrock round it). The west corridor has a tripwire strung between two
+  hooks set into its walls; the east hook's wall block feeds redstone through the rock
+  to a dispenser at the corridor's end, facing down it with 5 to 9 arrows. A chest of
+  `chests/jungle_temple` waits in an alcove past the wire.
+- East of the stairs, the puzzle room has three levers on its east wall. One of them,
+  picked per copy, has its wall block touching a redstone line hidden in the rock that
+  runs round to beside the upper half of an iron door in the north wall; the other two
+  touch nothing. Behind the door is the second chest of `chests/jungle_temple`.
+- No wild mobs and no vines (vine states are left for later).
+
+#### Not settled without a server and a player
+
+- The block states Bedrock 1.26.66.1 wants for `tripwire_hook` (`direction`,
+  `attached_bit`), `trip_wire`, `dispenser` (`facing_direction` 3 for south), `lever`
+  (`lever_direction` `west`), and `iron_door` (`minecraft:cardinal_direction`), and
+  that `chests/jungle_temple` is the table name (a warning in the log says if not).
+- That the wire fires the dispenser, the wired lever opens the door, and the look.

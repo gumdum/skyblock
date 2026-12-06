@@ -221,6 +221,7 @@ closes them again):
 | Pillager Outpost | you rank up Builder | a watchtower with its captain and loot chest on the lookout deck, a caged allay, and pillagers that keep coming while you are there |
 | Shipwreck | you rank up Builder | a wrecked ship on a sandy island, with supply, treasure, and map chests: the Treasure Map in the captain's cabin leads to a chest buried in the sand |
 | Desert Temple | you rank up Builder | a sandstone temple whose blue terracotta hides a shaft to four treasure chests, with a TNT trap waiting at the bottom |
+| Jungle Temple | you rank up Builder | a mossy temple with an arrow trap on a tripwire and a lever puzzle: one of three levers opens the iron door to the second chest |
 | Trial Chamber | you rank up Builder | a real trial chamber deep in stone, with trial spawners and vaults |
 | Stronghold | you rank up Master | the End portal room and a library: bring 12 Eyes of Ender to open the End |
 

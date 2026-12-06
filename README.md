@@ -16,7 +16,7 @@ animals. Bridge out to them, gather what you need, and grow your corner of the s
 - **Teams and visiting.** Invite friends as members or co-owners, warp to other
   players' open islands, close yours to visitors, kick or ban, and chat with your team.
 - **Expeditions.** Gates on Expedition Island lead to a village whose villagers
-  you can take home, a floating dungeon, a pillager outpost, a shipwreck with buried treasure, a mineshaft, a desert temple, trial chambers, trail ruins, a stronghold with the End portal, and more, opened as you
+  you can take home, a floating dungeon, a pillager outpost, a shipwreck with buried treasure, a mineshaft, desert and jungle temples, trial chambers, trail ruins, a stronghold with the End portal, and more, opened as you
   rank up the challenge tiers. Each team keeps its own copy of each for good.
 - **Ore generators.** Your cobblestone generator sometimes makes ore; upgrade it
   through five tiers, all the way to diamonds.

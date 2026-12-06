@@ -106,6 +106,10 @@ export const EXPEDITIONS = Object.freeze([
     blurb: 'A sandstone temple in the desert. Under the blue terracotta in the hall a shaft drops into a hidden chamber with four chests, and a pressure plate on nine TNT waits at the bottom.',
     gateBlock: 'minecraft:chiseled_sandstone', veil: 'minecraft:blue_stained_glass',
   }),
+  expedition('jungle_temple', 'Jungle Temple', BUILT, tierRank('builder'), {
+    blurb: 'A mossy temple in a jungle clearing. Down the stairs, a tripwire guards a chest with a dispenser of arrows, and of three levers only one opens the iron door to the second chest.',
+    gateBlock: 'minecraft:jungle_log', veil: 'minecraft:cyan_stained_glass',
+  }),
   expedition('trial_chamber', 'Trial Chamber', JIGSAW, tierRank('builder'), {
     blurb: 'A real trial chamber deep in stone: trial spawners, vaults, and the breeze.',
     gateBlock: 'minecraft:tuff_bricks', veil: 'minecraft:light_gray_stained_glass',

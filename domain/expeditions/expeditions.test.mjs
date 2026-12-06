@@ -159,7 +159,8 @@ test('Expedition Island: pads, arrival, the bridge, and a solid gate veil', () =
   assert.equal(gateSignText('shipwreck').replace(/§./g, ''), 'Shipwreck\nBuilder rank');
   assert.equal(gateSignText('mineshaft').replace(/§./g, ''), 'Mineshaft\nSettler rank');
   assert.equal(gateSignText('desert_temple').replace(/§./g, ''), 'Desert Temple\nBuilder rank');
-  assert.equal(gateSignText('jungle_temple'), 'Jungle Temple\nComing later');
+  assert.equal(gateSignText('jungle_temple').replace(/§./g, ''), 'Jungle Temple\nBuilder rank');
+  assert.equal(gateSignText('monument'), 'Monument\nComing later');
 });
 
 test('every blueprint stays inside its square and within Bedrock fill limits', () => {
@@ -554,6 +555,112 @@ test('the desert temple: a hidden chamber of four chests, and the shaft lands on
     assert.ok(!world.has(at(0, 1, TEMPLE.half + 3)) || world.get(at(0, 1, TEMPLE.half + 3)) === 'minecraft:air', 'nothing in the way in');
   }
   assert.ok(shapes.size > 1, 'the dead bushes move from copy to copy');
+});
+
+test('the jungle temple: a tripwire wired to arrows, and one lever of three wired to the iron door', async () => {
+  const {
+    jungleTemple, GROUND, TEMPLE, STAIRS, TRAP, PUZZLE, puzzleDust, COBBLE, HOOK, WIRE, DUST, DISPENSER, LEVER, DOOR, CHEST_TABLE,
+  } = await import('./blueprints/jungle-temple.js');
+  const expedition = findExpedition('jungle_temple');
+  assert.equal(expedition.unlock.tier, 'builder');
+  assert.equal(expedition.unlock.rule, 'tier_rank');
+  const centre = instanceCentre(9);
+  const key = at => `${at.x},${at.y},${at.z}`;
+  const AIR = 'minecraft:air';
+  const wiredLevers = new Set();
+  for (let seed = 1; seed <= 20; seed += 1) {
+    const layout = jungleTemple.layout(centre, seed);
+    const steps = jungleTemple.steps(centre, expedition, seed);
+    const world = play(steps);
+    const at = (dx, dy, dz) => key({ x: centre.x + dx, y: GROUND + dy, z: centre.z + dz });
+    const get = ([dx, dy, dz]) => world.get(at(dx, dy, dz)) ?? AIR;
+    const around = ([dx, dy, dz]) => [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(([a, b, c]) => [dx + a, dy + b, dz + c]);
+    const same = (a, b) => a.every((value, index) => value === b[index]);
+    const touches = (a, b) => around(a).some(cell => same(cell, b));
+    // A dust line: every cell is dust, each touches the next, and none is open to a room.
+    const checkLine = (cells, label) => {
+      cells.forEach((cell, index) => {
+        assert.equal(get(cell), DUST, `${label} dust at ${cell}`);
+        if (index > 0) {
+          assert.ok(touches(cells[index - 1], cell), `${label} dust joins up at ${cell}`);
+        }
+        assert.ok(around(cell).every(next => get(next) !== AIR), `${label} dust at ${cell} is hidden in the rock`);
+      });
+    };
+    // The way in, the stairs, and the basement are open from the hall.
+    for (let dy = 1; dy <= 3; dy += 1) {
+      assert.equal(get([0, dy, TEMPLE.halfZ]), AIR, 'the doorway is open');
+    }
+    for (const { dx, floor, dz } of STAIRS) {
+      assert.notEqual(get([dx, floor, dz]), AIR, `a step at ${dz}`);
+      for (let dy = floor + 1; dy <= floor + 3; dy += 1) {
+        assert.equal(get([dx, dy, dz]), AIR, `headroom over the step at ${dz}`);
+      }
+    }
+    const passable = new Set([AIR, WIRE, DOOR, HOOK, LEVER]);
+    const reached = new Set();
+    const queue = [[0, 1, 0]];
+    while (queue.length) {
+      const cell = queue.pop();
+      const id = cell.join(',');
+      if (reached.has(id) || !passable.has(get(cell)) || Math.abs(cell[0]) > 30 || Math.abs(cell[2]) > 30 || cell[1] < -10 || cell[1] > 2) {
+        continue;
+      }
+      reached.add(id);
+      queue.push(...around(cell));
+    }
+    for (const cell of [[-4, -4, -6], [-5, -3, -5], [2, -4, 0], [4, -4, -4], [4, -3, -6]]) {
+      assert.ok(reached.has(cell.join(',')), `the basement reaches ${cell}`);
+    }
+    // The arrow trap: the wire between two hooks on solid walls, wired to a dispenser of arrows.
+    assert.equal(get(TRAP.wire), WIRE);
+    for (const hook of TRAP.hooks) {
+      assert.equal(get(hook.at), HOOK);
+      assert.equal(get(hook.wall), COBBLE, 'the hook hangs on rock');
+      assert.ok(touches(hook.at, TRAP.wire), 'the hook holds the wire');
+    }
+    assert.ok(touches(TRAP.dust[0], TRAP.hooks[1].wall), 'the wiring starts at the east hook\'s wall block');
+    checkLine(TRAP.dust, 'trap');
+    assert.ok(touches(TRAP.dust.at(-1), TRAP.dispenser), 'the wiring ends at the dispenser');
+    assert.equal(get(TRAP.dispenser), DISPENSER);
+    assert.equal(get([-4, -4, -6]), AIR, 'the dispenser shoots down the corridor');
+    const arrows = steps.filter(step => step.op === 'item' && key(step.at) === at(...TRAP.dispenser));
+    assert.equal(arrows.length, 1);
+    assert.equal(arrows[0].item, 'minecraft:arrow');
+    assert.ok(arrows[0].amount >= 5);
+    // The puzzle: three levers on rock, and only the wired one's rock touches the hidden line.
+    const wired = PUZZLE.levers.filter(dz => get([6, -3, dz]) === DUST);
+    assert.equal(wired.length, 1, 'one lever is wired');
+    wiredLevers.add(wired[0]);
+    for (const dz of PUZZLE.levers) {
+      assert.equal(get([4, -3, dz]), LEVER);
+      assert.equal(get([5, -3, dz]), COBBLE, 'the lever is on rock');
+      if (dz !== wired[0]) {
+        assert.ok(around([5, -3, dz]).every(next => get(next) !== DUST), `the lever at ${dz} is a decoy`);
+      }
+    }
+    const line = puzzleDust(wired[0]);
+    checkLine(line, 'puzzle');
+    assert.ok(touches(line[0], [5, -3, wired[0]]), 'the line starts at the wired lever\'s rock');
+    const [doorX, doorY, doorZ] = PUZZLE.door;
+    assert.equal(get([doorX, doorY, doorZ]), DOOR);
+    assert.equal(get([doorX, doorY + 1, doorZ]), DOOR);
+    assert.ok(touches(line.at(-1), [doorX, doorY + 1, doorZ]), 'the line ends at the door');
+    // Two chests of jungle temple loot with room to open them.
+    const tables = new Map(steps.filter(step => step.op === 'loot').map(step => [key(step.at), step.table]));
+    for (const chest of [TRAP.chest, PUZZLE.chest]) {
+      assert.equal(get(chest), 'minecraft:chest');
+      assert.equal(tables.get(at(...chest)), CHEST_TABLE);
+      assert.equal(get([chest[0], chest[1] + 1, chest[2]]), AIR);
+    }
+    // The arrival is on grass, the exit pads are on bedrock, and the way in is clear.
+    assert.equal(world.get(key({ x: Math.floor(layout.arrival.x), y: GROUND, z: Math.floor(layout.arrival.z) })), GRASS);
+    assert.ok(layout.exitPad.every(cell => world.get(key({ ...cell, y: GROUND - 1 })) === BEDROCK));
+    for (let dz = TEMPLE.halfZ + 1; dz <= 18; dz += 1) {
+      assert.ok(get([0, 1, dz]) === AIR, `nothing in the way in at ${dz}`);
+    }
+  }
+  assert.deepEqual([...wiredLevers].sort(), [...PUZZLE.levers].sort(), 'every lever is the wired one in some copy');
 });
 
 test('the treasure map counts the blocks to the X', () => {

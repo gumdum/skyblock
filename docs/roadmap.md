@@ -60,7 +60,9 @@
   or blown up. 0.6.0 opens the Mineshaft gate at the Settler rank: branching tunnels
   sealed in bedrock, with rails, chest minecarts, ore in the walls, and a cave spider
   spawner. 0.7.0 opens the Desert Temple gate at the Builder rank: a sandstone temple
-  with a hidden chamber of four chests over a TNT trap.
+  with a hidden chamber of four chests over a TNT trap. 0.8.0 opens the Jungle Temple
+  gate at the Builder rank: a mossy temple with a tripwire arrow trap and a lever
+  puzzle guarding two chests.
 
 ## Planned
 
