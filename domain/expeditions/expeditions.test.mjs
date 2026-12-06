@@ -859,3 +859,57 @@ test('no wild mobs in expeditions, but their own mobs, bred ones, and items stay
   }
   assert.equal(removesSpawnedMob(null, wild()), false, 'outside expeditions');
 });
+
+test('the amethyst geode: hollow, in three shells, budding amethyst with full clusters, and a way in', async () => {
+  const { GEODE, BUDDING_AMETHYST, AMETHYST_CLUSTER } = await import('./blueprints/underground.js');
+  const centre = instanceCentre(1);
+  const steps = BLUEPRINTS.amethyst_geode.steps(centre, findExpedition('amethyst_geode'), 42);
+  const world = play(steps);
+  const middle = { x: centre.x + GEODE.at.dx, y: centre.y + GEODE.at.dy, z: centre.z + GEODE.at.dz };
+  const at = (dx, dy, dz) => world.get(`${middle.x + dx},${middle.y + dy},${middle.z + dz}`) ?? 'minecraft:air';
+  assert.equal(at(0, 0, 0), 'minecraft:air', 'hollow in the middle');
+  for (const [dx, dy, dz] of [[0, 6, 0], [-6, 0, 0], [0, 0, 6], [0, -6, 0]]) {
+    assert.equal(at(dx, dy, dz), 'minecraft:smooth_basalt', `basalt outside at ${dx},${dy},${dz}`);
+    assert.equal(at(dx * 5 / 6, dy * 5 / 6, dz * 5 / 6), 'minecraft:calcite', 'calcite under it');
+  }
+  assert.equal(at(-1, -4, -1), 'minecraft:amethyst_block', 'amethyst lines the hollow');
+  const clusters = steps.filter(step => step.block === AMETHYST_CLUSTER);
+  assert.ok(GEODE.budding.length >= 5 && clusters.length === GEODE.budding.length, 'several budding amethysts, each with a cluster');
+  for (const { at: [dx, dy, dz] } of GEODE.budding) {
+    assert.equal(at(dx, dy, dz), BUDDING_AMETHYST, `budding amethyst at ${dx},${dy},${dz}`);
+  }
+  for (const cluster of clusters) {
+    const face = cluster.states['minecraft:block_face'];
+    const back = { up: [0, -1, 0], down: [0, 1, 0], east: [-1, 0, 0], west: [1, 0, 0], south: [0, 0, -1], north: [0, 0, 1] }[face];
+    assert.ok(back, `a cluster faces ${face}`);
+    const { x, y, z } = cluster.at;
+    assert.equal(world.get(`${x},${y},${z}`), AMETHYST_CLUSTER, 'the cluster is still there at the end');
+    assert.equal(world.get(`${x + back[0]},${y + back[1]},${z + back[2]}`), BUDDING_AMETHYST, 'and grows on a budding amethyst');
+  }
+  // Walk the tunnel floor from the bottom of the stairs into the hollow: always two blocks of air
+  // over something to stand on.
+  const hill = 20;
+  for (let x = centre.x + hill - 1 - 16; x >= middle.x + 3; x -= 1) {
+    const feet = middle.y - 1;
+    assert.equal(world.get(`${x},${feet},${centre.z}`) ?? 'minecraft:air', 'minecraft:air', `room for feet at x ${x}`);
+    assert.equal(world.get(`${x},${feet + 1},${centre.z}`) ?? 'minecraft:air', 'minecraft:air', `room for a head at x ${x}`);
+    assert.notEqual(world.get(`${x},${feet - 1},${centre.z}`) ?? 'minecraft:air', 'minecraft:air', `ground under x ${x}`);
+  }
+  assert.equal(at(3, -1, 0), 'minecraft:air', 'the door opens into the hollow');
+});
+
+test('wandering traders and their llamas are turned away from every expedition, whatever brought them', async () => {
+  const { UNINVITED_VISITORS, isUninvitedVisitor } = await import('./expedition-catalog.js');
+  assert.deepEqual([...UNINVITED_VISITORS].sort(), ['minecraft:trader_llama', 'minecraft:wandering_trader']);
+  for (const expedition of EXPEDITIONS) {
+    for (const typeId of UNINVITED_VISITORS) {
+      for (const cause of ['Spawned', 'Event', 'Loaded', 'Born', 'Present']) {
+        assert.equal(removesSpawnedMob(expedition, { isMob: true, isMonster: false, ours: false, cause, typeId }), true, `${expedition.id}: ${typeId} (${cause})`);
+      }
+      assert.equal(removesSpawnedMob(expedition, { isMob: false, isMonster: false, ours: false, cause: 'Event', typeId }), true, `${expedition.id}: whatever its families say`);
+    }
+  }
+  assert.equal(isUninvitedVisitor({ typeId: 'minecraft:wandering_trader', ours: true }), false, 'one an expedition placed itself would stay');
+  assert.equal(removesSpawnedMob(null, { isMob: true, ours: false, cause: 'Event', typeId: 'minecraft:wandering_trader' }), false, 'outside expeditions traders are vanilla');
+  assert.equal(removesSpawnedMob(findExpedition('village'), { isMob: true, ours: false, cause: 'Loaded', typeId: 'minecraft:villager_v2' }), false, 'villagers are not visitors');
+});

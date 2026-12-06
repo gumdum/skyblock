@@ -34,11 +34,22 @@ export const GATE_ORDER = Object.freeze([
 // or bats.
 export const WildMobs = Object.freeze({ NONE: 'none', SPAWNER_MONSTERS: 'spawner_monsters' });
 
+// A wandering trader and its llamas come looking for a player wherever they are, on the game's own
+// schedule rather than by spawning, so they are turned away from every expedition whatever brought
+// them, even one already there (Gumdum, 2026-12-05: one turned up on the geode's grass).
+export const UNINVITED_VISITORS = Object.freeze(['minecraft:wandering_trader', 'minecraft:trader_llama']);
+export function isUninvitedVisitor({ typeId, ours }) {
+  return ours !== true && UNINVITED_VISITORS.includes(typeId);
+}
+
 // Whether a mob that just appeared in an expedition is removed at once. Only living mobs that
 // spawned there count: never items, arrows, armour stands, mobs that walked or loaded in, mobs a
 // player bred, the expedition's own mobs, or the kinds it keeps (`keepsMobs`: the village's iron
-// golems and cats, so an iron farm there works).
+// golems and cats, so an iron farm there works). Uninvited visitors (above) always go.
 export function removesSpawnedMob(expedition, { isMob, isMonster, ours, cause, typeId }) {
+  if (expedition && isUninvitedVisitor({ typeId, ours })) {
+    return true;
+  }
   if (!expedition || isMob !== true || ours === true || cause !== 'Spawned') {
     return false;
   }
@@ -52,7 +63,7 @@ function expedition(id, title, kind, unlock, details) {
   return Object.freeze({ id, title, kind, unlock, ...details });
 }
 
-const { JIGSAW, FEATURE, BUILT } = ExpeditionKind;
+const { JIGSAW, BUILT } = ExpeditionKind;
 
 // The expeditions this release builds. gateBlock frames the gate; veil fills its opening. Every gate
 // opens only once a whole challenge tier is done (Gumdum, 2026-12-04: the full Sprout title, and so on),
@@ -75,10 +86,9 @@ export const EXPEDITIONS = Object.freeze([
     gateBlock: 'minecraft:mossy_cobblestone', veil: 'minecraft:gray_stained_glass',
     wildMobs: WildMobs.SPAWNER_MONSTERS,
   }),
-  expedition('amethyst_geode', 'Amethyst Geode', FEATURE, tierRank('sprout'), {
-    blurb: 'A real geode hidden in stone: amethyst, calcite, and budding amethyst.',
+  expedition('amethyst_geode', 'Amethyst Geode', BUILT, tierRank('sprout'), {
+    blurb: 'A hollow geode deep under a hill: calcite, amethyst, and budding amethyst with full amethyst clusters growing on it. Take the stairs down.',
     gateBlock: 'minecraft:amethyst_block', veil: 'minecraft:purple_stained_glass',
-    feature: 'minecraft:amethyst_geode_feature',
   }),
   expedition('camp', 'Camp', BUILT, tierRank('sprout'), {
     blurb: 'An abandoned camp in the woods, with a chest left behind.',

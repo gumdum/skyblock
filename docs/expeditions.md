@@ -20,7 +20,7 @@ from every island, and kept for good.
 | 👥 **Teams** | Any teammate can go in, alone or together |
 | 🪨 **Locked ground** | One block of grass or sand over bedrock, and it stays: only what belongs to the structure can be taken home |
 | ☠️ **Hardcore** | Welcome inside. Dying there is a real Hardcore death. |
-| 🚫 **No wild mobs** | Only the monsters that belong to a structure ever turn up |
+| 🚫 **No wild mobs** | Only the monsters that belong to a structure ever turn up, and wandering traders are sent on their way |
 
 ## 🧭 Getting there and back
 
@@ -39,7 +39,7 @@ coloured pad to see what it leads to and whether it is open for you.
 |---|---|---|
 | 🟣 Ruined Portal | you rank up Sprout | a broken Nether portal (it can't be lit) on a floating scrap of grass and bedrock: obsidian and crying obsidian, a little netherrack and magma round the frame, a little lava, a gold block, and a chest |
 | 🟫 Dungeon | you rank up Sprout | a mossy room floating in the open void, with a monster spawner (zombie, skeleton, or spider) and two chests: walk the bedrock walkway, break in through the wall, and build a mob farm round the spawner if you like |
-| 💜 Amethyst Geode | you rank up Sprout | a real geode deep down: take the stairs and the tunnel to it |
+| 💜 Amethyst Geode | you rank up Sprout | a hollow geode deep down, with budding amethyst and full clusters: take the stairs and walk in |
 | 🌲 Camp | you rank up Sprout | an abandoned camp in the spruce woods: plank tents with one wool flap each, a chest, and a barrel |
 | 🏘️ Village | you rank up Settler | a plains village on fenced grassland: eight villagers with jobs (two farmers, a librarian, fletcher, cleric, armorer, toolsmith, and mason), ten beds, two fields of wheat, carrots, and potatoes, a bell, and an iron golem. Trade there for emeralds, and take villagers home (see [Villagers home](#-villagers-home)) |
 | ⛏️ Mineshaft | you rank up Settler | an abandoned mine sealed in bedrock: from a hub room, tunnels branch and turn (a different mine in every copy), with oak supports, rails, cobwebs, **chest minecarts** of loot, ore showing in the walls and ceilings, and a cave spider spawner in a nest of cobwebs |

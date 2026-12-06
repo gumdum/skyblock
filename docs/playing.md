@@ -213,7 +213,7 @@ closes them again):
 |---|---|---|
 | Ruined Portal | you rank up Sprout | a broken Nether portal on a floating scrap of ground: obsidian, a little netherrack, gold, lava, and a chest |
 | Dungeon | you rank up Sprout | a mossy room floating in the void with a monster spawner and two chests: break in, or build a mob farm round it |
-| Amethyst Geode | you rank up Sprout | a real geode deep down: take the stairs and tunnel to it |
+| Amethyst Geode | you rank up Sprout | a hollow geode deep down, with budding amethyst and full clusters: take the stairs and walk in |
 | Camp | you rank up Sprout | an abandoned camp in the spruce woods, with a chest and a barrel |
 | Village | you rank up Settler | eight villagers with jobs, beds, fields, and an iron golem: trade for emeralds, then take villagers home from the exit pad, two at a time, each for 64 emeralds, 1 diamond, and 10 levels; they land at your spawn point |
 | Mineshaft | you rank up Settler | an abandoned mine in bedrock: branching tunnels with rails, chest minecarts of loot, ore in the walls, and a cave spider spawner in cobwebs |

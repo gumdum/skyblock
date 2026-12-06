@@ -125,9 +125,11 @@ const overworld = {
     return entity;
   },
   // Non-player entities inside a volume, removable like real ones.
-  getEntities({ location, volume, excludeTypes = [] } = {}) {
-    const inside = entity => !location || ['x', 'y', 'z'].every(axis => entity.location[axis] >= location[axis] && entity.location[axis] < location[axis] + volume[axis]);
-    return entities.filter(entity => inside(entity) && !excludeTypes.includes(entity.type)).map(entity => ({
+  getEntities({ location, volume, maxDistance, type, excludeTypes = [] } = {}) {
+    const near = entity => Math.hypot(...['x', 'y', 'z'].map(axis => entity.location[axis] - location[axis])) <= maxDistance;
+    const inBox = entity => ['x', 'y', 'z'].every(axis => entity.location[axis] >= location[axis] && entity.location[axis] < location[axis] + volume[axis]);
+    const inside = entity => !location || (volume ? inBox(entity) : maxDistance === undefined || near(entity));
+    return entities.filter(entity => inside(entity) && (!type || entity.type === type) && !excludeTypes.includes(entity.type)).map(entity => ({
       typeId: entity.type,
       isValid: true,
       get location() { return entity.location; },

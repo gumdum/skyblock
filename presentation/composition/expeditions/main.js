@@ -28,7 +28,7 @@ import {
 import { createExpeditions } from '../../../application/use-cases/expeditions/expeditions.js';
 import { createInstanceBuilder } from '../../../application/use-cases/expeditions/instance-builder.js';
 import { createVillagerTrips } from '../../../application/use-cases/expeditions/villager-trips.js';
-import { findExpedition } from '../../../domain/expeditions/expedition-catalog.js';
+import { UNINVITED_VISITORS, findExpedition } from '../../../domain/expeditions/expedition-catalog.js';
 import { isExpeditionGround, isOnIsland } from '../../../domain/expeditions/expedition-island.js';
 import { isRingComplete, isRingFrame, portalSteps } from '../../../domain/expeditions/end-portal.js';
 import { MOB_CHECK_TICKS, nextMob } from '../../../domain/expeditions/expedition-mobs.js';
@@ -44,6 +44,7 @@ export const EXPEDITION_AREA_NAME = 'skyblock_expedition';
 const PAD_CHECK_TICKS = 10;
 // How often everyone is checked for standing in a copy they did not come into by its gate.
 const STRAY_CHECK_TICKS = 20;
+const VISITOR_REACH = 96; // blocks round a player in an expedition swept for wandering traders
 // The landing spot for villagers going home is loaded with its own ticking area first; this long
 // at most, then the trip is called off with nothing paid.
 const VILLAGER_LOAD_TICKS = 200;
@@ -486,7 +487,32 @@ function start() {
         player.sendMessage(say('§7Expeditions are entered by their gates, and that one is not open to you, so you are back at its gate.'));
       }
     }
+    turnAwayVisitors(presence);
   }, STRAY_CHECK_TICKS);
+  // Wandering traders and their llamas that are in an expedition anyway (walked in, or there since
+  // before a restart) go too: the spawn check below only sees them arrive.
+  function turnAwayVisitors(presence) {
+    for (const entry of presence) {
+      if (entry.dimensionId !== OVERWORLD || instanceIndexAt(entry.position, OVERWORLD) === null) {
+        continue;
+      }
+      for (const type of UNINVITED_VISITORS) {
+        for (const entity of overworld.getEntities({ type, location: entry.position, maxDistance: VISITOR_REACH })) {
+          try {
+            const wild = expeditions.removesMob({
+              isMob: true, isMonster: false, typeId: entity.typeId, ours: entity.hasTag(EXPEDITION_MOB_TAG),
+              cause: 'Present', position: entity.location, dimensionId: OVERWORLD,
+            });
+            if (wild) {
+              entity.remove();
+            }
+          } catch {
+            // Already gone.
+          }
+        }
+      }
+    }
+  }
   // No wild mobs in an expedition: anything that spawns there and does not belong is removed at once.
   world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
     try {

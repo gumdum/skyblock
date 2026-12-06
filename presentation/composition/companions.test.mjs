@@ -438,6 +438,19 @@ test('no way into a copy but its gate: no fire, portals taken out, strangers sen
   assert.match(plain(pat.messages.at(-1)), /entered by their gates/);
   assert.equal(fake.world.getDimension().getBlock(portal)?.typeId, 'minecraft:air', 'the portal is out');
   assert.equal(fake.world.getDimension().getBlock({ ...portal, y: portal.y - 1 })?.typeId, 'minecraft:obsidian', 'its frame stays');
+  // A wandering trader and its llama that turn up beside someone in a copy are sent off; a cow
+  // that was already there is not a visitor.
+  const dimension = fake.world.getDimension();
+  dimension.spawnEntity('minecraft:wandering_trader', { x: inside.x + 4, y: inside.y, z: inside.z });
+  dimension.spawnEntity('minecraft:trader_llama', { x: inside.x + 5, y: inside.y, z: inside.z });
+  dimension.spawnEntity('minecraft:cow', { x: inside.x + 6, y: inside.y, z: inside.z });
+  const visitors = () => dimension.getEntities({ location: inside, maxDistance: 20 }).filter(entity => /trader/.test(entity.typeId));
+  assert.equal(visitors().length, 2);
+  pat.location = { ...inside };
+  await until(() => visitors().length === 0, 3000);
+  assert.equal(dimension.getEntities({ type: 'minecraft:cow', location: inside, maxDistance: 20 }).length, 1, 'the cow stays');
+  dimension.getEntities({ type: 'minecraft:cow', location: inside, maxDistance: 20 }).forEach(entity => entity.remove());
+  await until(() => near(pat.location, gateLayout('dungeon').returnSpot), 3000);
 });
 
 test('the village: two villagers on the exit pad go to Sam\'s spawn point, paid for in full', async () => {
