@@ -1213,3 +1213,26 @@ main 0.1.10 in the Pack Stack, no warning or error, and Expedition Island rebuil
   at once. The natural trader spawn itself was not seen.
 - Gumdum's own copy in square 3 keeps the old geode until it is rebuilt: new copies get the
   new one. Rebuilding a copy someone is bound to is a world change Gumdum decides.
+
+### Plain gate signs (Gumdum, 2026-12-05, built in 0.8.0)
+
+- Gumdum found the glowing, bold gate signs on Expedition Island too bright. Gate signs are
+  now plain waxed spruce wall signs with plain text (`glowing: false` on the island's sign
+  steps; `gateSignText` has no formatting codes). Island layout revision 4, so the island
+  rebuilds with them. Throwaway at `4a6e9b9354507e039d52dae4c537e9c7e52087e1`: the island
+  job finished and all 16 gate signs are spruce wall signs; no WARN or ERROR lines.
+
+### Deploy record: expeditions 0.8.0 (2026-12-05)
+
+- Deployed from `4a6e9b9354507e039d52dae4c537e9c7e52087e1` after the deploy check found 0
+  players (an earlier attempt stopped untouched while Gumdum was online). Backup
+  `/opt/skyblock/backups/20261206T034836Z-pre-expeditions-0.8.0`, `world-and-bindings.tar`
+  SHA-256 `9dc6856ff757d634c1a825e2fc6c23b60ed8322a3cef53ad1457827444e669fb`; 0.7.0 moved to
+  its `rollback-packs/`. Installed `gumdum_skyblock_expeditions_bp-0.8.0` (identical to
+  staged), bound at 0.8.0. Startup: Pack Stack with all eight packs, every add-on ready,
+  lobby pad ready, Expedition Island rebuilt, no WARN or ERROR lines; TCP 19136 listening;
+  skyblock, gumdumskyblock, and the herald active.
+- Gumdum reported the dungeon "stuttering" with every step. Not reproduced: no player can
+  join a throwaway; the live server showed low load and no errors or repeated script lines,
+  and no add-on job runs per step. Open: what the stutter looks like and where else it
+  happens.
