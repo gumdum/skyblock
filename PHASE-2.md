@@ -88,13 +88,10 @@ alike; the tracker can be switched on and off in the Realm Book.
 Asked for: separate add-ons named `gumdum_skyblock_<name>` that appear in the same
 Realm Book. Proposed designs, waiting for Gumdum's approval:
 
-- [ ] `gumdum_skyblock_achievements`. Proposal: a Realm Book page of achievements
-  that span Gumdum servers, earned from the report lines each game already writes
-  (`GUMDUM_SKYBLOCK_REPORT` and the SMP and Hardcore equivalents) by a small
-  server-side program, never by the add-on talking to the network. In game, the
-  add-on shows the Skyblock ones it can see itself. Skyblock's milestones stay in
-  main and are mirrored as achievements, so nothing players have earned moves or
-  resets. Decide: which cross-server achievements, and where the shared list lives.
+- [ ] `gumdum_skyblock_achievements`. Gumdum chose Skyblock first, with a little XP
+  for each (2026-12-06, option A): see "Achievements: design" below, waiting for his
+  approval. Achievements across Gumdum servers (the earlier proposal: a small
+  server-side program reading each game's report lines) stay a later step.
 - [ ] `gumdum_skyblock_economy`. Proposal, built in this order, one release each:
   (1) island coins earned from milestones, daily play, and selling to the shop;
   (2) a server shop with fixed buy and sell prices for basic blocks and drops;
@@ -294,6 +291,159 @@ add-on.
   text, accepting shows hardcore hearts.
 
 ---
+
+## Achievements: design (Gumdum chose option A with XP rewards, 2026-12-06; waiting for approval)
+
+Asked for: all of Minecraft's achievements, and Skyblock ones such as your first sapling
+falling. Gumdum chose option A: Skyblock first, in a new add-on, with the vanilla
+achievements that can be caught reliably; the rest follow in later releases. Each one
+gives a little XP.
+
+### What Bedrock allows
+
+- Minecraft's own (Xbox) achievements cannot be earned here. The Minecraft Wiki's
+  Achievement page lists "External behavior packs are activated." among the conditions
+  that switch them off for good in a world, and add-on scripts cannot read or award them.
+- So the add-on keeps its own list, with the same names and goals where they fit. The
+  Wiki counts 133 achievements on Bedrock (2026-12-06): 130 on every platform and 3
+  PlayStation-only trophies, left out here.
+
+### What players get
+
+- A new Realm Book page, **Achievements**, from a new add-on,
+  `gumdum_skyblock_achievements` 0.1.0, grouped as Skyblock, Minecraft, and this run's
+  Milestones. Each shows its name, what to do, its medal, and when it was earned; secret
+  ones show `???` until earned.
+- Earning one: a chat line and a sound for the player, and the XP. Gold medals are also
+  announced to everyone and posted by the Herald to Discord (a new `achievement` report
+  line).
+- **XP (proposal):** Bronze 10 points, Silver 25, Gold 50, given as experience points,
+  not levels, so achievements help with Rank Up without paying for it (Rank Up costs 10
+  to 40 levels; 50 points takes a new player from level 0 to about level 7). Minecraft's
+  achievements are mostly Bronze; the hard ones (Sniper Duel, Overkill, Sleep with the
+  Fishes) Silver; the bosses and the End (The Deep End, The Beginning., The End.,
+  Over-Overkill, Cover me in debris, Passing the Time) Gold. Release 1 holds 98
+  achievements (72 from Minecraft, 26 Skyblock), worth about 1,800 points in all: level
+  0 to about 33 if none were spent, spread over a whole game.
+- **Lifetime, paid once (proposal):** achievements belong to the player, not the run:
+  a Hardcore death or Start Over keeps them and never pays their XP again, so Start Over
+  cannot farm XP. Milestones stay per run, exactly as today, and are shown on the same
+  page (main sends them; nothing moves out of main).
+- Everyone already playing starts with an empty list; nothing is awarded for the past,
+  except what the add-on can see on their first visit (held items, ranks, milestones).
+
+### Skyblock achievements (release 1)
+
+| Achievement | How you earn it | Medal | Seen through |
+|---|---|---|---|
+| Something to Grow On | Your first sapling drops on your own islands | Bronze | a dropped sapling appearing on an archipelago you belong to |
+| Second Tree | Plant a sapling on your islands | Bronze | block placed |
+| Cobble Together | Your cobblestone generator makes its first block | Bronze | generators (new fact) |
+| Lucky Strike | Your generator makes its first ore | Bronze | generators (new fact) |
+| Copper Generator, Gilded Generator | Upgrade a generator to that tier | Silver | generators (new fact) |
+| Azure Generator, Gem Generator | Upgrade a generator to that tier | Gold | generators (new fact) |
+| Harvest Moon | Harvest a fully grown crop on your islands | Bronze | block broken, with its growth |
+| Barnyard | An animal is born on your islands | Bronze | mob born |
+| Breaking New Ground | Place 1,000 blocks on your islands | Silver | blocks placed, counted |
+| Mob Farmer | Kill 100 monsters | Silver | mob deaths, counted |
+| Adventuring Time | Reach 17 of the 21 biome islands (Skyblock's version of Minecraft's 17 biomes) | Silver | main's milestones (new fact) |
+| Sprout, Settler, Builder, Master | Rank Up that tier | Bronze, Silver, Silver, Gold | challenges (existing fact) |
+| Challenge Accepted | Finish 10 challenges | Bronze | challenges (existing fact) |
+| Completionist | Finish all 31 challenges | Gold | challenges (existing fact) |
+| Iron Will | Rank Up Master in Hardcore | Gold | challenges and main (existing facts) |
+| Gatecrasher | Enter your first expedition | Bronze | expeditions (new fact) |
+| Seen It All | Enter every expedition | Gold | expeditions (new fact) |
+| Welcome Home | Take a villager home from the Village | Silver | expeditions (new fact) |
+| Better Together | Join a team or invite someone to yours | Bronze | protection (existing fact) |
+| Clean Slate (secret) | Start Over for the first time | Bronze | main (existing fact: the run number) |
+| Into the Void (secret) | Fall into the void | Bronze | a death by the void |
+
+### Minecraft achievements in release 1 (72 of the 130)
+
+Caught when it happens (a kill, a block placed, food eaten, a dimension entered, a mob
+born or built near you, time underwater), or when the item is in your inventory, the
+rule the challenges already use, since Bedrock does not tell add-ons about crafting or
+smelting:
+
+Getting Wood; Benchmaking; Time to Mine!; Time to Strike!; Monster Hunter; Getting an
+Upgrade; MOAR Tools; Hot Topic; Pork Chop; Acquire Hardware; DIAMONDS!; Chestful of
+Cobblestone (open a chest holding 27 stacks); Time to Farm!; Repopulation; Cow Tipper;
+Have a Shearful Day; Rainbow Collection; Artificial Selection; Bake Bread; The Lie;
+Delicious Fish; Local Brewery; Pot Planter; It's a Sign!; Top of the World; Body Guard;
+Zombie Doctor; Kill the Beast!; I've got a bad feeling about this; Enchanter; Librarian;
+Overpowered; Stayin' Frosty; Dispense With This; Dry Spell; I am a Marine Biologist; Me
+Gold! (the Shipwreck's buried treasure); Ahoy! (enter the Shipwreck); The Deep End (the
+Monument's elder guardians); Iron Man; Camouflage; Cover me in debris; Archer; Sniper
+Duel; Overkill; Over-Overkill; Feeling Ill; Into The Nether; Return to Sender; Into
+Fire; The Beginning?; The Beginning.; The End?; The End.; You Need a Mint; With Our
+Powers Combined!; Planting the past; Heart Transplanter; Stay Hydrated!; Organizational
+Wizard; Careful restoration; One Pickle, Two Pickle, Sea Pickle, Four; Revaulting (the
+Trial Chamber); Free Diver; Sleep with the Fishes; Passing the Time; Zoologist; Saddle
+Up; Leader of the Pack; Lion Hunter; Plethora of Cats; Taking Inventory (given on your
+first visit: Bedrock does not tell add-ons when a player opens their inventory).
+
+### Later releases (36): need more work, or a guess at the player's intent
+
+Cheating Death; Bullseye; Beam Me Up; Trampoline; Who Needs Rockets?; Do a Barrel Roll!;
+Sticky Situation; When Pigs Fly; Whatever Floats Your Goat; Great View From Up Here;
+Moskstraumen; Taste of Your Own Medicine; We're being attacked!; Sound the Alarm!;
+Inception; Wax on, Wax off; Smithing with style; The Beaconator; The End... Again...;
+Castaway; Feels Like Home; On A Rail; It Spreads; The Healing Power of Friendship!; Sound
+of Music (adapted: a jukebox on the Meadow island); Hot tourist destination; Super Fuel;
+Renewable Energy; Alternative Fuel; Bee our guest; Total Beelocation; Tie Dye Outfit;
+Fruit on the Loom; Mob Kabob; Uh-oh.; Oooh, shiny! (Bedrock shows the gift but not
+whether the piglin was angry).
+
+### Left out (21): Bedrock cannot show them to an add-on, or they cannot happen here
+
+- Trading is invisible to add-ons: The Haggler; Buy Low, Sell High; Master Trader; Star
+  trader; Treasure Hunter.
+- No such place or mob in a void sky world (no wild ocean biomes, ruins, dolphins, or
+  sculk): Atlantis?; Sail the 7 Seas; Let It Go!; Echolocation; Sneak 100; Caves and
+  Cliffs (the void has no bottom to land on).
+- Container and redstone work Bedrock does not report: Map Room; Freight Station; Smelt
+  Everything!; Crafters Crafting Crafters; Disenchanted.
+- Needs another player's or a pet's unseen action: Diamonds to you!; Where have you
+  been?; So I Got That Going for Me; Birthday Song.
+- Elytra speed through a 1 x 1 gap: Super Sonic.
+- Adventuring Time is in the Skyblock list, adapted to the biome islands.
+
+### How it is built
+
+- `domain/achievements/`: the catalog (id, name, what to do, medal, secret, and the
+  kind of evidence), the rules that turn evidence into awards (counts, sets such as the
+  16 wool colours, "held at once" sets such as MOAR Tools), the XP table, and the
+  player's record (earned ids with times, counters, XP paid). No Minecraft code.
+- `application/use-cases/achievements/`: record evidence, award, pay XP once, and build
+  the page; ports for the store, rewards, announcements, and report lines.
+- `infrastructure/`: one adapter that turns Bedrock events (block placed and broken,
+  mob died, born, and spawned, item eaten, dimension changed, effect added, entity hit)
+  and a once-a-second look at inventories, armour, and water into evidence; a dynamic
+  property store; XP through `addExperience`.
+- `presentation/`: the composition root and the Realm Book page through the module
+  contract.
+- Companion contract 1.4.0: three new facts, published by script only, like the others:
+  `milestone_fact` (main: a player's milestones this run), `generator_fact` (generators:
+  first block, first ore, upgrades), and `expedition_fact` (expeditions: entered an
+  expedition, dug up the treasure, took a villager home). Main 0.1.11, generators 0.1.4,
+  and expeditions 0.10.0 each publish theirs; nothing else in them changes.
+- The Herald learns an `achievement` report line and posts Gold ones.
+
+### Testing
+
+- Domain tests for every rule, the catalog's lists adding up to the 130 on the Wiki's
+  page, XP paid once across a Start Over and a Hardcore death, and secret ones hidden.
+- Use-case tests with fake events for each kind of evidence.
+- A throwaway server to confirm the Bedrock events not used here before (item eaten,
+  effect added, a dropped item's contents) behave on BDS 1.26.66.1.
+
+### Decisions for Gumdum
+
+1. Lifetime achievements with XP paid once, milestones still per run (recommended), or
+   achievements per run like milestones.
+2. XP: Bronze 10, Silver 25, Gold 50 experience points (recommended), or another amount.
+3. Announcements: Gold to everyone and Discord, Bronze and Silver to the player only
+   (recommended), or all of them to everyone.
 
 ## Ore generators: design (Gumdum chose option C, 2026-12-04)
 
