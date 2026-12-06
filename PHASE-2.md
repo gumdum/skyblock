@@ -1170,3 +1170,46 @@ main 0.1.10 in the Pack Stack, no warning or error, and Expedition Island rebuil
   (`lever_direction` `west`), and `iron_door` (`minecraft:cardinal_direction`), and
   that `chests/jungle_temple` is the table name (a warning in the log says if not).
 - That the wire fires the dispenser, the wired lever opens the door, and the look.
+
+#### What the throwaway showed (2026-12-05, BDS 1.26.66.1, copy of the live world)
+
+- Built `jungle_temple` with `scriptevent skyblock_expeditions:test` at `a68f442f20d0d83300353374a26cfaba21994a22`:
+  no WARN or ERROR lines while building or after. 37 of the 38 blocks every seed places
+  matched id and states by `testforblock` (hooks, dust, dispenser, the three levers, both
+  door halves, both chests, the doorway). The tripwire is there with `attached_bit` true,
+  but Bedrock sets its `suspended_bit` to true itself (a wire placed by `/setblock` does the
+  same), so the blueprint's `false` is corrected in place; harmless.
+- `chests/jungle_temple` fills both chests (no empty-container warning).
+- The lever puzzle works: with the two decoy levers on, the iron door stays shut; with the
+  wired lever on, its lower half reports `open_bit` true.
+- The trap's wiring works: a redstone block in place of the first dust beside the hook's wall
+  block made the dispenser fire, and breaking the dispenser dropped its arrows. Whether a
+  player walking through trips the wire could not be shown: no player can join a throwaway,
+  and even a vanilla trap built by `/setblock` outside the square did not fire for a summoned
+  pig, minecart, armour stand, chicken, or dropped items. One armour stand on the temple's
+  wire was followed by an arrow, but not reliably. MANUAL VALIDATION: PENDING (walk the west
+  corridor).
+
+### Amethyst Geode rebuilt, and no wandering traders (Gumdum, 2026-12-05, built in 0.8.0)
+
+- Gumdum: the geode's stairs went down into bedrock with no geode, and a wandering trader
+  turned up on the grass. A throwaway copy of the live world showed Gumdum's copy (square 3)
+  does hold Bedrock's geode, but solid: smooth basalt and calcite round a core of solid
+  amethyst blocks with two buds, and the stairway's last steps stop at its basalt, so it
+  reads as a dead end. The tunnel at the geode's floor level ran into it from the far side.
+- The blueprint now builds its own geode (`GEODE` in `blueprints/underground.js`), the same
+  every time: a ball of smooth basalt (radius 6.5), calcite (5.5), and amethyst (4.5) round
+  a hollow (3.5), eight budding amethysts in the lining each with a full
+  `amethyst_cluster` (`minecraft:block_face` toward the hollow), and a door cut through the
+  shells on the east where the tunnel from the stairway runs straight in. The catalogue entry
+  is now a built expedition; the geode feature is no longer used.
+- Throwaway at `a68f442f20d0d83300353374a26cfaba21994a22`: all 8 budding amethysts and 8
+  clusters matched id and `block_face` state; a slice through the middle showed the hollow,
+  the three shells, and the tunnel opening into it; no WARN or ERROR lines.
+- Wandering traders and trader llamas are removed from every expedition whatever the spawn
+  cause (`UNINVITED_VISITORS` in the catalogue), and the once-a-second stray check sweeps
+  any within 96 blocks of a player in a copy (walked in, or there since a restart). In the
+  throwaway, a wandering trader and a trader llama summoned on the geode's grass were gone
+  at once. The natural trader spawn itself was not seen.
+- Gumdum's own copy in square 3 keeps the old geode until it is rebuilt: new copies get the
+  new one. Rebuilding a copy someone is bound to is a world change Gumdum decides.
