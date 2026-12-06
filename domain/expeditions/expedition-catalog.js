@@ -70,9 +70,12 @@ const { JIGSAW, BUILT } = ExpeditionKind;
 // not when the next tier opens.
 export const EXPEDITIONS = Object.freeze([
   expedition('village', 'Village', BUILT, tierRank('settler'), {
-    blurb: 'A plains village with eight villagers, their beds and workstations, two fields, and an iron golem. Trade for emeralds, then take villagers home from the exit pad: two at a time, each for 64 emeralds, 1 diamond, and 10 levels.',
+    blurb: 'A plains village, laid out differently in every copy: a fountain, paths, a library, a smithy, houses for nine villagers with their beds and workstations, fields, an animal pen, and an iron golem. Trade for emeralds, then take villagers home from the exit pad: two at a time, each for 64 emeralds, 1 diamond, and 10 levels.',
     gateBlock: 'minecraft:oak_log', veil: 'minecraft:lime_stained_glass',
     keepsMobs: Object.freeze(['minecraft:iron_golem', 'minecraft:cat']),
+    // Monsters spawn in its dark corners as anywhere else (Gumdum, 2026-12-06: "there should be
+    // mobs that spawn in any dark area as normal"); wild animals and bats still do not.
+    wildMobs: WildMobs.SPAWNER_MONSTERS,
     // Its farmland, and the dirt it turns into when trampled, are ground like the grass round them:
     // locked in every expedition (see expedition-ground.js), so the Village is no dirt mine.
     takesVillagersHome: true,

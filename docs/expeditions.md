@@ -41,7 +41,7 @@ coloured pad to see what it leads to and whether it is open for you.
 | 🟫 Dungeon | you rank up Sprout | a mossy room floating in the open void, with a monster spawner (zombie, skeleton, or spider) and two chests: walk the bedrock walkway, break in through the wall, and build a mob farm round the spawner if you like |
 | 💜 Amethyst Geode | you rank up Sprout | a hollow geode deep down, with budding amethyst and full clusters: take the stairs and walk in |
 | 🌲 Camp | you rank up Sprout | an abandoned camp in the spruce woods: plank tents with one wool flap each, a chest, and a barrel |
-| 🏘️ Village | you rank up Settler | a plains village on fenced grassland: eight villagers with jobs (two farmers, a librarian, fletcher, cleric, armorer, toolsmith, and mason), ten beds, two fields of wheat, carrots, and potatoes, a bell, and an iron golem. Trade there for emeralds, and take villagers home (see [Villagers home](#-villagers-home)) |
+| 🏘️ Village | you rank up Settler | a plains village on fenced grassland, laid out differently in every copy: a fountain with the bell beside it, paths that bend and branch, and nine villagers with jobs in their own buildings along them (two farmers, a librarian in a library of bookshelves, a weaponsmith in a stone smithy with two furnaces and two lava pits, and a fletcher, cleric, armorer, toolsmith, and mason in oak houses with pitched roofs), eleven beds, two or three fields with water trenches, an animal pen, lamp posts, and an iron golem. Monsters come out in its dark corners at night. Trade there for emeralds, and take villagers home (see [Villagers home](#-villagers-home)) |
 | ⛏️ Mineshaft | you rank up Settler | an abandoned mine cut through stone, with bedrock behind it: from a hub room, tunnels branch and turn (a different mine in every copy), with oak supports, rails, cobwebs, **chest minecarts** of loot, ore showing in the walls and ceilings, zombies, skeletons, spiders, and creepers coming from the far tunnels, and a cave spider spawner in a nest of cobwebs. The stone can't be mined; the ore can |
 | 🏺 Trail Ruins | you rank up Settler | real trail ruins deep down: take the stairs, and bring a brush for the suspicious gravel |
 | 🏰 Pillager Outpost | you rank up Builder | a dark oak watchtower on a grassy patch: climb the ladder to the lookout deck, where the captain guards the outpost's chest. An allay waits in a fenced cage in the yard. Pillagers keep coming round the tower while you are there |
@@ -82,8 +82,8 @@ coloured pad to see what it leads to and whether it is open for you.
 - Inside, you may break and build freely, but the **ground stays**: every expedition
   stands on one block of grass or sand with bedrock under it, and that block can't be
   broken, blown up, or dug out as farmland or a path. Only what belongs to the
-  structure can be taken home. Grass, dirt, or sand you bring in stays too, so build
-  with something else. Buried expeditions have a **stairway** down that ends at the
+  structure can be taken home. **Anything you place yourself can be broken again**,
+  grass, dirt, and sand included. Buried expeditions have a **stairway** down that ends at the
   structure's wall; break through it yourself. The Dungeon floats in the void
   instead, so mind your step.
 - The **Mineshaft** is the one with no grass or sand: its floor, walls, and ceilings
@@ -126,7 +126,9 @@ The Village's villagers can come home with you, two at a time:
 
 - Earn the emeralds in the Village: sell sticks to the fletcher, crops to the farmers,
   paper to the librarian, rotten flesh to the cleric, coal or iron to the armorer and
-  toolsmith, or build an iron farm there. Its iron golems stay; only wild mobs go.
+  toolsmith, or build an iron farm there. Its iron golems stay, and monsters come out
+  in the dark as anywhere else, so light up what you want to keep safe: a zombie can turn
+  a villager into a zombie villager.
 - Two villagers are enough: give them beds and food at home and they breed.
 - More than two on the pad: take some off. Not enough to pay: the menu says what is
   missing, and nothing is taken.
@@ -151,6 +153,8 @@ The Village's villagers can come home with you, two at a time:
 - **Nothing wild spawns in an expedition**: no stray monsters, animals, or bats. A
   living mob that appears and does not belong there is removed at once.
 - The ones that belong stay:
+  - in the **Village**, monsters spawn in the dark as they would anywhere (wild animals
+    and bats still don't; its pen's animals are its own);
   - the **Dungeon**'s monsters from its spawner, and the **Trial Chamber**'s from its
     trial spawners;
   - the **Stronghold**'s silverfish (up to 3), added while someone is inside;

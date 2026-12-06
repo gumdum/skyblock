@@ -6,8 +6,8 @@
     "uuid": "59a714ac-f280-401b-8a09-21b81e67fa52",
     "version": [
       0,
-      10,
-      2
+      11,
+      0
     ],
     "min_engine_version": [
       1,
@@ -22,8 +22,8 @@
       "uuid": "4c86fe5e-4e66-4e3c-bc1f-341c4bc49238",
       "version": [
         0,
-        10,
-        2
+        11,
+        0
       ],
       "entry": "scripts/presentation/composition/expeditions/main.js"
     }

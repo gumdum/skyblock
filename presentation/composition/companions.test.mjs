@@ -475,9 +475,9 @@ test('the village: two villagers on the exit pad go to Sam\'s spawn point, paid 
   const square = instanceIndexAt(sam.location, 'minecraft:overworld');
   const layout = blueprintFor('village').layout(instanceCentre(square));
   const villagersIn = () => fake.entities.filter(entity => entity.type === 'minecraft:villager_v2' && instanceIndexAt(entity.location, 'minecraft:overworld') === square);
-  assert.equal(villagersIn().length, 8, 'eight villagers live there');
+  assert.equal(villagersIn().length, 9, 'nine villagers live there');
   assert.ok(villagersIn().every(entity => entity.tags.has('gsb_expedition_mob')));
-  assert.deepEqual(villagersIn().map(entity => [entity.options.spawnEvent, entity.events[0]]).slice(0, 2), [['minecraft:spawn_from_village', 'minecraft:become_farmer'], ['minecraft:spawn_from_village', 'minecraft:become_librarian']], 'unemployed, then given the house\'s job');
+  assert.deepEqual(villagersIn().map(entity => [entity.options.spawnEvent, entity.events[0]]).slice(0, 2), [['minecraft:spawn_from_village', 'minecraft:become_librarian'], ['minecraft:spawn_from_village', 'minecraft:become_weaponsmith']], 'unemployed, then given the building\'s job: the library and the smithy first');
 
   // Two villagers walk onto the pad; Sam has the price and steps on.
   const pad = layout.exitPad[1];
@@ -500,9 +500,9 @@ test('the village: two villagers on the exit pad go to Sam\'s spawn point, paid 
   }
   const count = item => Array.from({ length: bag.size }, (_, slot) => bag.getItem(slot)).filter(stack => stack?.typeId === item).reduce((sum, stack) => sum + stack.amount, 0);
   assert.deepEqual([count('minecraft:emerald'), count('minecraft:diamond'), sam.level], [0, 1, 5], 'paid 128 emeralds, 2 diamonds, and 20 levels');
-  assert.equal(villagersIn().length, 6);
+  assert.equal(villagersIn().length, 7);
 
-  // Trampled farmland cannot be dug up for dirt.
+  // Trampled farmland (dirt nobody placed) cannot be dug up.
   const field = { x: instanceCentre(square).x - 12 + 1, y: 63, z: instanceCentre(square).z - 22 };
   const dig = { ...blockEvent(sam, field), block: { location: field, dimension: { id: 'minecraft:overworld' }, typeId: 'minecraft:dirt' } };
   fake.world.beforeEvents.playerBreakBlock.fire(dig);

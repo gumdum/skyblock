@@ -21,6 +21,7 @@ import { checkMayEnter, checkMayTrip, normalizeReturnPoint } from '../../../doma
 import { mobRuleFor } from '../../../domain/expeditions/expedition-mobs.js';
 import { villagerPadBox } from '../../../domain/expeditions/villager-trips.js';
 import { isLockedGround } from '../../../domain/expeditions/expedition-ground.js';
+import { emptyPlaced, isLockableKind, isPlaced, withPlaced, withoutPlaced } from '../../../domain/expeditions/placed-blocks.js';
 import { normalizeRoster } from '../../../domain/protection/team-roster.js';
 import { deriveSeed } from '../../../domain/shared/value-objects/seeded-random.js';
 import { DomainError } from '../../../domain/shared/errors/domain-error.js';
@@ -28,8 +29,8 @@ import { JobKind } from './instance-builder.js';
 import { requirePorts } from '../../ports/ports.js';
 
 export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = () => {}, onBounds = () => {} } = {}) {
-  requirePorts(ports, ['instances', 'explorers', 'returnPoints', 'playerFacts', 'challengeFacts', 'rosters', 'islandState', 'time', 'builder']);
-  const { instances, explorers, returnPoints, playerFacts, challengeFacts, rosters, islandState, time, builder } = ports;
+  requirePorts(ports, ['instances', 'explorers', 'returnPoints', 'playerFacts', 'challengeFacts', 'rosters', 'islandState', 'time', 'builder', 'placed']);
+  const { instances, explorers, returnPoints, playerFacts, challengeFacts, rosters, islandState, time, builder, placed } = ports;
 
   const OPERATOR = 'operator';
   const keyOf = index => `instance:${index}`;
@@ -124,7 +125,10 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
       key: keyOf(instance.index),
       kind: JobKind.CLEAR,
       tiles: clearPlan(instance),
-      onDone: () => instances.remove(instance.index),
+      onDone: () => {
+        instances.remove(instance.index);
+        placed.remove(instance.index);
+      },
       onFailed: () => {}, // stays CLEARING; upkeep queues it again
     });
   }
@@ -493,9 +497,34 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
 
   // Whether nobody may break or blow up a block of this type here: an expedition's ground (see
   // expedition-ground.js), all but the spots meant to be dug.
+  // A spot where a player placed a block stays theirs to break (placed-blocks.js).
   function isLockedBlock(position, dimensionId, typeId) {
     const instance = instanceAt(position, dimensionId);
-    return Boolean(instance) && isLockedGround(findExpedition(instance.expeditionId), layoutOf(instance), position, typeId);
+    if (!instance || !isLockedGround(findExpedition(instance.expeditionId), layoutOf(instance), position, typeId)) {
+      return false;
+    }
+    return !isPlaced(placed.get(instance.index), instanceCentre(instance.index), position);
+  }
+
+  // A player placed a block in a copy: a spot of a locked kind is remembered, so it can be broken.
+  function notePlaced(position, dimensionId, typeId) {
+    const instance = instanceAt(position, dimensionId);
+    if (!instance || instance.state !== InstanceState.OPEN || !isLockableKind(findExpedition(instance.expeditionId), typeId)) {
+      return false;
+    }
+    placed.save(withPlaced(placed.get(instance.index) ?? emptyPlaced(instance.index), instanceCentre(instance.index), position));
+    return true;
+  }
+
+  // A block was broken: a remembered spot is forgotten again.
+  function noteRemoved(position, dimensionId) {
+    const instance = instanceAt(position, dimensionId);
+    const record = instance ? placed.get(instance.index) : null;
+    if (!record || !isPlaced(record, instanceCentre(instance.index), position)) {
+      return false;
+    }
+    placed.save(withoutPlaced(record, instanceCentre(instance.index), position));
+    return true;
   }
 
   // Where the X on a treasure map is, for someone at this spot: the buried chest of the copy they
@@ -518,6 +547,6 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
   return Object.freeze({
     resume, startForOperator, endForOperator, clearCopyForOperator, recordPlayer, recordChallenge, recordTeam, gateView, gateAt, start, enter, leave, isOnExit,
     travel, returnBack, statusOf, upkeep, mobTargets, strayDestination, strays, playerDied, portalOf, instanceAt,
-    isExitArch, removesMob, isLockedBlock, treasureAt, villagerPadAt,
+    isExitArch, removesMob, isLockedBlock, notePlaced, noteRemoved, treasureAt, villagerPadAt,
   });
 }

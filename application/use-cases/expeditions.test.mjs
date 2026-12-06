@@ -23,7 +23,7 @@ function memory(keyOf) {
   };
 }
 
-function setup(shared = { instances: memory(instance => instance.index), explorers: memory(explorer => explorer.playerId), returnPoints: memory(point => point.playerId) }) {
+function setup(shared = { instances: memory(instance => instance.index), explorers: memory(explorer => explorer.playerId), returnPoints: memory(point => point.playerId), placed: memory(record => record.index) }) {
   const state = { now: 1_000_000, tick: 0, written: [], loaded: true, built: [], failed: [] };
   const builder = createInstanceBuilder({
     areaLoader: { request: () => {}, isReady: () => state.loaded, release: () => {} },
@@ -47,6 +47,7 @@ function setup(shared = { instances: memory(instance => instance.index), explore
     islandState: { get: () => saved, save: value => { saved = value; } },
     time: { now: () => state.now },
     builder,
+    placed: shared.placed,
   }, { onBuilt: instance => state.built.push(instance), onBuildFailed: instance => state.failed.push(instance) });
   const runBuilder = () => {
     for (let guard = 0; guard < 50 && builder.tick() !== 'idle'; guard += 1) {
@@ -369,6 +370,30 @@ test('an expedition\'s ground is locked but for the treasure, and the map finds 
   assert.equal(expeditions.isLockedBlock(sand, OVERWORLD, 'minecraft:spruce_planks'), false, 'the ship is there to take');
   assert.equal(expeditions.isLockedBlock(sand, 'minecraft:nether', 'minecraft:sand'), false);
   assert.equal(expeditions.isLockedBlock({ x: 0, y: 63, z: 0 }, OVERWORLD, 'minecraft:grass_block'), false, 'islands are not expeditions');
+});
+
+test('a block a player places in an expedition can be broken again, even ground', () => {
+  const { expeditions, runBuilder, shared } = setup();
+  const instance = expeditions.startForOperator('shipwreck');
+  runBuilder();
+  const centre = instanceCentre(instance.index);
+  const ground = { x: centre.x, y: 63, z: centre.z + 12 };
+  const dirt = { x: centre.x + 0.4, y: 64, z: centre.z + 12.7 };
+  assert.equal(expeditions.isLockedBlock(dirt, OVERWORLD, 'minecraft:dirt'), true, 'dirt of unknown origin is ground');
+  assert.equal(expeditions.notePlaced(dirt, OVERWORLD, 'minecraft:dirt'), true);
+  assert.equal(expeditions.isLockedBlock(dirt, OVERWORLD, 'minecraft:dirt'), false, 'placed dirt can be broken');
+  assert.equal(expeditions.isLockedBlock(dirt, OVERWORLD, 'minecraft:farmland'), false, 'and stays theirs once tilled');
+  assert.equal(expeditions.isLockedBlock(ground, OVERWORLD, 'minecraft:sand'), true, 'the copy\'s own ground stays');
+  assert.equal(expeditions.notePlaced(dirt, OVERWORLD, 'minecraft:oak_planks'), false, 'other kinds need no note');
+  assert.equal(expeditions.noteRemoved(dirt, OVERWORLD), true);
+  assert.equal(expeditions.isLockedBlock(dirt, OVERWORLD, 'minecraft:dirt'), true, 'forgotten once broken');
+  assert.equal(expeditions.noteRemoved(dirt, OVERWORLD), false);
+  assert.equal(expeditions.notePlaced({ x: 0, y: 64, z: 0 }, OVERWORLD, 'minecraft:dirt'), false, 'islands are not expeditions');
+  expeditions.notePlaced(dirt, OVERWORLD, 'minecraft:dirt');
+  assert.ok(shared.placed.get(instance.index));
+  assert.equal(expeditions.endForOperator().length > 0, true);
+  runBuilder();
+  assert.equal(shared.placed.get(instance.index), null, 'a cleared copy forgets its placed blocks');
 });
 
 test('villager trips: quote, check, then charge only what was moved', () => {

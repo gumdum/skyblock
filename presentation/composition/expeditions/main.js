@@ -9,7 +9,7 @@ import { ADDON_VERSION } from './version.js';
 import { createJsonStore } from '../../../infrastructure/persistence/dynamic-properties/json-store.js';
 import { createMemoryRepository } from '../../../infrastructure/persistence/dynamic-properties/companion-repositories.js';
 import {
-  createExplorerRepository, createInstanceRepository, createIslandStateRepository, createReturnPointRepository,
+  createExplorerRepository, createInstanceRepository, createIslandStateRepository, createPlacedRepository, createReturnPointRepository,
 } from '../../../infrastructure/persistence/dynamic-properties/expedition-repositories.js';
 import { createCompanionBus } from '../../../infrastructure/bedrock/script-events/companion-bus.js';
 import { createMover, presenceOf } from '../../../infrastructure/bedrock/players/teams-gateways.js';
@@ -107,6 +107,7 @@ function start() {
     islandState: createIslandStateRepository(store),
     time: { now: () => Date.now() },
     builder,
+    placed: createPlacedRepository(store, log),
   }, {
     onBuilt(instance) {
       const title = findExpedition(instance.expeditionId)?.title ?? 'expedition';
@@ -401,6 +402,25 @@ function start() {
       return;
     }
     guard(event, player, block);
+  });
+  // A block a player places in a copy stays theirs to break, even dirt or sand (placed-blocks.js).
+  world.afterEvents.playerPlaceBlock.subscribe(({ block }) => {
+    try {
+      if (block?.location && instanceIndexAt(block.location, block.dimension?.id) !== null) {
+        expeditions.notePlaced(block.location, block.dimension.id, block.typeId);
+      }
+    } catch (error) {
+      log.warn(`Could not note a placed block: ${error}`);
+    }
+  });
+  world.afterEvents.playerBreakBlock.subscribe(({ block }) => {
+    try {
+      if (block?.location && instanceIndexAt(block.location, block.dimension?.id) !== null) {
+        expeditions.noteRemoved(block.location, block.dimension.id);
+      }
+    } catch (error) {
+      log.warn(`Could not forget a broken block: ${error}`);
+    }
   });
   // Explosions spare an expedition's ground, its exit arches, and Expedition Island, so TNT is no
   // way round the lock.

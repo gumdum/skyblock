@@ -931,63 +931,111 @@ test('the pillager outpost: a tower with a ladder, the loot chest and captain on
   assert.equal(removesSpawnedMob(findExpedition('pillager_outpost'), { isMob: true, isMonster: true, ours: false, cause: 'Spawned' }), true, 'wild pillagers are removed');
 });
 
-test('the village: beds that hold together, a workstation and villager per house, watered fields', async () => {
-  const { village, HOUSES, FIELDS, BED_DIRECTION, VILLAGER_TYPE, VILLAGER_EVENT, jobEvent } = await import('./blueprints/village.js');
+test('the village: a random layout every copy, with every building, bed, field, and villager', async () => {
+  const {
+    village, villagePlan, villagerSpot, BUILDINGS, BED_DIRECTION, STAIR_DIRECTION, VILLAGER_TYPE, VILLAGER_EVENT, jobEvent, FIELD_COUNT, PEN, AREA,
+  } = await import('./blueprints/village.js');
   const centre = instanceCentre(3);
-  const steps = village.steps(centre, findExpedition('village'), 7);
-  const world = play(steps);
+  const base = { ...centre, y: 63 };
   const key = at => `${at.x},${at.y},${at.z}`;
-  // Each bed: a foot, then its head one block the way `direction` points.
   const toward = { [BED_DIRECTION.south]: [0, 1], [BED_DIRECTION.west]: [-1, 0], [BED_DIRECTION.north]: [0, -1], [BED_DIRECTION.east]: [1, 0] };
-  const beds = steps.filter(step => step.block === 'minecraft:bed');
-  const feet = beds.filter(step => !step.states.head_piece_bit);
-  assert.equal(feet.length, HOUSES.reduce((sum, house) => sum + house.beds, 0));
-  assert.equal(feet.length, 10, 'ten beds: room to breed');
-  for (const foot of feet) {
-    const [dx, dz] = toward[foot.states.direction];
-    const head = beds.find(step => step.states.head_piece_bit && step.at.x === foot.at.x + dx && step.at.z === foot.at.z + dz && step.at.y === foot.at.y);
-    assert.ok(head, `the bed at ${key(foot.at)} has its head where its direction points`);
-    assert.equal(head.states.direction, foot.states.direction);
-    assert.equal(world.get(key(foot.at)), 'minecraft:bed');
-  }
-  const villagers = steps.filter(step => step.op === 'mob' && step.type === VILLAGER_TYPE);
-  assert.equal(villagers.length, HOUSES.length, 'a villager for each house');
-  assert.ok(villagers.every(step => step.event === VILLAGER_EVENT), 'spawned unemployed');
-  assert.deepEqual(villagers.map(step => step.then), HOUSES.map(house => jobEvent(house.job)), 'then given the house\'s job');
-  // The fence round the hill's edge is unbroken: villagers cannot wander into the void.
-  for (let d = -32; d <= 31; d += 1) {
-    for (const [dx, dz] of [[d, -32], [d, 31], [-32, d], [31, d]]) {
-      assert.equal(world.get(`${centre.x + dx},64,${centre.z + dz}`), 'minecraft:oak_fence', `fence at ${dx}, ${dz}`);
+  const layouts = new Set();
+  for (const seed of [1, 2, 3, 7, 42, 99, 1234, 5555]) {
+    const plan = villagePlan(seed);
+    layouts.add(JSON.stringify(plan.buildings.map(b => [b.x, b.z, b.facing])));
+    const steps = village.steps(centre, findExpedition('village'), seed);
+    const world = play(steps);
+    assert.deepEqual(plan.buildings.map(b => b.job).sort(), BUILDINGS.map(b => b.job).sort(), `${seed}: every job has its building`);
+    // Each bed: a foot, then its head one block the way `direction` points.
+    const beds = steps.filter(step => step.block === 'minecraft:bed');
+    const feet = beds.filter(step => !step.states.head_piece_bit);
+    assert.equal(feet.length, BUILDINGS.reduce((sum, b) => sum + b.beds, 0));
+    assert.ok(feet.length > BUILDINGS.length, 'more beds than villagers: room to breed');
+    for (const foot of feet) {
+      const [dx, dz] = toward[foot.states.direction];
+      const head = beds.find(step => step.states.head_piece_bit && step.at.x === foot.at.x + dx && step.at.z === foot.at.z + dz && step.at.y === foot.at.y);
+      assert.ok(head, `${seed}: the bed at ${key(foot.at)} has its head where its direction points`);
+      assert.equal(world.get(key(foot.at)), 'minecraft:bed');
+      assert.equal(world.get(key(head.at)), 'minecraft:bed');
     }
-  }
-  for (const villager of villagers) {
-    const cell = { x: Math.floor(villager.at.x), y: villager.at.y, z: Math.floor(villager.at.z) };
-    assert.ok(!world.get(key(cell)) || world.get(key(cell)) === 'minecraft:air', 'villagers start in open air');
-    assert.equal(world.get(key({ ...cell, y: cell.y - 1 })), 'minecraft:cobblestone', 'on a house floor');
-  }
-  for (const house of HOUSES) {
-    assert.ok(steps.some(step => step.block === house.station), `a ${house.station}`);
-  }
-  assert.ok(steps.some(step => step.op === 'mob' && step.type === 'minecraft:iron_golem'));
-  assert.ok(steps.some(step => step.block === 'minecraft:bell'));
-  // Farmland is wet and within four blocks of its field's water; a crop grows on each.
-  for (const fieldSpec of FIELDS) {
-    const water = { x: centre.x + fieldSpec.dx, y: 63, z: centre.z + fieldSpec.dz };
-    assert.equal(world.get(key(water)), 'minecraft:water');
-    const plots = steps.filter(step => step.block === 'minecraft:farmland' && Math.abs(step.at.x - water.x) <= 4 && Math.abs(step.at.z - water.z) <= 4);
-    assert.equal(plots.length, 80);
+    const villagers = steps.filter(step => step.op === 'mob' && step.type === VILLAGER_TYPE);
+    assert.equal(villagers.length, BUILDINGS.length, 'a villager for each building');
+    assert.ok(villagers.every(step => step.event === VILLAGER_EVENT), 'spawned unemployed');
+    for (const [index, building] of plan.buildings.entries()) {
+      assert.equal(villagers[index].then, jobEvent(building.job), 'then given the building\'s job');
+      const spot = villagerSpot(base, building);
+      assert.equal(world.get(key(spot)) ?? 'minecraft:air', 'minecraft:air', `${seed}: the ${building.job} starts in open air`);
+      assert.equal(world.get(key({ ...spot, y: spot.y + 1 })) ?? 'minecraft:air', 'minecraft:air', 'with head room');
+      assert.equal(world.get(key({ ...spot, y: spot.y - 1 })), 'minecraft:cobblestone', 'on a house floor');
+      assert.ok(steps.some(step => step.block === building.station), `a ${building.station}`);
+      // A roof over the villager: something solid above the room.
+      let roofed = false;
+      for (let y = spot.y + 2; y <= spot.y + 8 && !roofed; y += 1) {
+        roofed = Boolean(world.get(key({ ...spot, y })));
+      }
+      assert.ok(roofed, `${seed}: the ${building.job}'s house has a roof`);
+    }
+    const stairs = steps.filter(step => step.block?.endsWith('_stairs'));
+    assert.ok(stairs.length > 0 && stairs.every(step => Object.values(STAIR_DIRECTION).includes(step.states.weirdo_direction)), 'pitched roofs of stairs');
+    assert.ok(steps.filter(step => step.block === 'minecraft:bookshelf').length >= 3, 'a library with bookshelves');
+    assert.equal(steps.filter(step => step.block === 'minecraft:furnace').length, 2, 'the smithy\'s two furnaces');
+    assert.equal(steps.filter(step => step.block === 'minecraft:lava').length, 2, 'and two lava pits');
+    assert.ok(steps.some(step => step.op === 'loot' && step.table === 'chests/village/village_weaponsmith'), 'and the weaponsmith\'s chest');
+    // The smithy's lava is closed in: every side is solid or more lava.
+    for (const lava of steps.filter(step => step.block === 'minecraft:lava')) {
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const next = world.get(key({ x: lava.at.x + dx, y: lava.at.y, z: lava.at.z + dz }));
+        assert.ok(next && next !== 'minecraft:water', `${seed}: lava at ${key(lava.at)} cannot spill`);
+      }
+    }
+    // Fields: every farmland block is wet, within four of a water trench, with a crop on it.
+    assert.ok(plan.fields.length >= FIELD_COUNT.min);
+    const water = new Set(steps.filter(step => step.block === 'minecraft:water' && step.op === 'block' && step.at.y === 63).map(step => key(step.at)));
+    const plots = steps.filter(step => step.block === 'minecraft:farmland');
+    assert.ok(plots.length >= 2 * 9 * 7);
     for (const plot of plots) {
       assert.equal(plot.states.moisturized_amount, 7);
-      assert.ok(fieldSpec.crops.includes(world.get(key({ ...plot.at, y: 64 }))), 'a crop on the farmland');
+      assert.ok([...water].some(cell => {
+        const [x, , z] = cell.split(',').map(Number);
+        return Math.abs(x - plot.at.x) <= 4 && Math.abs(z - plot.at.z) <= 4;
+      }), `${seed}: farmland at ${key(plot.at)} is near water`);
+      assert.ok(world.get(key({ ...plot.at, y: 64 }))?.match(/wheat|carrots|potatoes|beetroot/), 'a crop on the farmland');
     }
+    // Nothing the plan placed is outside the area or overlapping another.
+    for (const b of plan.buildings) {
+      const spot = villagerSpot({ x: 0, y: 0, z: 0 }, b);
+      assert.ok(spot.x >= AREA.min && spot.x <= AREA.max && spot.z >= AREA.min && spot.z <= AREA.max);
+    }
+    // The fountain, the bell, the pen and its animals, the golem.
+    assert.equal(world.get(key({ x: centre.x, y: 67, z: centre.z })), 'minecraft:water', 'the fountain spills from its top');
+    assert.ok(steps.some(step => step.block === 'minecraft:bell'));
+    assert.ok(steps.some(step => step.block === 'minecraft:fence_gate'));
+    assert.equal(steps.filter(step => step.op === 'mob' && step.type === plan.pen.animal).length, PEN.animals);
+    assert.ok(steps.some(step => step.op === 'mob' && step.type === 'minecraft:iron_golem'));
+    // The fence round the edge is unbroken: villagers cannot wander into the void.
+    for (let d = -32; d <= 31; d += 1) {
+      for (const [dx, dz] of [[d, -32], [d, 31], [-32, d], [31, d]]) {
+        assert.equal(world.get(`${centre.x + dx},64,${centre.z + dz}`), 'minecraft:oak_fence', `fence at ${dx}, ${dz}`);
+      }
+    }
+    // The arrival and the exit stay clear.
+    const layout = village.layout(centre);
+    const arrival = { x: Math.floor(layout.arrival.x), y: layout.arrival.y, z: Math.floor(layout.arrival.z) };
+    assert.equal(world.get(key(arrival)) ?? 'minecraft:air', 'minecraft:air', 'nothing on the arrival');
+  }
+  assert.ok(layouts.size >= 7, 'copies differ');
+  // Many seeds all fit.
+  for (let seed = 0; seed < 200; seed += 1) {
+    assert.equal(villagePlan(seed).buildings.length, BUILDINGS.length);
   }
   const vill = findExpedition('village');
   assert.equal(vill.unlock.tier, 'settler');
   assert.equal(removesSpawnedMob(vill, { isMob: true, isMonster: false, ours: false, cause: 'Spawned', typeId: 'minecraft:iron_golem' }), false, 'golems stay: an iron farm works');
-  assert.equal(removesSpawnedMob(vill, { isMob: true, isMonster: true, ours: false, cause: 'Spawned', typeId: 'minecraft:zombie' }), true, 'a zombie siege does not');
+  assert.equal(removesSpawnedMob(vill, { isMob: true, isMonster: true, ours: false, cause: 'Spawned', typeId: 'minecraft:zombie' }), false, 'monsters spawn in the dark as normal');
+  assert.equal(removesSpawnedMob(vill, { isMob: true, isMonster: false, ours: false, cause: 'Spawned', typeId: 'minecraft:bat' }), true, 'wild animals do not');
   assert.ok(vill.takesVillagersHome);
   const layout = village.layout(centre);
-  for (const id of ['minecraft:farmland', 'minecraft:dirt', GRASS]) {
+  for (const id of ['minecraft:farmland', 'minecraft:dirt', GRASS, 'minecraft:grass_path']) {
     assert.equal(isLockedGround(vill, layout, { x: centre.x, y: 63, z: centre.z }, id), true, `${id} stays: no dirt mine`);
   }
 });

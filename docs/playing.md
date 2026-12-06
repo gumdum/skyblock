@@ -204,10 +204,11 @@ from every island. Every detail is in [Expeditions](expeditions.md).
   (Nether portal, elytra, ender pearl) is sent back to the gate. Fire can't be lit in
   an expedition, so neither can a Nether portal.
 - The ground is **one block of grass or sand over bedrock**, and it can't be broken or
-  blown up: only what belongs to the structure can be taken home. Buried ones have a
-  stairway down; break through the wall at the bottom.
-- Nothing wild spawns in an expedition: no stray monsters, animals, or bats. Only the
-  mobs that belong there turn up, such as the dungeon's spawner, a trial chamber's
+  blown up: only what belongs to the structure can be taken home. Anything you place
+  yourself can be broken again. Buried ones have a stairway down; break through the
+  wall at the bottom.
+- Nothing wild spawns in an expedition but the Village's monsters in the dark: no stray
+  monsters, animals, or bats elsewhere. Only the mobs that belong there turn up, such as the dungeon's spawner, a trial chamber's
   spawners, the pillager outpost's pillagers, and the mineshaft's monsters. (A spawn egg used inside counts as wild too.)
 - Hardcore players can go on expeditions too. Dying inside is a real Hardcore death.
 - Expedition Island can't be built on.
@@ -221,7 +222,7 @@ closes them again):
 | Dungeon | you rank up Sprout | a mossy room floating in the void with a monster spawner and two chests: break in, or build a mob farm round it |
 | Amethyst Geode | you rank up Sprout | a hollow geode deep down, with budding amethyst and full clusters: take the stairs and walk in |
 | Camp | you rank up Sprout | an abandoned camp in the spruce woods, with a chest and a barrel |
-| Village | you rank up Settler | eight villagers with jobs, beds, fields, and an iron golem: trade for emeralds, then take villagers home from the exit pad, two at a time, each for 64 emeralds, 1 diamond, and 10 levels; they land at your spawn point |
+| Village | you rank up Settler | a random village round a fountain: nine villagers with jobs, a library, a smithy, houses, fields with water trenches, an animal pen, and an iron golem; monsters come out in its dark corners: trade for emeralds, then take villagers home from the exit pad, two at a time, each for 64 emeralds, 1 diamond, and 10 levels; they land at your spawn point |
 | Mineshaft | you rank up Settler | an abandoned mine cut through stone: branching tunnels with rails, chest minecarts of loot, ore in the walls, zombies, skeletons, spiders, and creepers in the tunnels, and a cave spider spawner in cobwebs |
 | Trail Ruins | you rank up Settler | real trail ruins under a hill: bring a brush for the suspicious gravel |
 | Pillager Outpost | you rank up Builder | a watchtower with its captain and loot chest on the lookout deck, a caged allay, and pillagers that keep coming while you are there |
