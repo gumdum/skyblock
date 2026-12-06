@@ -54,7 +54,10 @@ const UPKEEP_TICKS = 100;
 const WARNING_COOLDOWN_TICKS = 100;
 const OVERWORLD = 'minecraft:overworld';
 // scriptevent skyblock_expeditions:test <expedition id>   and   scriptevent skyblock_expeditions:end
-const OPERATOR_ROUTES = new Set(['skyblock_expeditions:test', 'skyblock_expeditions:end']);
+// scriptevent skyblock_expeditions:clear <owner name>|<expedition id>   (server console only: clears
+// a player's copy and frees everyone bound to it, so their next trip builds a fresh one)
+const CLEAR_ROUTE = 'skyblock_expeditions:clear';
+const OPERATOR_ROUTES = new Set(['skyblock_expeditions:test', 'skyblock_expeditions:end', CLEAR_ROUTE]);
 const log = createConsoleLog({ prefix: '[Gumdum Skyblock Expeditions]' });
 
 world.afterEvents.worldLoad.subscribe(() => {
@@ -575,6 +578,10 @@ function start() {
       if (id === 'skyblock_expeditions:test') {
         const instance = expeditions.startForOperator(message);
         log.info(`Operator test: building ${message} in square ${instance.index}.`);
+      } else if (id === CLEAR_ROUTE) {
+        const [ownerName, expeditionId] = message.split('|').map(part => part.trim());
+        const { instance, released } = expeditions.clearCopyForOperator({ ownerName, expeditionId, presence: presenceOf(world) });
+        log.info(`Operator: clearing ${instance.ownerName}'s ${instance.expeditionId} in square ${instance.index}; ${released.length} binding(s) released.`);
       } else {
         for (const ended of expeditions.endForOperator()) {
           log.info(`Operator test: clearing ${ended.expeditionId} in square ${ended.index}.`);
@@ -597,7 +604,7 @@ function start() {
       [TEAM_FACT_ROUTE]: [parseTeamFact, fact => expeditions.recordTeam(fact)],
     };
     if (OPERATOR_ROUTES.has(event.id)) {
-      if (isFromScript(event)) {
+      if (event.id === CLEAR_ROUTE ? event.sourceType === 'Server' : isFromScript(event)) {
         system.run(() => operatorCommand(event.id, String(event.message ?? '').trim()));
       }
       return;

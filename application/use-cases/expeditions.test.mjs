@@ -396,3 +396,27 @@ test('villager trips: quote, check, then charge only what was moved', () => {
   assert.equal(isNoPlaceForVillagers({ x: 1000, y: 70, z: 1000 }), false);
 });
 
+
+test('the server console can clear a player\'s copy so the team\'s next trip builds a fresh one', () => {
+  const { expeditions, runBuilder, shared } = team();
+  const camp = expeditions.start({ playerId: 'bo', playerName: 'Bo', gateId: 'camp', ownerId: 'ann' });
+  runBuilder();
+  const inside = expeditions.enter({ playerId: 'ann', index: camp.index, onGround: true });
+  expeditions.enter({ playerId: 'bo', index: camp.index, onGround: true });
+  assert.throws(() => expeditions.clearCopyForOperator({ ownerName: 'Ann', expeditionId: 'camp', presence: [here('bo', inside.arrival)] }), { code: 'occupied' }, 'not while someone is in it');
+  expeditions.leave(here('ann', inside.arrival));
+  expeditions.leave(here('bo', inside.arrival));
+  const away = [here('ann', ISLAND_ARRIVAL)];
+  assert.throws(() => expeditions.clearCopyForOperator({ ownerName: 'Nobody', expeditionId: 'camp', presence: away }), { code: 'no_single_copy' });
+  assert.throws(() => expeditions.clearCopyForOperator({ ownerName: 'Ann', expeditionId: 'dungeon', presence: away }), { code: 'no_single_copy' });
+  const { instance, released } = expeditions.clearCopyForOperator({ ownerName: 'ann', expeditionId: 'camp', presence: away });
+  assert.equal(instance.index, camp.index);
+  assert.deepEqual(released.sort(), ['ann', 'bo'], 'both teammates are released');
+  runBuilder();
+  assert.equal(shared.instances.get(camp.index), null, 'the copy is cleared away');
+  assert.equal(expeditions.gateView('ann', 'camp').bound, null);
+  assert.equal(expeditions.gateView('ann', 'camp').choices[0].copy, null, 'a fresh copy is on offer');
+  const fresh = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' });
+  runBuilder();
+  assert.equal(expeditions.enter({ playerId: 'ann', index: fresh.index, onGround: true }).bound, true);
+});

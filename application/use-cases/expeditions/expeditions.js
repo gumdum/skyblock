@@ -9,7 +9,7 @@ import {
 } from '../../../domain/expeditions/expedition-island.js';
 import {
   COPY_REVISION, InstanceState, instanceArea, instanceCentre, instanceIndexAt, isDueForClearing, markOpen,
-  noteOccupancy, openInstance, startClearing, teamCopy, withExtraBounds,
+  checkOperatorMayClear, noteOccupancy, openInstance, startClearing, teamCopy, withExtraBounds,
 } from '../../../domain/expeditions/instance-pool.js';
 import {
   bind, boundIndex, isOnTeamOf, normalizeExplorer, releaseOnHardcoreDeath, teamChoices, unbind, withoutWarning,
@@ -252,6 +252,30 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
     return instance;
   }
 
+  // From the server console: clears a player's (or team's) copy of an expedition so their next
+  // trip builds a fresh one from the current blueprints. Everyone bound to it is released.
+  // `presence`: everyone on the server now, as for upkeep.
+  function clearCopyForOperator({ ownerName, expeditionId, presence }) {
+    const name = String(ownerName ?? '').trim().toLowerCase();
+    const matches = instances.all().filter(instance => isLiveCopy(instance) && instance.ownerId !== OPERATOR
+      && instance.expeditionId === expeditionId && String(instance.ownerName).toLowerCase() === name);
+    if (matches.length !== 1) {
+      throw new DomainError('no_single_copy', `${matches.length} copies of ${expeditionId} owned by ${ownerName}; expected one.`);
+    }
+    const [instance] = matches;
+    const occupied = presence.some(entry => instanceIndexAt(entry.position, entry.dimensionId) === instance.index);
+    checkOperatorMayClear(instance, { occupied });
+    const released = [];
+    for (const explorer of explorers.all()) {
+      if (boundIndex(explorer, expeditionId) === instance.index) {
+        explorers.save(unbind(explorer, expeditionId));
+        released.push(explorer.playerId);
+      }
+    }
+    queueClear(startClearing(instance));
+    return { instance, released };
+  }
+
   function endForOperator() {
     const ended = instances.all().filter(instance => instance.ownerId === OPERATOR && instance.state === InstanceState.OPEN);
     if (!ended.length) {
@@ -492,7 +516,7 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
   }
 
   return Object.freeze({
-    resume, startForOperator, endForOperator, recordPlayer, recordChallenge, recordTeam, gateView, gateAt, start, enter, leave, isOnExit,
+    resume, startForOperator, endForOperator, clearCopyForOperator, recordPlayer, recordChallenge, recordTeam, gateView, gateAt, start, enter, leave, isOnExit,
     travel, returnBack, statusOf, upkeep, mobTargets, strayDestination, strays, playerDied, portalOf, instanceAt,
     isExitArch, removesMob, isLockedBlock, treasureAt, villagerPadAt,
   });

@@ -110,6 +110,17 @@ export function markOpen(instance, now) {
   return normalizeInstance({ ...instance, state: InstanceState.OPEN, emptySince: now });
 }
 
+// An operator may clear a player's copy (Gumdum, 2026-12-06: to rebuild his Mineshaft with newer
+// blueprints) only while it stands open with nobody in it. `occupied`: someone is in its square now.
+export function checkOperatorMayClear(instance, { occupied }) {
+  if (instance.state !== InstanceState.OPEN) {
+    throw new DomainError('not_open', 'That copy is not open.');
+  }
+  if (occupied) {
+    throw new DomainError('occupied', 'Someone is in that copy; clear it once it is empty.');
+  }
+}
+
 export function startClearing(instance) {
   return normalizeInstance({ ...instance, state: InstanceState.CLEARING });
 }
