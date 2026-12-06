@@ -55,11 +55,11 @@ See [How to play](docs/playing.md).
 Download the latest version from [Releases](https://github.com/gumdum/skyblock/releases/latest).
 
 - **[Quick Install](docs/installing.md#quick-install):** open
-  [`gumdum_skyblock-0.1.4.mcworld`](https://github.com/gumdum/skyblock/releases/download/v0.1.4/gumdum_skyblock-0.1.4.mcworld) and play,
+  [`gumdum_skyblock-0.1.13.mcworld`](https://github.com/gumdum/skyblock/releases/download/v0.1.13/gumdum_skyblock-0.1.13.mcworld) and play,
   or drop it into a dedicated server's `worlds/` folder. No code.
 - **[Full Install](docs/installing.md#full-install):** add Skyblock to an existing
   server, or upgrade, with one installer command from
-  [`gumdum_skyblock-0.1.4-server-kit.zip`](https://github.com/gumdum/skyblock/releases/download/v0.1.4/gumdum_skyblock-0.1.4-server-kit.zip).
+  [`gumdum_skyblock-0.1.13-server-kit.zip`](https://github.com/gumdum/skyblock/releases/download/v0.1.13/gumdum_skyblock-0.1.13-server-kit.zip).
 - **[Developers](docs/installing.md#developers):** build and test from source.
 
 ## Documentation

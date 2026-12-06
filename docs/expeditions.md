@@ -42,7 +42,7 @@ coloured pad to see what it leads to and whether it is open for you.
 | 💜 Amethyst Geode | you rank up Sprout | a hollow geode deep down, with budding amethyst and full clusters: take the stairs and walk in |
 | 🌲 Camp | you rank up Sprout | an abandoned camp in the spruce woods: plank tents with one wool flap each, a chest, and a barrel |
 | 🏘️ Village | you rank up Settler | a plains village on fenced grassland: eight villagers with jobs (two farmers, a librarian, fletcher, cleric, armorer, toolsmith, and mason), ten beds, two fields of wheat, carrots, and potatoes, a bell, and an iron golem. Trade there for emeralds, and take villagers home (see [Villagers home](#-villagers-home)) |
-| ⛏️ Mineshaft | you rank up Settler | an abandoned mine sealed in bedrock: from a hub room, tunnels branch and turn (a different mine in every copy), with oak supports, rails, cobwebs, **chest minecarts** of loot, ore showing in the walls and ceilings, and a cave spider spawner in a nest of cobwebs |
+| ⛏️ Mineshaft | you rank up Settler | an abandoned mine cut through stone, with bedrock behind it: from a hub room, tunnels branch and turn (a different mine in every copy), with oak supports, rails, cobwebs, **chest minecarts** of loot, ore showing in the walls and ceilings, zombies, skeletons, spiders, and creepers coming from the far tunnels, and a cave spider spawner in a nest of cobwebs. The stone can't be mined; the ore can |
 | 🏺 Trail Ruins | you rank up Settler | real trail ruins deep down: take the stairs, and bring a brush for the suspicious gravel |
 | 🏰 Pillager Outpost | you rank up Builder | a dark oak watchtower on a grassy patch: climb the ladder to the lookout deck, where the captain guards the outpost's chest. An allay waits in a fenced cage in the yard. Pillagers keep coming round the tower while you are there |
 | 🏴‍☠️ Shipwreck | you rank up Builder | a wrecked ship beached on a sandy island, with a broken mast and a lagoon: supplies in the bow, treasure in the hold (down the hatch), and a **Treasure Map** in the captain's cabin that leads to a chest buried in the sand (see [Buried treasure](#-buried-treasure)) |
@@ -86,8 +86,12 @@ coloured pad to see what it leads to and whether it is open for you.
   with something else. Buried expeditions have a **stairway** down that ends at the
   structure's wall; break through it yourself. The Dungeon floats in the void
   instead, so mind your step.
+- The **Mineshaft** is the one with no grass or sand: its floor, walls, and ceilings
+  are stone with bedrock behind, and that stone can't be broken either. Only the ore,
+  rails, supports, and loot come home.
 - Copies built before the Shipwreck release stand on bedrock right to the top, and
-  stay that way.
+  stay that way. Mineshafts built before expeditions 0.10.1 keep their bedrock walls
+  and dirt floor; Gumdum can clear one on request so its team gets the stone one.
 
 ## 💍 Bound for good
 
@@ -150,6 +154,9 @@ The Village's villagers can come home with you, two at a time:
   - the **Dungeon**'s monsters from its spawner, and the **Trial Chamber**'s from its
     trial spawners;
   - the **Stronghold**'s silverfish (up to 3), added while someone is inside;
+  - the **Mineshaft**'s zombies, skeletons, spiders, and creepers (up to 6), coming
+    from the ends of tunnels away from where you arrive while someone is inside, and
+    its cave spider spawner;
   - the **Pillager Outpost**'s captain, there once (a copy is never reset, so a fallen
     captain stays fallen), its caged allay, and its pillagers: up to 5 round the tower
     while someone is inside, the captain counting as one while it lives, one more

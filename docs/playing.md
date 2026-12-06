@@ -57,6 +57,10 @@ around them, so the sky stays tidy. Slots are never reused.
 
 Every player carries the **Gumdum Realm Book**. Use it to open the menu. It stays
 with you when you die, and comes back if you drop it. Lost it? Type `/skyblock:book`.
+Its colour tells you which mode you are in: **green in Survival**, **red in
+Hardcore**. Before you choose a mode (on your first visit, after Start Over, or after
+a Hardcore death) you carry the plain book. Go Hardcore and the green book turns red in
+the same slot.
 Its **Help** page has the Discord (discord.gumdum.com), the website and wiki
 (gumdum.com), the Xbox friend to add for an automatic invite (gumdumskyblock), and
 Gumdum's other servers: gumdumhc (Hardcore vanilla) and gumdumsmp (vanilla Survival
@@ -64,7 +68,9 @@ on Hard), and where to download this game's code (github.com/gumdum/skyblock). T
 any of them for a page with the address.
 
 The **Skyblock** page shows your mode, island day, how many islands are built,
-and your milestones. From it you can open:
+and your milestones. Your **island day** counts only the Minecraft days you actually
+play on your islands: it stops while you are offline, and a fresh start begins again
+at Day 1. Hardcore days count the same way. From it you can open:
 
 - **Display Settings.** Choose what shows above your hotbar: coordinates, island
   day, and dimension, in one line or stacked, in three colours, at three refresh
@@ -202,7 +208,7 @@ from every island. Every detail is in [Expeditions](expeditions.md).
   stairway down; break through the wall at the bottom.
 - Nothing wild spawns in an expedition: no stray monsters, animals, or bats. Only the
   mobs that belong there turn up, such as the dungeon's spawner, a trial chamber's
-  spawners, and the pillager outpost's pillagers. (A spawn egg used inside counts as wild too.)
+  spawners, the pillager outpost's pillagers, and the mineshaft's monsters. (A spawn egg used inside counts as wild too.)
 - Hardcore players can go on expeditions too. Dying inside is a real Hardcore death.
 - Expedition Island can't be built on.
 
@@ -216,7 +222,7 @@ closes them again):
 | Amethyst Geode | you rank up Sprout | a hollow geode deep down, with budding amethyst and full clusters: take the stairs and walk in |
 | Camp | you rank up Sprout | an abandoned camp in the spruce woods, with a chest and a barrel |
 | Village | you rank up Settler | eight villagers with jobs, beds, fields, and an iron golem: trade for emeralds, then take villagers home from the exit pad, two at a time, each for 64 emeralds, 1 diamond, and 10 levels; they land at your spawn point |
-| Mineshaft | you rank up Settler | an abandoned mine in bedrock: branching tunnels with rails, chest minecarts of loot, ore in the walls, and a cave spider spawner in cobwebs |
+| Mineshaft | you rank up Settler | an abandoned mine cut through stone: branching tunnels with rails, chest minecarts of loot, ore in the walls, zombies, skeletons, spiders, and creepers in the tunnels, and a cave spider spawner in cobwebs |
 | Trail Ruins | you rank up Settler | real trail ruins under a hill: bring a brush for the suspicious gravel |
 | Pillager Outpost | you rank up Builder | a watchtower with its captain and loot chest on the lookout deck, a caged allay, and pillagers that keep coming while you are there |
 | Shipwreck | you rank up Builder | a wrecked ship on a sandy island, with supply, treasure, and map chests: the Treasure Map in the captain's cabin leads to a chest buried in the sand |
@@ -316,7 +322,7 @@ fresh start brings a fresh set (every one is listed in
 
 - **Reaching each biome island**, plus one for reaching all 21.
 - **Firsts:** your first iron ingot, lava bucket, diamond, and ender pearl.
-- **Hardcore streaks:** surviving 7, 30, and 100 days in Hardcore.
+- **Hardcore streaks:** surviving 7, 30, and 100 days in Hardcore (days you play).
 
 ## Achievements
 

@@ -201,7 +201,7 @@ Earned the moment the item is in your inventory.
 
 ### ☠️ Hardcore streaks (3)
 
-Counted in Minecraft days since you went Hardcore on these islands.
+Counted in Minecraft days you have played since you went Hardcore on these islands. Time offline does not count.
 
 | Milestone | Survive |
 |---|---|

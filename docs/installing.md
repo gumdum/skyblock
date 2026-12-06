@@ -40,11 +40,11 @@ from the world (see the manual steps).
 | `gumdum_skyblock-<version>-SHA256SUMS.txt` | Checksums of the three files above |
 
 Get them from the [Releases](https://github.com/gumdum/skyblock/releases) page. The
-current version is **0.1.4**:
-[`.mcworld`](https://github.com/gumdum/skyblock/releases/download/v0.1.4/gumdum_skyblock-0.1.4.mcworld) ·
-[server kit](https://github.com/gumdum/skyblock/releases/download/v0.1.4/gumdum_skyblock-0.1.4-server-kit.zip) ·
-[`.mcaddon`](https://github.com/gumdum/skyblock/releases/download/v0.1.4/gumdum_skyblock-0.1.4.mcaddon) ·
-[checksums](https://github.com/gumdum/skyblock/releases/download/v0.1.4/gumdum_skyblock-0.1.4-SHA256SUMS.txt).
+current version is **0.1.13**:
+[`.mcworld`](https://github.com/gumdum/skyblock/releases/download/v0.1.13/gumdum_skyblock-0.1.13.mcworld) ·
+[server kit](https://github.com/gumdum/skyblock/releases/download/v0.1.13/gumdum_skyblock-0.1.13-server-kit.zip) ·
+[`.mcaddon`](https://github.com/gumdum/skyblock/releases/download/v0.1.13/gumdum_skyblock-0.1.13.mcaddon) ·
+[checksums](https://github.com/gumdum/skyblock/releases/download/v0.1.13/gumdum_skyblock-0.1.13-SHA256SUMS.txt).
 You can also build them yourself (see [Developers](#developers)).
 
 ---
@@ -119,7 +119,7 @@ firewall.
 
 ### Seeing the add-on's log lines
 
-To see lines like `Gumdum Skyblock 0.1.4 ready.` in the server console, set
+To see lines like `Gumdum Skyblock 0.1.13 ready.` in the server console, set
 `content-log-console-output-enabled=true` in `server.properties`. The game works
 without it.
 

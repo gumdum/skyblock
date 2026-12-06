@@ -101,12 +101,15 @@ is ignored):
 | `scriptevent skyblock:islands <slot>` | Logs every island in a slot with its status, spawn point, and bounds |
 | `scriptevent skyblock:pause` | Pauses island building and clearing (progress is saved) |
 | `scriptevent skyblock:resume` | Resumes island building and clearing |
+| `scriptevent skyblock:days` | Logs every active run: name, mode, days played, island day, and Hardcore days |
+| `scriptevent skyblock:set-days <name>\|<runDays>\|<hardcoreDays>` | Sets a player's played days for their current run (Hardcore days may be left empty for a Survival run); used once to estimate runs from before days counted only play time |
 | `scriptevent skyblock:debug-build` | Builds a test set of islands in the next free slot, owned by "Build Test"; never announced |
 | `scriptevent skyblock_generators:status` | Logs the ore generators' view: island and player facts heard, each owner's saved tier with its run and slot, the island they own now and the tier a generator there uses, and since startup how many generator blocks were mined, watched, formed, and turned to ore |
 | `scriptevent skyblock:debug-retire <slot>` | Retires a test set of islands (only test slots) |
 | `scriptevent skyblock:debug-purge <slot>` | Ends the seven days of a retired test set so it is cleared next (only test slots) |
 | `scriptevent skyblock_expeditions:test <id>` | Builds a test expedition owned by "Operator" (ids: `village`, `ruined_portal`, `dungeon`, `amethyst_geode`, `camp`, `trail_ruins`, `trial_chamber`, `pillager_outpost`, `shipwreck`, `mineshaft`, `desert_temple`, `jungle_temple`, `monument`, `stronghold`); the log says when it is ready. To look round one, be in Creative or Spectator: anyone else in a copy they did not enter by its gate is sent back to the gate |
-| `scriptevent skyblock_expeditions:end` | Clears the Operator's test expeditions (players' copies are never cleared) |
+| `scriptevent skyblock_expeditions:end` | Clears the Operator's test expeditions |
+| `scriptevent skyblock_expeditions:clear <owner name>\|<expedition id>` | Clears one team's copy of an expedition and releases everyone bound to it, so the next trip builds a fresh copy. Refuses unless exactly one copy matches and nobody is inside it. Only for a player who asks |
 
 To look at an island from the console without a player nearby, load it first:
 
