@@ -94,3 +94,26 @@ test('islandAt finds the biome island under a position and ignores home', () => 
   assert.equal(islandAt({ x: centre.x, y: 65, z: centre.z }, centre, islands), null);
   assert.equal(islandAt({ ...position, y: position.y + 40 }, centre, islands), null);
 });
+
+test('a run counts the days it was played, and Hardcore the days since it began', async () => {
+  const { newProfile, startRun, upgradeMode, withPlayed, playedBetween, islandDayOf, hardcoreDaysOf, normalizeProfile, MAX_PLAY_STEP_DAYS } = await import('./player-profile.js');
+  let profile = startRun(newProfile({ playerId: 'p', name: 'Pat' }), { slot: 1, mode: 'survival', day: 40 });
+  assert.equal(islandDayOf(profile), 1, 'day 1 however old the world is');
+  assert.equal(hardcoreDaysOf(profile), null);
+  profile = withPlayed(profile, 2.5);
+  assert.equal(islandDayOf(profile), 3);
+  profile = upgradeMode(profile, 'hardcore', 99);
+  assert.equal(hardcoreDaysOf(profile), 1);
+  profile = withPlayed(profile, 1.2);
+  assert.equal(hardcoreDaysOf(profile), 2);
+  assert.equal(islandDayOf(profile), 4);
+  assert.equal(playedBetween(1, 1.4).toFixed(2), '0.40');
+  assert.equal(playedBetween(1, 30), MAX_PLAY_STEP_DAYS);
+  assert.equal(playedBetween(5, 4), 0);
+  assert.equal(playedBetween(undefined, 4), 0);
+  // A run saved before days counted play starts from day 1 until an operator sets its estimate.
+  const old = normalizeProfile({ playerId: 'q', state: 'active', slot: 3, mode: 'hardcore', runStartedDay: 2, hardcoreSinceDay: 2 });
+  assert.equal(islandDayOf(old), 1);
+  assert.equal(hardcoreDaysOf(old), 1);
+  assert.equal(islandDayOf(normalizeProfile({ playerId: 'r' })), null);
+});

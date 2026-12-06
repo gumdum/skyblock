@@ -20,6 +20,7 @@ import { createPlayerJourney, ArrivalAction, LOBBY_RADIUS } from '../../applicat
 import { createBuildWorker } from '../../application/use-cases/island-build/build-worker.js';
 import { createLobbyKeeper } from '../../application/use-cases/lobby/lobby-keeper.js';
 import { createPlayerMode } from '../../application/use-cases/player-mode/player-mode.js';
+import { createPlayTime } from '../../application/use-cases/play-time/play-time.js';
 import { createPlayerSettings, createMilestoneTracker } from '../../application/use-cases/player-settings/player-settings.js';
 import { createIslandPurger } from '../../application/use-cases/island-reset/island-purger.js';
 import { createTouchTracker } from '../../application/use-cases/island-reset/touch-tracker.js';
@@ -41,6 +42,7 @@ const log = createConsoleLog();
 const PURGE_AREA_NAME = 'skyblock_purge';
 // Clearing runs one chunk every few ticks so it never competes with players for server time.
 const PURGE_EVERY_TICKS = 4;
+const PLAY_TIME_TICKS = 1200; // one look a minute
 let runtime = null;
 
 registerCommands({ system, CommandPermissionLevel, CustomCommandStatus, getRuntime: () => runtime });
@@ -106,6 +108,7 @@ function createRuntime() {
   const modes = createPlayerMode(ports);
   const settings = createPlayerSettings(ports);
   const milestones = createMilestoneTracker(ports);
+  const playTime = createPlayTime(ports);
   const touches = createTouchTracker(ports);
   const freshStart = createFreshStart({ log });
   const { min: minY, max: heightLimit } = overworld.heightRange;
@@ -299,6 +302,21 @@ function createRuntime() {
           const { x, y, z } = blueprint.spawn;
           log.info(`islands: ${archipelago.slot} ${island.id} ${island.status} spawn=${Math.floor(x)},${y},${Math.floor(z)} bounds=${blueprint.bounds.min.x},${blueprint.bounds.min.z}..${blueprint.bounds.max.x},${blueprint.bounds.max.z}`);
         }
+      } else if (id === 'skyblock:days') {
+        const runs = playTime.activeRuns();
+        log.info(`days: ${runs.length} active runs`);
+        for (const run of runs) {
+          log.info(`days: ${run.name} ${run.mode} played=${run.playedDays.toFixed(2)} islandDay=${run.islandDay} hardcoreDays=${run.hardcoreDays ?? '-'}`);
+        }
+      } else if (id === 'skyblock:set-days') {
+        // name|runDays|hardcoreDays (the last optional): days played, estimated from the join log.
+        const [name, runDays, hardcoreDays] = message.split('|');
+        try {
+          const set = playTime.setDays({ name, runDays: Number(runDays), hardcoreDays: hardcoreDays === undefined || hardcoreDays === '' ? null : Number(hardcoreDays) });
+          log.info(`set-days: ${set.name} islandDay=${set.islandDay} hardcoreDays=${set.hardcoreDays ?? '-'}`);
+        } catch (error) {
+          log.warn(`set-days: ${error.message ?? error}`);
+        }
       } else if (id === 'skyblock:pause' || id === 'skyblock:resume') {
         paused = id === 'skyblock:pause';
         if (paused) {
@@ -317,6 +335,7 @@ function createRuntime() {
 
   return {
     book, registry, forms, arrival, deaths, operator, journey, milestones, worker, purger, touches, gateway, log, lobby,
+    playTime,
     goHome,
     facts,
     hudSegments,
@@ -331,7 +350,7 @@ function createRuntime() {
 }
 
 function startLoops(runtime) {
-  const { worker, purger, touches, journey, milestones, gateway, registry, hudState, hudSegments, log, lobby } = runtime;
+  const { worker, purger, touches, journey, milestones, gateway, registry, hudState, hudSegments, log, lobby, playTime } = runtime;
 
   runtime.publishAllFacts();
   registry.requestDiscovery();
@@ -368,6 +387,15 @@ function startLoops(runtime) {
       purger.stop();
     }
   }, 1);
+
+  // Island days count only while a player is online: once a minute, the time since the last look.
+  system.runInterval(() => {
+    try {
+      playTime.tick(world.getPlayers().map(player => player.id));
+    } catch (error) {
+      log.warn(`Play time: ${error}`);
+    }
+  }, PLAY_TIME_TICKS);
 
   // On-screen display, name tags, and the lobby building indicator.
   system.runInterval(() => {

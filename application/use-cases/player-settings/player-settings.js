@@ -1,7 +1,6 @@
 // Saving display settings and awarding milestones.
-import { withSettings, withMilestone, ProfileState, daysSince } from '../../../domain/players/player-profile.js';
+import { withSettings, withMilestone, ProfileState, hardcoreDaysOf } from '../../../domain/players/player-profile.js';
 import { earnedMilestones, islandAt, milestoneTitle } from '../../../domain/players/milestones.js';
-import { PlayMode } from '../../../domain/players/play-mode.js';
 import { DomainError } from '../../../domain/shared/errors/domain-error.js';
 import { islandsOf, centreOf } from '../../services/archipelago-geometry.js';
 import { requirePorts } from '../../ports/ports.js';
@@ -25,8 +24,8 @@ export function createPlayerSettings(ports) {
 }
 
 export function createMilestoneTracker(ports) {
-  requirePorts(ports, ['profiles', 'archipelagos', 'clock', 'reporter']);
-  const { profiles, archipelagos, clock, reporter } = ports;
+  requirePorts(ports, ['profiles', 'archipelagos', 'reporter']);
+  const { profiles, archipelagos, reporter } = ports;
   const companionBus = ports.companionBus ?? null;
 
   // Returns the milestones newly earned on this check (already saved, reported, and published to
@@ -38,7 +37,7 @@ export function createMilestoneTracker(ports) {
     }
     const archipelago = archipelagos.get(profile.slot);
     const island = archipelago && position ? islandAt(position, centreOf(archipelago), islandsOf(archipelago)) : null;
-    const hardcoreDays = profile.mode === PlayMode.HARDCORE ? daysSince(profile.hardcoreSinceDay, clock.day()) : null;
+    const hardcoreDays = hardcoreDaysOf(profile);
     const earned = earnedMilestones({ held: profile.milestones, standingOnThemeId: island?.themeId ?? null, itemIds, hardcoreDays });
     if (!earned.length) {
       return [];

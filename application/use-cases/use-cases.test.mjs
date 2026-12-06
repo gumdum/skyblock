@@ -5,6 +5,7 @@ import { createPlayerJourney, ArrivalAction } from './first-join/player-journey.
 import { createBuildWorker } from './island-build/build-worker.js';
 import { createPlayerMode } from './player-mode/player-mode.js';
 import { createPlayerSettings, createMilestoneTracker } from './player-settings/player-settings.js';
+import { createPlayTime } from './play-time/play-time.js';
 import { WriteResult } from '../ports/ports.js';
 import { blueprintOf, centreOf, islandsOf } from '../services/archipelago-geometry.js';
 import { normalizeProfile } from '../../domain/players/player-profile.js';
@@ -31,6 +32,7 @@ function fakePorts() {
       get: slot => (archipelagoStore.has(slot) ? normalizeArchipelago(JSON.parse(archipelagoStore.get(slot))) : null),
       save: archipelago => archipelagoStore.set(archipelago.slot, JSON.stringify(archipelago)),
       listUnfinished: () => [...archipelagoStore.values()].map(raw => normalizeArchipelago(JSON.parse(raw))).filter(a => !a.retired && !isComplete(a)),
+      all: () => [...archipelagoStore.values()].map(raw => normalizeArchipelago(JSON.parse(raw))),
     },
     slots: { allocate: () => nextSlot++ },
     areaLoader: {
@@ -157,19 +159,30 @@ test('survival deaths keep the island; a hardcore death retires it and the next 
   const env = fakePorts();
   const journey = createPlayerJourney(env.ports);
   const modes = createPlayerMode(env.ports);
+  const playTime = createPlayTime(env.ports);
+  let day = 0;
+  const playUntil = until => {
+    for (; day < until; day = Math.min(until, day + 0.25)) {
+      env.setDay(day);
+      playTime.tick(['p1']);
+    }
+    env.setDay(until);
+    playTime.tick(['p1']);
+  };
   journey.start({ playerId: 'p1', name: 'Pat', mode: PlayMode.SURVIVAL });
+  playTime.tick(['p1']);
   assert.equal(modes.died({ playerId: 'p1', name: 'Pat', cause: 'void' }).outcome, DeathOutcome.RESPAWN_HOME);
 
-  env.setDay(5.5);
+  playUntil(5.5);
   const upgraded = modes.goHardcore('p1');
   assert.equal(upgraded.mode, PlayMode.HARDCORE);
   assert.throws(() => modes.goHardcore('p1'), { code: 'mode_unchanged' });
   assert.throws(() => journey.homeFor('p1'), { code: 'hardcore_no_teleport' });
 
-  env.setDay(12.1);
+  playUntil(12.1);
   const death = modes.died({ playerId: 'p1', name: 'Pat', cause: 'void' });
   assert.equal(death.outcome, DeathOutcome.RETIRE_AND_RESTART);
-  assert.equal(death.hardcoreDays, 8);
+  assert.equal(death.hardcoreDays, 7, '6.6 days played in Hardcore: its day 7');
   assert.equal(env.ports.archipelagos.get(1).retired, true);
   assert.equal(journey.arrive({ playerId: 'p1', name: 'Pat', position: { x: 0, y: 65, z: 0 } }).action, ArrivalAction.CHOOSE_MODE);
   const again = journey.start({ playerId: 'p1', name: 'Pat', mode: PlayMode.HARDCORE });
@@ -178,7 +191,7 @@ test('survival deaths keep the island; a hardcore death retires it and the next 
 
   const deathReport = env.reports.find(event => event.event === 'death' && event.mode === 'hardcore');
   assert.equal(deathReport.outcome, DeathOutcome.RETIRE_AND_RESTART);
-  assert.equal(deathReport.hardcoreDays, 8);
+  assert.equal(deathReport.hardcoreDays, 7);
 });
 
 test('the worker never builds a retired archipelago', () => {
@@ -233,4 +246,44 @@ test('the lobby keeper waits for its area, writes the pad once, and reports read
   assert.equal(env.world.blocks.get('0,63,0'), 'minecraft:grass_block');
   assert.equal(env.world.blocks.get('-3,63,-3'), 'minecraft:stone');
   assert.equal(env.loader.releases, 0, 'the lobby stays loaded');
+});
+
+test('island days count only time played online, and an operator can set them from an estimate', () => {
+  const env = fakePorts();
+  const journey = createPlayerJourney(env.ports);
+  const playTime = createPlayTime(env.ports);
+  journey.start({ playerId: 'p1', name: 'Pat', mode: PlayMode.SURVIVAL });
+  journey.start({ playerId: 'p2', name: 'Sam', mode: PlayMode.HARDCORE });
+  const status = id => journey.status(id);
+  assert.equal(status('p1').islandDay, 1);
+  // Both online for two days, in steps of a minute's worth or so.
+  for (let day = 0; day <= 2.0001; day += 0.05) {
+    env.setDay(day);
+    playTime.tick(['p1', 'p2']);
+  }
+  assert.equal(status('p1').islandDay, 3);
+  assert.equal(status('p2').hardcoreDays, 3);
+  // Pat leaves; ten days pass on the server with only Sam on.
+  for (let day = 2.05; day <= 12.0001; day += 0.05) {
+    env.setDay(day);
+    playTime.tick(['p2']);
+  }
+  assert.equal(status('p1').islandDay, 3, 'nothing counted while Pat was away');
+  assert.equal(status('p2').islandDay, 13);
+  // Pat comes back: the first look only starts the count again.
+  env.setDay(12.5);
+  playTime.tick(['p1']);
+  assert.equal(status('p1').profile.playedDays.toFixed(2), '2.00');
+  // A clock moved forty days by a command counts as one day at most.
+  env.setDay(52.5);
+  playTime.tick(['p1']);
+  assert.equal(status('p1').profile.playedDays.toFixed(2), '3.00');
+  // Nobody but players with islands gains anything.
+  playTime.tick(['stranger']);
+  // The operator's estimate.
+  assert.deepEqual(playTime.activeRuns().map(run => run.name).sort(), ['Pat', 'Sam']);
+  assert.deepEqual(playTime.setDays({ name: 'sam', runDays: 6.4, hardcoreDays: 2.2 }), { name: 'Sam', islandDay: 7, hardcoreDays: 3 });
+  assert.deepEqual(playTime.setDays({ name: 'Pat', runDays: 4, hardcoreDays: null }), { name: 'Pat', islandDay: 5, hardcoreDays: null });
+  assert.throws(() => playTime.setDays({ name: 'Nobody', runDays: 1 }), { code: 'unknown_player' });
+  assert.throws(() => playTime.setDays({ name: 'Pat', runDays: -1 }), { code: 'bad_days' });
 });

@@ -1,4 +1,8 @@
 // A Skyblock player: their current run (archipelago slot and mode), settings, and history.
+// A run's days are the in-game days its player has been online for (Gumdum, 2026-12-06: the island
+// day kept counting while nobody played): `playedDays` grows only while they are on the server,
+// and `hardcoreSincePlayed` is where it stood when Hardcore began. `runStartedDay` and
+// `hardcoreSinceDay` keep the world day each began, for the record.
 import { changeMode, deathOutcome, DeathOutcome, isPlayMode, PlayMode } from './play-mode.js';
 import { normalizeSettings } from './player-settings.js';
 import { DomainError } from '../shared/errors/domain-error.js';
@@ -24,6 +28,8 @@ export function normalizeProfile(source) {
     mode: active && isPlayMode(input.mode) ? input.mode : null,
     runStartedDay: active && Number.isFinite(input.runStartedDay) ? input.runStartedDay : null,
     hardcoreSinceDay: active && Number.isFinite(input.hardcoreSinceDay) ? input.hardcoreSinceDay : null,
+    playedDays: active && Number.isFinite(input.playedDays) && input.playedDays >= 0 ? input.playedDays : (active ? 0 : null),
+    hardcoreSincePlayed: active && Number.isFinite(input.hardcoreSincePlayed) && input.hardcoreSincePlayed >= 0 ? input.hardcoreSincePlayed : null,
     runs: Number.isInteger(input.runs) && input.runs >= 0 ? input.runs : 0,
     hardcoreDeaths: Number.isInteger(input.hardcoreDeaths) && input.hardcoreDeaths >= 0 ? input.hardcoreDeaths : 0,
     startOvers: Number.isInteger(input.startOvers) && input.startOvers >= 0 ? input.startOvers : 0,
@@ -47,6 +53,8 @@ export function startRun(profile, { slot, mode, day }) {
     mode,
     runStartedDay: day,
     hardcoreSinceDay: mode === PlayMode.HARDCORE ? day : null,
+    playedDays: 0,
+    hardcoreSincePlayed: mode === PlayMode.HARDCORE ? 0 : null,
     runs: profile.runs + 1,
     // Milestones belong to the run; a fresh archipelago starts a fresh set.
     milestones: [],
@@ -58,7 +66,13 @@ export function upgradeMode(profile, to, day) {
     throw new DomainError('no_active_run', 'Start an island before choosing a mode.');
   }
   const mode = changeMode(profile.mode, to);
-  return normalizeProfile({ ...profile, mode, hardcoreSinceDay: mode === PlayMode.HARDCORE ? day : profile.hardcoreSinceDay });
+  const turned = mode === PlayMode.HARDCORE && profile.mode !== PlayMode.HARDCORE;
+  return normalizeProfile({
+    ...profile,
+    mode,
+    hardcoreSinceDay: turned ? day : profile.hardcoreSinceDay,
+    hardcoreSincePlayed: turned ? profile.playedDays : profile.hardcoreSincePlayed,
+  });
 }
 
 // Applies a death. Hardcore ends the run; Survival keeps it.
@@ -104,6 +118,53 @@ export function withMilestone(profile, milestoneId) {
     return { profile, isNew: false };
   }
   return { profile: normalizeProfile({ ...profile, milestones: [...profile.milestones, milestoneId] }), isNew: true };
+}
+
+// The most one look at the clock may add to a player's days: a night slept through is a jump of
+// about half a day, but a clock moved by a command must not hand out days nobody played.
+export const MAX_PLAY_STEP_DAYS = 1;
+
+// How much of the world's time between two looks counts as played (both looks with the player on).
+export function playedBetween(fromDay, toDay) {
+  if (!Number.isFinite(fromDay) || !Number.isFinite(toDay)) {
+    return 0;
+  }
+  return Math.min(MAX_PLAY_STEP_DAYS, Math.max(0, toDay - fromDay));
+}
+
+export function withPlayed(profile, days) {
+  if (profile.state !== ProfileState.ACTIVE || !(days > 0)) {
+    return profile;
+  }
+  return normalizeProfile({ ...profile, playedDays: profile.playedDays + days });
+}
+
+// The run's day (day 1 is its first), counting only time played.
+export function islandDayOf(profile) {
+  return profile?.state === ProfileState.ACTIVE ? Math.floor(profile.playedDays) + 1 : null;
+}
+
+// Days played in Hardcore, the same way; null outside Hardcore.
+export function hardcoreDaysOf(profile) {
+  if (profile?.state !== ProfileState.ACTIVE || profile.mode !== PlayMode.HARDCORE) {
+    return null;
+  }
+  return Math.floor(Math.max(0, profile.playedDays - (profile.hardcoreSincePlayed ?? 0))) + 1;
+}
+
+// An operator setting a run's days by hand: the estimate for runs from before days counted play
+// (taken from the server's join and leave log). `hardcoreDays` defaults to the whole run.
+export function withEstimatedDays(profile, { runDays, hardcoreDays }) {
+  if (profile.state !== ProfileState.ACTIVE) {
+    throw new DomainError('no_active_run', 'That player has no islands.');
+  }
+  if (!Number.isFinite(runDays) || runDays < 0) {
+    throw new DomainError('bad_days', 'Days must be a number of days, 0 or more.');
+  }
+  const hardcore = profile.mode === PlayMode.HARDCORE
+    ? Math.max(0, runDays - Math.min(runDays, Number.isFinite(hardcoreDays) && hardcoreDays >= 0 ? hardcoreDays : runDays))
+    : null;
+  return normalizeProfile({ ...profile, playedDays: runDays, hardcoreSincePlayed: hardcore });
 }
 
 // Whole in-game days since a start day; day 1 is the day the run began.

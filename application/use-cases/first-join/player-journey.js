@@ -1,7 +1,7 @@
 // Use cases around a player's arrival and their run: arriving, starting an archipelago,
 // going home, and a status summary for the Realm Book.
 import { createArchipelago, isHomeBuilt, builtCount } from '../../../domain/ownership/archipelago.js';
-import { newProfile, normalizeProfile, ProfileState, startRun, daysSince } from '../../../domain/players/player-profile.js';
+import { newProfile, normalizeProfile, ProfileState, startRun, islandDayOf, hardcoreDaysOf } from '../../../domain/players/player-profile.js';
 import { PlayMode } from '../../../domain/players/play-mode.js';
 import { deriveSeed } from '../../../domain/shared/value-objects/seeded-random.js';
 import { DomainError } from '../../../domain/shared/errors/domain-error.js';
@@ -96,13 +96,12 @@ export function createPlayerJourney(ports, { worldSalt = 'gumdum-skyblock' } = {
       return { active: false, profile };
     }
     const archipelago = archipelagos.get(profile.slot);
-    const day = clock.day();
     return {
       active: true,
       profile,
       mode: profile.mode,
-      islandDay: daysSince(profile.runStartedDay, day),
-      hardcoreDays: profile.mode === PlayMode.HARDCORE ? daysSince(profile.hardcoreSinceDay, day) : null,
+      islandDay: islandDayOf(profile),
+      hardcoreDays: hardcoreDaysOf(profile),
       built: archipelago ? builtCount(archipelago) : 0,
       total: archipelago ? archipelago.islands.length : 0,
       milestones: profile.milestones.length,

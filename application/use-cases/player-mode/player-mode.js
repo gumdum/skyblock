@@ -1,5 +1,5 @@
 // Mode changes (up only), deaths, and starting over by choice.
-import { upgradeMode, daysSince, ProfileState } from '../../../domain/players/player-profile.js';
+import { upgradeMode, islandDayOf, hardcoreDaysOf, ProfileState } from '../../../domain/players/player-profile.js';
 import { PlayMode, DeathOutcome } from '../../../domain/players/play-mode.js';
 import { resolveDeath, resolveStartOver } from '../../../domain/island-reset/retire-and-restart.js';
 import { DomainError } from '../../../domain/shared/errors/domain-error.js';
@@ -16,7 +16,7 @@ export function createPlayerMode(ports) {
     }
     const upgraded = upgradeMode(profile, PlayMode.HARDCORE, clock.day());
     profiles.save(upgraded);
-    reporter.report({ event: 'mode', name: upgraded.name, mode: PlayMode.HARDCORE, islandDay: daysSince(upgraded.runStartedDay, clock.day()) });
+    reporter.report({ event: 'mode', name: upgraded.name, mode: PlayMode.HARDCORE, islandDay: islandDayOf(upgraded) });
     return upgraded;
   }
 
@@ -26,9 +26,8 @@ export function createPlayerMode(ports) {
       reporter.report({ event: 'death', name, cause, mode: null, outcome: DeathOutcome.RESPAWN_HOME });
       return { outcome: DeathOutcome.RESPAWN_HOME, profile };
     }
-    const day = clock.day();
-    const islandDay = daysSince(profile.runStartedDay, day);
-    const hardcoreDays = profile.mode === PlayMode.HARDCORE ? daysSince(profile.hardcoreSinceDay, day) : null;
+    const islandDay = islandDayOf(profile);
+    const hardcoreDays = hardcoreDaysOf(profile);
     const archipelago = archipelagos.get(profile.slot);
     const result = resolveDeath(profile, archipelago, time.now());
     profiles.save(result.profile);
@@ -45,14 +44,13 @@ export function createPlayerMode(ports) {
     if (!profile) {
       throw new DomainError('no_active_run', 'You do not have islands to start over from.');
     }
-    const day = clock.day();
     const archipelago = profile.slot === null ? null : archipelagos.get(profile.slot);
     const result = resolveStartOver(profile, archipelago, time.now());
     profiles.save(result.profile);
     if (result.archipelago && result.archipelago !== archipelago) {
       archipelagos.save(result.archipelago);
     }
-    reporter.report({ event: 'start_over', name: profile.name, mode: profile.mode, islandDay: daysSince(profile.runStartedDay, day) });
+    reporter.report({ event: 'start_over', name: profile.name, mode: profile.mode, islandDay: islandDayOf(profile) });
     return { profile: result.profile, retiredSlot: result.retiredSlot };
   }
 
