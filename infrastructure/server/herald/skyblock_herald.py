@@ -7,8 +7,11 @@ event (GUMDUM_SKYBLOCK_REPORT v=1 {json}); joins and leaves come from the server
 lines. A player who drops and returns within the grace window is not announced at all.
 
 Environment:
-    DISCORD_BOT_TOKEN              the Herald bot token
-    SKYBLOCK_HERALD_CHANNEL_ID     Discord channel for announcements
+    SKYBLOCK_HERALD_WEBHOOK_URL    a Discord channel webhook to post through, under the name
+                                   SKYBLOCK_HERALD_NAME (default "Herald"); private, never logged.
+                                   When it is set the bot token and channel are not used.
+    DISCORD_BOT_TOKEN              the Herald bot token (posting as the bot, without a webhook)
+    SKYBLOCK_HERALD_CHANNEL_ID     Discord channel for announcements (without a webhook)
     SKYBLOCK_HERALD_UNIT           systemd unit to follow (default skyblock.service)
     SKYBLOCK_HERALD_GRACE_SECONDS  quiet-reconnect window (default 120)
     SKYBLOCK_HERALD_DRY_RUN        1 logs announcements instead of posting them
@@ -390,6 +393,45 @@ def log(text):
     print(f"skyblock_herald: {text}", flush=True)
 
 
+def send(opener, request):
+    """Sends one post. Returns None on success, else seconds to wait before retrying."""
+    try:
+        with opener(request, timeout=10) as response:
+            return None if response.status < 300 else 30.0
+    except urllib.error.HTTPError as error:
+        if error.code == 429:
+            try:
+                return float(json.loads(error.read() or b"{}").get("retry_after", 5)) + 0.5
+            except (ValueError, TypeError):
+                return 5.0
+        log(f"Discord refused an announcement (HTTP {error.code})")
+        return 60.0
+    except OSError:
+        return 30.0
+
+
+WEBHOOK_URL = re.compile(r"https://(?:discord|discordapp)\.com/api/webhooks/[0-9]{16,24}/[A-Za-z0-9_-]{30,100}")
+
+
+class WebhookChannel:
+    """Posts one message through a channel webhook under its own name (Gumdum, 2026-12-06: the
+    posts read "Herald"; the bot account is shared with the SMP and Hardcore herald). The URL is a
+    secret: it is never logged."""
+
+    def __init__(self, url, name="Herald", opener=urllib.request.urlopen):
+        if not WEBHOOK_URL.fullmatch(url or ""):
+            raise ValueError("SKYBLOCK_HERALD_WEBHOOK_URL is not a Discord webhook URL")
+        self.url = f"{url}?wait=true"
+        self.name = (name or "Herald").strip()[:80] or "Herald"
+        self.opener = opener
+
+    def post(self, text, nonce):
+        body = json.dumps({"content": text[:2000], "username": self.name, "allowed_mentions": {"parse": []}}).encode()
+        request = urllib.request.Request(self.url, data=body, method="POST", headers={
+            "Content-Type": "application/json", "User-Agent": USER_AGENT})
+        return send(self.opener, request)
+
+
 class DiscordChannel:
     """Posts one message as the bot. Returns None on success, else seconds to wait before retrying."""
 
@@ -404,19 +446,7 @@ class DiscordChannel:
                            "allowed_mentions": {"parse": []}}).encode()
         request = urllib.request.Request(self.url, data=body, method="POST", headers={
             "Authorization": f"Bot {self.token}", "Content-Type": "application/json", "User-Agent": USER_AGENT})
-        try:
-            with self.opener(request, timeout=10) as response:
-                return None if response.status < 300 else 30.0
-        except urllib.error.HTTPError as error:
-            if error.code == 429:
-                try:
-                    return float(json.loads(error.read() or b"{}").get("retry_after", 5)) + 0.5
-                except (ValueError, TypeError):
-                    return 5.0
-            log(f"Discord refused an announcement (HTTP {error.code})")
-            return 60.0
-        except OSError:
-            return 30.0
+        return send(self.opener, request)
 
 
 class LogChannel:
@@ -565,6 +595,8 @@ def main():
     grace = float(setting("SKYBLOCK_HERALD_GRACE_SECONDS", "120"))
     if setting("SKYBLOCK_HERALD_DRY_RUN", "0") == "1":
         channel = LogChannel()
+    elif setting("SKYBLOCK_HERALD_WEBHOOK_URL"):
+        channel = WebhookChannel(setting("SKYBLOCK_HERALD_WEBHOOK_URL"), setting("SKYBLOCK_HERALD_NAME", "Herald"))
     else:
         channel = DiscordChannel(setting("DISCORD_BOT_TOKEN"), setting("SKYBLOCK_HERALD_CHANNEL_ID"))
     started_at = time.time()
@@ -575,7 +607,9 @@ def main():
     # Replay the current server run (a few seconds early, to include its start) so the herald
     # knows who is already online. Replayed events are never announced.
     stream = JournalStream(unit, since=None if since is None else since - 5)
-    log(f"following {unit} ({'dry run' if isinstance(channel, LogChannel) else 'posting to Discord'}"
+    mode = 'dry run' if isinstance(channel, LogChannel) else (
+        f"posting to Discord as {channel.name} by webhook" if isinstance(channel, WebhookChannel) else 'posting to Discord as the bot')
+    log(f"following {unit} ({mode}"
         f"{', live file ' + path if path else ''})")
     while True:
         entries = stream.read(1.0)

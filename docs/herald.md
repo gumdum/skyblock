@@ -48,21 +48,26 @@ Anything it re-reads is never announced again.
 - Linux with systemd: the server runs as a systemd service, and the herald reads
   its journal (`journalctl`).
 - Python 3.9 or newer. There are no other dependencies.
-- A Discord bot that can post in your channel, and the channel ID (in Discord,
-  turn on Developer Mode, right-click the channel, and choose **Copy Channel ID**).
+- Either a channel webhook (in Discord: the channel's settings → **Integrations** →
+  **Webhooks** → **New Webhook**, then **Copy Webhook URL**), which posts under a name
+  of your choice, or a Discord bot that can post in your channel and the channel ID
+  (turn on Developer Mode, right-click the channel, and choose **Copy Channel ID**).
 
 ## Settings
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `DISCORD_BOT_TOKEN` | The bot's token | required |
-| `SKYBLOCK_HERALD_CHANNEL_ID` | Channel for announcements | required |
+| `SKYBLOCK_HERALD_WEBHOOK_URL` | A channel webhook to post through; when set, the bot token and channel are not used | none |
+| `SKYBLOCK_HERALD_NAME` | The name webhook posts appear under | `Herald` |
+| `DISCORD_BOT_TOKEN` | The bot's token | required without a webhook |
+| `SKYBLOCK_HERALD_CHANNEL_ID` | Channel for announcements | required without a webhook |
 | `SKYBLOCK_HERALD_UNIT` | The server's systemd unit | `skyblock.service` |
 | `SKYBLOCK_HERALD_GRACE_SECONDS` | Quiet-reconnect window | `120` |
 | `SKYBLOCK_HERALD_DRY_RUN` | `1` prints announcements instead of posting | `0` |
 | `SKYBLOCK_HERALD_LIVE_FILE` | Where to write the live-status file | `$STATE_DIRECTORY/live.json` when the service sets `StateDirectory=`, else no file |
 
-Keep the token in a root-only file (mode `0600`). Never commit it.
+Keep the token and the webhook URL in a root-only file (mode `0600`). Never commit
+them: anyone with the webhook URL can post in the channel.
 
 ## Example service
 

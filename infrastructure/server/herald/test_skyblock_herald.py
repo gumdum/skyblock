@@ -171,6 +171,36 @@ class HeraldTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             herald.DiscordChannel("token", "not-a-channel")
 
+    def test_webhook_posts_as_herald_without_the_bot_token(self):
+        seen = []
+
+        class Ok:
+            status = 204
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        def opener(request, timeout):
+            seen.append(request)
+            return Ok()
+
+        url = "https://discord.com/api/webhooks/123456789012345678/" + "a" * 68
+        channel = herald.WebhookChannel(url, "Herald", opener=opener)
+        self.assertIsNone(channel.post("💀 **Pat** fell into the void.", "n1"))
+        request = seen[0]
+        self.assertEqual(request.full_url, url + "?wait=true")
+        self.assertIsNone(request.get_header("Authorization"))
+        body = json.loads(request.data)
+        self.assertEqual(body["username"], "Herald")
+        self.assertEqual(body["allowed_mentions"], {"parse": []})
+        self.assertNotIn("nonce", body)
+        for bad in ["", "https://example.com/api/webhooks/1/x", "https://discord.com/api/v10/channels/123456789012345678/messages"]:
+            with self.assertRaises(ValueError):
+                herald.WebhookChannel(bad)
+
 
 class MemoryFile:
     def __init__(self):
