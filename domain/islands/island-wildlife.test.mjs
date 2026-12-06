@@ -10,7 +10,7 @@ const M = name => `minecraft:${name}`;
 // A random that always rolls `roll` (0..1) and picks the low end of ranges.
 const fixed = (roll = 0) => ({ next: () => roll, int: min => min, range: min => min });
 const day = { daytime: true, light: 15 };
-const none = { [Medium.LAND]: 0, [Medium.WATER]: 0 };
+const none = { [Medium.LAND]: 0, [Medium.WATER]: 0, [Medium.MONSTER]: 0 };
 
 test('every island has its vanilla biome animals, and the home island is Plains', () => {
   for (const theme of BIOME_THEMES) {
@@ -65,7 +65,25 @@ test('a spot belongs to its nearest island; counts are only of that island\'s ki
   const centre = { x: 1000, y: 64, z: 1000 };
   assert.equal(islandOwningSpot({ x: 1019, y: 200, z: 1000 }, centre, islands).id, 'home');
   assert.equal(islandOwningSpot({ x: 1021, y: 0, z: 1000 }, centre, islands).id, 'a', 'any height');
-  assert.deepEqual(presentOn('jungle', [M('parrot'), M('panda'), M('turtle')]), { land: 2, water: 0 });
+  assert.deepEqual(presentOn('jungle', [M('parrot'), M('panda'), M('turtle')]), { land: 2, water: 0, monster: 0 });
   assert.ok(isDaylight(0) && isDaylight(12999) && isDaylight(23000) && isDaylight(24000 + 6000));
   assert.ok(!isDaylight(13000) && !isDaylight(18000) && !isDaylight(22999));
+});
+
+test('slimes come to swamps in the dark, between y 51 and 69, and are not kept', () => {
+  const slimeIn = (themeId, extra) => herdFor({ themeId, groundTypeId: M('grass_block'), present: none, random: fixed(0.99), y: 65, ...extra });
+  for (const themeId of ['swamp', 'mangrove_swamp']) {
+    const night = slimeIn(themeId, { daytime: false, light: 15 });
+    assert.equal(night.type, M('slime'), `${themeId} at night`);
+    assert.equal(night.persistent, false, 'monsters despawn like vanilla');
+    assert.equal(night.medium, Medium.MONSTER);
+    assert.equal(slimeIn(themeId, { daytime: true, light: 4 }).type, M('slime'), `${themeId} in a dark spot by day`);
+  }
+  assert.notEqual(slimeIn('swamp', { daytime: true, light: 15 })?.type, M('slime'), 'not in daylight');
+  assert.notEqual(slimeIn('swamp', { daytime: false, light: 15, y: 75 })?.type, M('slime'), 'not above y 69');
+  assert.notEqual(slimeIn('swamp', { daytime: false, light: 15, y: 50 })?.type, M('slime'), 'not below y 51');
+  assert.equal(slimeIn('swamp', { daytime: false, light: 15, present: { ...none, [Medium.MONSTER]: 4 } })?.type ?? null, M('frog'), 'slime cap reached: frogs still come');
+  assert.equal(slimeIn('swamp', { daytime: false, light: 15, present: { ...none, [Medium.LAND]: 6 } }).type, M('slime'), 'slimes have their own cap');
+  assert.ok(!wildlifeOf('plains').some(entry => entry.type === M('slime')), 'only swamps');
+  assert.equal(wildlifeOf('swamp').find(entry => entry.type === M('cow')).persistent, true, 'animals are kept');
 });

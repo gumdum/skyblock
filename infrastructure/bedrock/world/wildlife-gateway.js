@@ -51,11 +51,12 @@ export function createWildlifeWorld({ world, log = null }) {
       }
     },
 
-    // Spawns one kept animal (it stays when nobody is near, like the island's first animals).
-    spawn(typeId, location, { event, properties } = {}) {
+    // Spawns one animal, kept (it stays when nobody is near, like the island's first animals)
+    // unless persistent is false, as for monsters.
+    spawn(typeId, location, { event, properties, persistent = true } = {}) {
       let entity;
       try {
-        entity = overworld().spawnEntity(typeId, location, { initialPersistence: true, ...(event ? { spawnEvent: event } : {}) });
+        entity = overworld().spawnEntity(typeId, location, { initialPersistence: persistent !== false, ...(event ? { spawnEvent: event } : {}) });
       } catch (error) {
         log?.warn(`Wildlife: could not spawn ${typeId}: ${error}`);
         return false;

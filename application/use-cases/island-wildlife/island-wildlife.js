@@ -8,7 +8,7 @@
 //   lightAt({ x, y, z })              -> number | null
 //   timeOfDay()                       -> 0..23999
 //   animalsNear(position, radius, typeIds) -> [{ typeId, position }]
-//   spawn(typeId, location, { event, properties }) -> true when spawned
+//   spawn(typeId, location, { event, properties, persistent }) -> true when spawned
 import {
   WILDLIFE, Medium, herdFor, isDaylight, islandOwningSpot, presentOn, wildlifeTypes,
 } from '../../../domain/islands/island-wildlife.js';
@@ -93,6 +93,7 @@ export function createIslandWildlife(ports) {
         groundTypeId: top.typeId,
         daytime,
         light: wildlifeWorld.lightAt({ x, y: Math.floor(at.y), z }),
+        y: Math.floor(at.y),
         present,
         random,
       });
@@ -101,7 +102,7 @@ export function createIslandWildlife(ports) {
       }
       let added = 0;
       for (let index = 0; index < herd.count; index += 1) {
-        if (wildlifeWorld.spawn(herd.type, at, { event: herd.event, properties: herd.properties })) {
+        if (wildlifeWorld.spawn(herd.type, at, { event: herd.event, properties: herd.properties, persistent: herd.persistent })) {
           added += 1;
         }
       }

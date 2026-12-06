@@ -12,6 +12,11 @@
 // there: a dug-out island built back up is still that island. The blocks only decide whether an
 // animal can stand there, as in vanilla (cows on grass, turtles on sand).
 //
+// Slimes (Gumdum, 2026-12-06): Bedrock spawns them in swamps and mangrove swamps on the surface,
+// in the dark, between y 51 and 69 (hard-coded in the game, beyond the spawn rule's biome list).
+// They are monsters, so they come only at night or in dark spots, have their own cap, and are not
+// kept: like any monster they despawn when nobody is near.
+//
 // How much: a top-up adds one herd at a time, only on a spot 24 to 48 blocks from the player it is
 // checked for and at least 24 blocks from every player, only while that island has fewer than
 // WILDLIFE.cap of its own kinds of animal, and never removes an animal.
@@ -27,14 +32,14 @@ const ARMADILLO_GROUND = Object.freeze([
 ]);
 const WATER = Object.freeze(['minecraft:water', 'minecraft:flowing_water']);
 
-export const Medium = Object.freeze({ LAND: 'land', WATER: 'water' });
+export const Medium = Object.freeze({ LAND: 'land', WATER: 'water', MONSTER: 'monster' });
 
 export const WILDLIFE = Object.freeze({
   everyTicks: 600, // one look per player every 30 seconds
   tries: 16, // spots tried per look
   nearest: 24, // no closer to any player than this (vanilla's own distance)
   farthest: 48,
-  cap: Object.freeze({ [Medium.LAND]: 6, [Medium.WATER]: 6 }), // per island
+  cap: Object.freeze({ [Medium.LAND]: 6, [Medium.WATER]: 6, [Medium.MONSTER]: 4 }), // per island
   daylight: Object.freeze({ from: 23000, to: 13000 }), // time of day animals spawn in (sky light 7+)
 });
 
@@ -49,8 +54,14 @@ const WOLF_EVENTS = Object.freeze({ oak_forest: 'minecraft:spawn_wild_woods', ta
 const FROG_EVENTS = Object.freeze({ mangrove_swamp: 'spawn_warm' });
 
 function animal(name, weight, herd, ground, minLight = 7, medium = Medium.LAND) {
-  return Object.freeze({ type: `minecraft:${name}`, weight, herd: Object.freeze(herd), ground, minLight, medium });
+  return Object.freeze({ type: `minecraft:${name}`, weight, herd: Object.freeze(herd), ground, minLight, medium, persistent: true });
 }
+
+// Swamp slimes: the dark (light 7 or less, or any spot at night), y 51 to 69, any solid ground.
+const slime = Object.freeze({
+  type: 'minecraft:slime', weight: 100, herd: Object.freeze([1, 1]), ground: null,
+  minLight: null, maxLight: 7, height: Object.freeze({ min: 51, max: 69 }), medium: Medium.MONSTER, persistent: false,
+});
 
 const chicken = animal('chicken', 10, [2, 4], GRASS);
 const cow = animal('cow', 8, [2, 3], GRASS);
@@ -75,8 +86,8 @@ export const WILDLIFE_BY_THEME = Object.freeze({
     animal('armadillo', 10, [2, 3], ARMADILLO_GROUND), ...FARM, animal('donkey', 1, [1, 1], GRASS),
     animal('horse', 1, [2, 6], GRASS), animal('llama', 8, [4, 4], GRASS),
   ]),
-  swamp: Object.freeze([...FARM, animal('frog', 10, [2, 5], null, null)]),
-  mangrove_swamp: Object.freeze([animal('frog', 10, [2, 5], null, null), animal('tropicalfish', 25, [3, 5], WATER, null, Medium.WATER)]),
+  swamp: Object.freeze([...FARM, animal('frog', 10, [2, 5], null, null), slime]),
+  mangrove_swamp: Object.freeze([animal('frog', 10, [2, 5], null, null), animal('tropicalfish', 25, [3, 5], WATER, null, Medium.WATER), slime]),
   cherry_grove: Object.freeze([animal('pig', 10, [1, 3], GRASS), animal('rabbit', 2, [2, 6], RABBIT_GROUND), animal('sheep', 2, [2, 4], GRASS)]),
   mushroom_fields: Object.freeze([animal('mooshroom', 8, [4, 8], null, 9)]),
   beach: Object.freeze([animal('turtle', 8, [2, 6], SAND)]),
@@ -121,7 +132,7 @@ export function isDaylight(timeOfDay) {
 // How many of an island's own kinds of animal are here, by medium, from the types of the animals
 // found in its area.
 export function presentOn(themeId, typeIds) {
-  const present = { [Medium.LAND]: 0, [Medium.WATER]: 0 };
+  const present = { [Medium.LAND]: 0, [Medium.WATER]: 0, [Medium.MONSTER]: 0 };
   const media = new Map(wildlifeOf(themeId).map(entry => [entry.type, entry.medium]));
   for (const typeId of typeIds) {
     const medium = media.get(typeId);
@@ -143,6 +154,9 @@ function standsOn(entry, groundTypeId) {
 }
 
 function bright(entry, { daytime, light }) {
+  if (entry.maxLight !== undefined) {
+    return !daytime || (light !== null && light !== undefined && light <= entry.maxLight);
+  }
   if (entry.minLight === null) {
     return true;
   }
@@ -151,10 +165,11 @@ function bright(entry, { daytime, light }) {
 
 // What to add on a spot of an island, or null: one of the island's animals that can stand on this
 // ground in this light, picked by Mojang's weights, in a herd no bigger than the room left.
-// `light` is the light where the animal would stand (null when unknown).
-export function herdFor({ themeId, groundTypeId, daytime, light = null, present, random }) {
+// `light` is the light where the animal would stand and `y` its height (each null when unknown).
+export function herdFor({ themeId, groundTypeId, daytime, light = null, y = null, present, random }) {
   const roomFor = medium => WILDLIFE.cap[medium] - (present?.[medium] ?? 0);
-  const candidates = wildlifeOf(themeId).filter(entry => roomFor(entry.medium) > 0 && standsOn(entry, groundTypeId) && bright(entry, { daytime, light }));
+  const high = entry => !entry.height || (y !== null && y >= entry.height.min && y <= entry.height.max);
+  const candidates = wildlifeOf(themeId).filter(entry => roomFor(entry.medium) > 0 && standsOn(entry, groundTypeId) && bright(entry, { daytime, light }) && high(entry));
   const total = candidates.reduce((sum, entry) => sum + entry.weight, 0);
   if (!total) {
     return null;
@@ -170,6 +185,7 @@ export function herdFor({ themeId, groundTypeId, daytime, light = null, present,
   return Object.freeze({
     type: entry.type,
     medium: entry.medium,
+    persistent: entry.persistent,
     count: Math.min(room, random.int(entry.herd[0], entry.herd[1])),
     ...(event ? { event } : {}),
     ...(climate ? { properties: Object.freeze({ [CLIMATE_PROPERTY]: climate }) } : {}),

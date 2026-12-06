@@ -347,6 +347,9 @@ and foxes in the taiga, mooshrooms on mushroom fields, turtles on beaches, and s
   tropical fish need water. Most animals arrive only in daylight.
 - Every 30 seconds, a spot 24 to 48 blocks from you (and from everyone else) may get
   one herd, while that island has fewer than 6 of its own land animals (and 6 fish).
+- **Slimes** come to Swamp and Mangrove Swamp islands, as in vanilla swamps: at night
+  or in dark spots (light 7 or less), between y 51 and 69, up to 4 at a time per
+  island. Like any monster they despawn when nobody is near.
 - Stony Peaks and the cave islands have no animals of their own, as in vanilla.
 
 > The islands look and play like their biomes, but Bedrock add-ons cannot change
