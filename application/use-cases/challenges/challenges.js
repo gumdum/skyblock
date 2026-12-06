@@ -98,13 +98,18 @@ export function createChallenges(ports) {
       };
     },
 
-    // Progress for one tier. Build challenges show their count only when checked.
+    // Progress for one tier. A tier with build challenges counts the blocks round the player once,
+    // here, so its build challenges show their count and Ready (only on the player's own islands).
     tierView(playerId, tierId) {
       const record = recordOf(playerId);
       const fact = activeFact(playerId);
-      const evidence = fact ? evidenceFor(playerId, fact, false) : null;
+      const open = isTierOpen(record, tierId);
+      const hasBuild = challengesIn(tierId).some(challenge => challenge.kind === ChallengeKind.BUILD && !isDone(record, challenge.id));
+      const evidence = fact ? evidenceFor(playerId, fact, open && hasBuild) : null;
       return {
-        open: isTierOpen(record, tierId),
+        open,
+        // null when the tier has no build challenge left to check.
+        build: open && hasBuild ? { onOwnIsland: Boolean(evidence?.onOwnIsland) } : null,
         rank: rankStatus(record, tierId, fact ? experience.levelOf(playerId) : null),
         challenges: challengesIn(tierId).map(challenge => ({
           challenge,

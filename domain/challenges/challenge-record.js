@@ -4,7 +4,7 @@
 // the player.
 import { DomainError } from '../shared/errors/domain-error.js';
 import {
-  CHALLENGES, ChallengeKind, RANK_LEVELS, TIERS, findChallenge, challengesIn, previousTier, tierOf,
+  BUILD_AREA, CHALLENGES, ChallengeKind, RANK_LEVELS, TIERS, findChallenge, challengesIn, previousTier, tierOf,
 } from './challenge-catalog.js';
 
 export const STARTER_KIT = Object.freeze([
@@ -171,7 +171,7 @@ export function completeChallenge(record, challengeId, evidence) {
   }
   const progress = progressOf(challenge, evidence);
   if (!progress.met) {
-    const where = challenge.kind === ChallengeKind.BUILD ? ' placed near you' : ' in your inventory';
+    const where = challenge.kind === ChallengeKind.BUILD ? ` within ${BUILD_AREA.reach} blocks of you` : ' in your inventory';
     throw new DomainError('not_ready', `You need ${challenge.what}${where} (you have ${progress.have ?? 0}/${progress.need}).`);
   }
   return {

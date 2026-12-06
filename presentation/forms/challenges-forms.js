@@ -1,6 +1,6 @@
 // The Challenges page in the Gumdum Realm Book: the daily reward, the four tiers, and each tier's
 // challenges. Tapping a challenge tries to complete it; Rank Up spends levels on a finished tier.
-import { ChallengeKind, TIERS, previousTier, tierOf } from '../../domain/challenges/challenge-catalog.js';
+import { BUILD_AREA, ChallengeKind, TIERS, previousTier, tierOf } from '../../domain/challenges/challenge-catalog.js';
 import { itemIcon } from './item-icons.js';
 
 export const CHALLENGES_BRAND = '§6[Challenges]§r';
@@ -67,7 +67,7 @@ function challengeLabel({ challenge, done, progress }) {
   if (done) {
     return `§l§2${challenge.title}§r §2Done\n${reward}`;
   }
-  if (challenge.kind === ChallengeKind.BUILD) {
+  if (challenge.kind === ChallengeKind.BUILD && progress.have === null) {
     return `§l${challenge.title}§r §8Build\n${reward}`;
   }
   if (progress.met) {
@@ -125,7 +125,7 @@ export function createChallengesForms({ ui, forms, system, world, challenges, mo
       ...(view.hasIsland ? [] : ['', '§cStart your island first: pick Survival or Hardcore.']),
       '',
       '§8Collect and craft: have the items in your inventory (you keep them).',
-      '§8Build: stand next to what you placed on your own islands.',
+      `§8Build: blocks you placed within ${BUILD_AREA.reach} blocks of you, on your own islands.`,
       '§8Finish a whole tier, then Rank Up with levels to open the next.',
     ].join('\n');
     await showButtons(player, '§l§6Challenges', body, [dailyButton, ...tierButtons, { label: 'Back', run: () => module.backToBook(player) }]);
@@ -162,7 +162,10 @@ export function createChallengesForms({ ui, forms, system, world, challenges, mo
     const rankLine = rank.ranked
       ? `§2${tier.name} title earned.`
       : `§8Finish all ${rank.total}, then Rank Up for ${rank.cost} levels: ${rankReward(tier)}.`;
-    await showButtons(player, `§l§6${tier.name}`, `§7Tier ${tier.number}  §f${done}§8/§f${view.challenges.length} §7done\n${rankLine}\n§8Tap a challenge to complete it.`, buttons);
+    const buildLines = !view.build ? [] : view.build.onOwnIsland
+      ? [`§8Build challenges count what you placed within ${BUILD_AREA.reach} blocks of where you stand (${BUILD_AREA.below} down, ${BUILD_AREA.above} up), checked when this page opens.`]
+      : [`§eBuild challenges count what you placed within ${BUILD_AREA.reach} blocks of you. Stand on your own island next to your builds, then open this page again.`];
+    await showButtons(player, `§l§6${tier.name}`, [`§7Tier ${tier.number}  §f${done}§8/§f${view.challenges.length} §7done`, rankLine, ...buildLines, '§8Tap a challenge to complete it.'].join('\n'), buttons);
   }
 
   function rankUp(player, tierId) {

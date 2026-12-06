@@ -23,11 +23,14 @@ Everything in the **`gumdum_skyblock_challenges`** add-on. Open it from the
   Nothing is taken. (Minecraft does not tell add-ons when you craft something, so
   a craft challenge asks you to hold what you made.)
 - **🧱 Build:** place the blocks on **your own islands**, then stand next to them
-  (within 8 blocks across, a little less up and down) and tap the challenge.
+  and open the tier page. It counts the blocks **within 8 blocks of you** (8 to each
+  side, 4 down, 6 up), once each time the page opens, and shows `Ready!` or your
+  count, such as `(3/8)`. Walk closer and reopen the page if a build does not count.
 - **🔓 Tiers:** Sprout is open from the start. Each later tier opens when you
   **Rank Up** the tier before it (see below).
 - **👀 Progress at a glance:** the tier page shows `Ready!` when you can complete a
-  collect or craft challenge, or your count so far, such as `(12/16)`.
+  challenge, or your count so far, such as `(12/16)`. Build counts show while you
+  stand on your own island.
 - **🤝 Read like a trade:** each challenge shows what you bring and what you get,
   such as `32 cobblestone = Coal ×8`, with the reward's picture on the button.
 - **🎁 Full inventory?** Rewards that do not fit are dropped at your feet.
@@ -99,7 +102,7 @@ Opens when you **Rank Up Sprout** (10 levels). Iron, farming, and island crafts.
 ### 🧱 Tier 3: Builder
 
 Opens when you **Rank Up Settler** (20 levels). Build these on your own islands, then
-stand next to them.
+open this page standing within 8 blocks of them (4 down, 6 up) to see `Ready!`.
 
 | # | Challenge | Type | You need | Reward |
 |---|---|---|---|---|

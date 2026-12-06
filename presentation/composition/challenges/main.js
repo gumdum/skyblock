@@ -2,7 +2,7 @@
 // four tiers, Rank Up (experience levels for each tier's title), a daily reward with a streak, and a starter kit on every run, in their
 // own page of the Gumdum Realm Book. Who has an island, and which run they are on, comes from
 // gumdum_skyblock_main's published facts.
-import { world, system, ItemStack } from '@minecraft/server';
+import { world, system, ItemStack, BlockVolume } from '@minecraft/server';
 import { ActionFormData } from '@minecraft/server-ui';
 
 import { ADDON_VERSION } from './version.js';
@@ -43,7 +43,7 @@ function start() {
     playerFacts: createMemoryRepository(fact => fact.playerId),
     calendar: createCalendar(),
     inventories: createInventories({ world, ItemStack, log }),
-    surroundings: createSurroundings({ world }),
+    surroundings: createSurroundings({ world, BlockVolume, log }),
     experience: createExperience({ world }),
     companionBus: bus,
   });

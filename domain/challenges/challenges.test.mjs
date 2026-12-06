@@ -50,7 +50,7 @@ test('a tier opens when the one before it is ranked up, and build challenges nee
   record = rankUp(record, 'settler', 20).record;
   const farm = { items: {}, blocks: { 'minecraft:farmland': 16 }, onOwnIsland: false };
   assert.throws(() => completeChallenge(record, 'farmland', farm), /your own islands/);
-  assert.throws(() => completeChallenge(record, 'farmland', { ...farm, onOwnIsland: true, blocks: { 'minecraft:farmland': 3 } }), /placed near you \(you have 3\/16\)/);
+  assert.throws(() => completeChallenge(record, 'farmland', { ...farm, onOwnIsland: true, blocks: { 'minecraft:farmland': 3 } }), /within 8 blocks of you \(you have 3\/16\)/);
   const done = completeChallenge(record, 'farmland', { ...farm, onOwnIsland: true }).record.completed;
   assert.equal(done[done.length - 1], 'farmland');
 });

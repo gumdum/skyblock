@@ -93,6 +93,12 @@ export function previousTier(tierId) {
   return index > 0 ? TIERS[index - 1] : null;
 }
 
+// Where a build challenge looks (Gumdum, 2026-12-06): blocks placed up to `reach` blocks away
+// across, `below` blocks down and `above` blocks up from where the player stands, on their own
+// islands. It is checked once when the player opens a tier page with build challenges and again
+// when they tap one, never in the background.
+export const BUILD_AREA = Object.freeze({ reach: 8, below: 4, above: 6 });
+
 // Every item and block id the challenges look for, so adapters count only what matters.
 export function itemIdsToCount() {
   return [...new Set(CHALLENGES.filter(entry => entry.kind !== ChallengeKind.BUILD).flatMap(entry => entry.requirement.ids))];

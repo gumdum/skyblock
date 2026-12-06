@@ -84,9 +84,47 @@ test('build challenges check placed blocks on your own archipelago only', () => 
     challenges.rankUp('p', tierId);
   }
   state.around = { counts: { 'minecraft:farmland': 20 }, position: { ...slotCenter(9), y: 64 }, dimensionId: 'minecraft:overworld' };
+  // The Builder page checks the blocks once as it opens: off your islands, no counts.
+  const offIsland = challenges.tierView('p', 'builder');
+  assert.deepEqual(offIsland.build, { onOwnIsland: false });
+  assert.equal(offIsland.challenges.find(entry => entry.challenge.id === 'farmland').progress.have, null);
   assert.throws(() => challenges.complete('p', 'farmland'), /your own islands/);
-  state.around = { ...state.around, position: { ...slotCenter(4), y: 64 } };
+  state.around = { ...state.around, position: { ...slotCenter(4), y: 64 }, counts: { 'minecraft:farmland': 20, 'minecraft:torch': 3 } };
+  const onIsland = challenges.tierView('p', 'builder');
+  assert.deepEqual(onIsland.build, { onOwnIsland: true });
+  const progress = id => onIsland.challenges.find(entry => entry.challenge.id === id).progress;
+  assert.deepEqual(progress('farmland'), { have: 20, need: 16, met: true }, 'Ready on the page');
+  assert.deepEqual(progress('lit_up'), { have: 3, need: 8, met: false });
+  assert.equal(challenges.tierView('p', 'sprout').build, null, 'a tier without build challenges does not look');
   assert.equal(challenges.complete('p', 'farmland').challenge.id, 'farmland');
+});
+
+test('the Builder page looks at the blocks once per opening, and not once every build challenge is done', () => {
+  const { challenges, state } = setup();
+  let scans = 0;
+  const around = { counts: {}, position: { ...slotCenter(4), y: 64 }, dimensionId: 'minecraft:overworld' };
+  challenges.recordPlayer(fact(1, 4));
+  // Open the Builder tier the quick way: a record that has ranked up Sprout and Settler.
+  state.level = 100;
+  state.carried = Object.fromEntries(['sprout', 'settler'].flatMap(tierId => challengesIn(tierId)).flatMap(entry => entry.requirement.ids.map(id => [id, 64])));
+  for (const tierId of ['sprout', 'settler']) {
+    for (const entry of challengesIn(tierId)) {
+      challenges.complete('p', entry.id);
+    }
+    challenges.rankUp('p', tierId);
+  }
+  Object.defineProperty(state, 'around', { get: () => { scans += 1; return around; } });
+  challenges.tierView('p', 'builder');
+  assert.equal(scans, 1, 'one look per page opening');
+  challenges.tierView('p', 'settler');
+  assert.equal(scans, 1, 'other tiers do not look');
+  around.counts = Object.fromEntries(challengesIn('builder').flatMap(entry => entry.requirement.ids.map(id => [id, 64])));
+  for (const entry of challengesIn('builder')) {
+    challenges.complete('p', entry.id);
+  }
+  const before = scans;
+  assert.equal(challenges.tierView('p', 'builder').build, null);
+  assert.equal(scans, before, 'nothing left to check');
 });
 
 test('a Hardcore restart starts challenges over and gives a fresh kit', () => {

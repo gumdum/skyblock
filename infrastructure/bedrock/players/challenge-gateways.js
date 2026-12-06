@@ -1,3 +1,5 @@
+import { BUILD_AREA } from '../../../domain/challenges/challenge-catalog.js';
+
 // Bedrock adapters for the challenges add-on: counting what a player carries, giving rewards
 // (dropped at their feet when the inventory is full), counting placed blocks around them, and
 // reading and spending their experience levels (Rank Up).
@@ -49,24 +51,51 @@ export function createInventories({ world, ItemStack, log }) {
   });
 }
 
-// Counts the wanted blocks in a box around the player: BUILD_REACH blocks each way across, a little
-// less below than above. Only run when a player asks to complete a build challenge.
-export const BUILD_REACH = 8;
-const BELOW = 4;
-const ABOVE = 6;
+// Counts the wanted blocks in the build area round the player (domain BUILD_AREA). Run only when a
+// player opens a tier page with build challenges or taps one. Bedrock's own block search finds the
+// wanted blocks in one call; reading the box block by block is the fallback.
+export const BUILD_REACH = BUILD_AREA.reach;
+const BELOW = BUILD_AREA.below;
+const ABOVE = BUILD_AREA.above;
 
-export function createSurroundings({ world }) {
+function searchCounts(dimension, BlockVolume, min, max, blockIds) {
+  const found = dimension.getBlocks(new BlockVolume(min, max), { includeTypes: [...blockIds] }, false);
+  const counts = {};
+  for (const location of found.getBlockLocationIterator()) {
+    const typeId = dimension.getBlock(location)?.typeId;
+    if (typeId) {
+      counts[typeId] = (counts[typeId] ?? 0) + 1;
+    }
+  }
+  return counts;
+}
+
+export function createSurroundings({ world, BlockVolume = null, log = null }) {
+  let searchBroken = false;
   return Object.freeze({
     blockCounts(playerId, blockIds) {
       const player = findPlayer(world, playerId);
       if (!player) {
         return null;
       }
-      const wanted = new Set(blockIds);
-      const counts = {};
       const x0 = Math.floor(player.location.x);
       const y0 = Math.floor(player.location.y);
       const z0 = Math.floor(player.location.z);
+      const answer = counts => ({ counts, position: { x: x0, y: y0, z: z0 }, dimensionId: player.dimension.id });
+      if (BlockVolume && !searchBroken && typeof player.dimension.getBlocks === 'function') {
+        try {
+          return answer(searchCounts(player.dimension, BlockVolume,
+            { x: x0 - BUILD_REACH, y: y0 - BELOW, z: z0 - BUILD_REACH }, { x: x0 + BUILD_REACH, y: y0 + ABOVE, z: z0 + BUILD_REACH }, blockIds));
+        } catch (error) {
+          // Partly unloaded, or out of the world's height: read block by block instead.
+          if (!/unloaded|outside|bounds|height/i.test(String(error))) {
+            searchBroken = true;
+            log?.warn(`Block search failed, counting block by block from now on: ${error}`);
+          }
+        }
+      }
+      const wanted = new Set(blockIds);
+      const counts = {};
       for (let x = x0 - BUILD_REACH; x <= x0 + BUILD_REACH; x += 1) {
         for (let z = z0 - BUILD_REACH; z <= z0 + BUILD_REACH; z += 1) {
           for (let y = y0 - BELOW; y <= y0 + ABOVE; y += 1) {
@@ -82,7 +111,7 @@ export function createSurroundings({ world }) {
           }
         }
       }
-      return { counts, position: { x: x0, y: y0, z: z0 }, dimensionId: player.dimension.id };
+      return answer(counts);
     },
   });
 }
