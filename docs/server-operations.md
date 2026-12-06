@@ -30,8 +30,8 @@
 - Before clearing, the worker loads an 8 by 8 chunk tile with the ticking area
   `skyblock_purge`, and it never writes into an unloaded chunk. It waits while any
   player is inside the slot's square. Progress is saved, so a restart resumes.
-- Sets retired before 0.1.7 had no retirement time; their seven days start the
-  first time 0.1.7 runs. A cleared slot is never reused.
+- A retired set is due for clearing at once (until main 0.1.15 it waited seven
+  days). A cleared slot is never reused.
 
 ## How expeditions are built and cleared
 
@@ -106,7 +106,7 @@ is ignored):
 | `scriptevent skyblock:debug-build` | Builds a test set of islands in the next free slot, owned by "Build Test"; never announced |
 | `scriptevent skyblock_generators:status` | Logs the ore generators' view: island and player facts heard, each owner's saved tier with its run and slot, the island they own now and the tier a generator there uses, and since startup how many generator blocks were mined, watched, formed, and turned to ore |
 | `scriptevent skyblock:debug-retire <slot>` | Retires a test set of islands (only test slots) |
-| `scriptevent skyblock:debug-purge <slot>` | Ends the seven days of a retired test set so it is cleared next (only test slots) |
+| `scriptevent skyblock:debug-purge <slot>` | Marks a retired test set due for clearing (only test slots; since main 0.1.15 every retired set is due at once) |
 | `scriptevent skyblock_expeditions:test <id>` | Builds a test expedition owned by "Operator" (ids: `village`, `ruined_portal`, `dungeon`, `amethyst_geode`, `camp`, `trail_ruins`, `trial_chamber`, `pillager_outpost`, `shipwreck`, `mineshaft`, `desert_temple`, `jungle_temple`, `monument`, `stronghold`); the log says when it is ready. To look round one, be in Creative or Spectator: anyone else in a copy they did not enter by its gate is sent back to the gate |
 | `scriptevent skyblock_expeditions:end` | Clears the Operator's test expeditions |
 | `scriptevent skyblock_expeditions:clear <owner name>\|<expedition id>` | Clears one team's copy of an expedition and releases everyone bound to it, so the next trip builds a fresh copy. Refuses unless exactly one copy matches and nobody is inside it. Only for a player who asks |

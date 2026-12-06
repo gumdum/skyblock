@@ -96,15 +96,12 @@ test('the purger needs its ports and the world height', () => {
   assert.throws(() => createIslandPurger({ ...env.ports, archipelagos: withoutAll }, { heightRange: HEIGHT }), /all\(\)/);
 });
 
-test('retired islands are kept for seven days, then cleared chunk by chunk, and live islands are never touched', () => {
+test('retired islands are cleared at once, chunk by chunk, and live islands are never touched', () => {
+  assert.equal(ARCHIVE_MS, 0, 'no archive period since main 0.1.15 (Gumdum, 2026-12-06)');
   const env = fakeWorld();
   env.addArchipelago(1, { retiredAt: START });
   env.addArchipelago(2);
   const purger = createIslandPurger(env.ports, { heightRange: HEIGHT });
-  assert.deepEqual(run(purger, env, 5), ['idle', 'idle', 'idle', 'idle', 'idle']);
-  assert.equal(env.cleared.size, 0);
-
-  env.state.now = START + ARCHIVE_MS;
   const plan = purger.planFor(env.ports.archipelagos.get(1));
   run(purger, env, plan.length * 6, () => isCleared(env.ports.archipelagos.get(1)));
   const slot1 = env.ports.archipelagos.get(1);
@@ -165,19 +162,17 @@ test('an unloaded chunk makes the purger load its area again instead of writing 
   assert.equal(env.cleared.size, purger.planFor(env.ports.archipelagos.get(4)).length);
 });
 
-test('islands retired before this version start their seven days now, oldest first after that', () => {
+test('islands retired before retirement times were kept are stamped now, and the oldest is cleared first', () => {
   const env = fakeWorld();
   env.addArchipelago(5, { retiredAt: null });
-  env.addArchipelago(6, { retiredAt: START - ARCHIVE_MS - 10 });
+  env.addArchipelago(6, { retiredAt: START - 10 });
   const purger = createIslandPurger(env.ports, { heightRange: HEIGHT });
   run(purger, env, 1);
   assert.equal(env.ports.archipelagos.get(5).retiredAt, START, 'stamped');
   assert.equal(purger.currentJob().slot, 6);
   run(purger, env, 100000, () => isCleared(env.ports.archipelagos.get(6)));
-  assert.deepEqual(run(purger, env, 2), ['idle', 'idle']);
-  env.state.now = START + ARCHIVE_MS;
   run(purger, env, 1);
-  assert.equal(purger.currentJob().slot, 5);
+  assert.equal(purger.currentJob()?.slot, 5, 'then the next one, straight away');
 });
 
 test('places players built in are cleared too', () => {

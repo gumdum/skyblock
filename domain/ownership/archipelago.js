@@ -2,14 +2,17 @@
 // Island geometry is not stored; it is recomputed from the seed whenever it is needed.
 //
 // Lifecycle: active -> retired (a Hardcore death or Start Over; locked for everyone) -> cleared
-// ARCHIVE_DAYS after retiring, when every block and creature in the slot's purge area is removed.
+// as soon as the clearing worker reaches it (Gumdum, 2026-12-06: "just wipe them when a player
+// ends their run. there's no way to get the island back", replacing a 7-day archive), when every
+// block and creature in the slot's purge area is removed.
 // The slot itself is never reused.
 import { layoutArchipelago } from '../islands/archipelago-layout.js';
 import { DomainError } from '../shared/errors/domain-error.js';
 
 export const IslandStatus = Object.freeze({ PENDING: 'pending', BUILDING: 'building', BUILT: 'built' });
 export const PurgeState = Object.freeze({ WAITING: 'waiting', CLEARING: 'clearing', CLEARED: 'cleared' });
-export const ARCHIVE_DAYS = 7;
+// No archive period any more: a retired set is due for clearing at once.
+export const ARCHIVE_DAYS = 0;
 export const ARCHIVE_MS = ARCHIVE_DAYS * 24 * 60 * 60 * 1000;
 
 function normalizePurge(source, retired) {
@@ -99,7 +102,7 @@ export function isCleared(archipelago) {
   return archipelago.purge?.state === PurgeState.CLEARED;
 }
 
-// Ends the archive period now, for operator tests of clearing. Only retired, uncleared slots.
+// Ends any archive period now, for operator tests of clearing. Only retired, uncleared slots.
 export function expireArchive(archipelago, now) {
   if (!archipelago.retired || isCleared(archipelago)) {
     return archipelago;
@@ -107,7 +110,7 @@ export function expireArchive(archipelago, now) {
   return normalizeArchipelago({ ...archipelago, retiredAt: now - ARCHIVE_MS });
 }
 
-// Retired, archived for ARCHIVE_DAYS, and not cleared yet.
+// Retired (and past ARCHIVE_DAYS, now none) and not cleared yet.
 export function isPurgeDue(archipelago, now) {
   return archipelago.retired && archipelago.retiredAt !== null && !isCleared(archipelago)
     && now - archipelago.retiredAt >= ARCHIVE_MS;

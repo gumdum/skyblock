@@ -18,6 +18,7 @@ const ICON = Object.freeze({
   help: 'textures/items/paper',
   map: 'textures/items/map_filled',
   startOver: 'textures/blocks/tnt_side',
+  view: 'textures/items/ender_eye',
   // The Help page: our own icons in the main resource pack (infrastructure/packaging/generators/
   // help_icons.py), and vanilla ones for the other servers.
   discord: 'textures/gumdum/help/chat',
@@ -34,7 +35,9 @@ const COLOR_LABELS = { gold: 'Gumdum Gold', aqua: 'Aqua', white: 'Plain White' }
 const SPEED_LABELS = { smooth: 'Smooth · 0.5 s', balanced: 'Balanced · 1 s', relaxed: 'Relaxed · 2 s' };
 const TOTAL_MILESTONES = BIOME_THEMES.length + 1 + ITEM_MILESTONES.length + HARDCORE_STREAKS.length;
 
-export function createRealmBookForms({ ui, forms, system, journey, modes, settings, registry, onModeChosen, onGoHome, onHardcore, onStartOver, log }) {
+export function createRealmBookForms({
+  ui, forms, system, journey, modes, settings, registry, onModeChosen, onGoHome, onHardcore, onStartOver, viewing = null, onViewIslands = null, log,
+}) {
   const { ActionFormData, ModalFormData, MessageFormData } = ui;
   const later = fn => system.run(fn);
 
@@ -264,7 +267,7 @@ export function createRealmBookForms({ ui, forms, system, journey, modes, settin
         '§fBegin again on brand-new islands.',
         '',
         '§f• §7Your current islands are retired and §flocked§7: nobody can visit or build there, not even you.',
-        '§f• §7After 7 days they are cleared away for good.',
+        '§f• §7Then they are cleared away for good. There is no way to get them back.',
         '§f• §7Your inventory, armour, experience and ender chest are emptied.',
         '§f• §7You choose Survival or Hardcore again.',
       ].join('\n'))
@@ -293,22 +296,33 @@ export function createRealmBookForms({ ui, forms, system, journey, modes, settin
   // ---- Welcome (first join and after a Hardcore death) -----------------------------------
   async function openWelcome(player) {
     const restarting = (journey.status(player.id).profile?.runs ?? 0) > 0;
-    const response = await forms.show(player, () => new ActionFormData()
-      .title('§l§6Welcome to Gumdum Skyblock')
-      .body([
-        restarting
-          ? '§fA fresh sky. A brand-new home island, and a new ring of biome islands around it.'
-          : `§fYour own island in the sky, and ${BIOME_THEMES.length} biome islands scattered around it, waiting to be bridged to.`,
-        '',
-        '§7Pick how you want to play. You can move up to Hardcore later, but never back down.',
-      ].join('\n'))
-      .divider()
-      .button('§l§2Survival§r\n§8Die and respawn at home', ICON.survival)
-      .button(`§l§c${HARDCORE_MARK} Hardcore§r\n§8One life per run`, ICON.hardcore));
+    // After a Hardcore death: look round the old islands first (view-only), or keep looking.
+    const viewingNow = Boolean(viewing?.isViewing(player.id));
+    const canView = !viewingNow && Boolean(viewing?.canView(player.id)) && typeof onViewIslands === 'function';
+    const response = await forms.show(player, () => {
+      const form = new ActionFormData()
+        .title('§l§6Welcome to Gumdum Skyblock')
+        .body([
+          restarting
+            ? '§fA fresh sky. A brand-new home island, and a new ring of biome islands around it.'
+            : `§fYour own island in the sky, and ${BIOME_THEMES.length} biome islands scattered around it, waiting to be bridged to.`,
+          '',
+          '§7Pick how you want to play. You can move up to Hardcore later, but never back down.',
+          ...(viewingNow ? ['', '§7You are looking round your old islands. Close this to keep looking.'] : []),
+          ...(canView ? ['', '§7Or look round your old islands first, flying, before they are cleared away.'] : []),
+        ].join('\n'))
+        .divider()
+        .button('§l§2Survival§r\n§8Die and respawn at home', ICON.survival)
+        .button(`§l§c${HARDCORE_MARK} Hardcore§r\n§8One life per run`, ICON.hardcore);
+      if (canView) {
+        form.button('§lView my old islands§r\n§8Fly round them first', ICON.view);
+      }
+      return form;
+    });
     if (!response || response.canceled) {
-      // A player cannot leave the lobby without choosing, so ask again shortly.
+      // A player cannot leave the lobby without choosing, so ask again shortly (not while viewing).
       system.runTimeout(() => {
-        if (player.isValid && !journey.status(player.id).active) {
+        if (player.isValid && !journey.status(player.id).active && !viewing?.isViewing(player.id)) {
           openWelcome(player);
         }
       }, 60);
@@ -316,8 +330,10 @@ export function createRealmBookForms({ ui, forms, system, journey, modes, settin
     }
     if (response.selection === 0) {
       later(() => onModeChosen(player, PlayMode.SURVIVAL));
-    } else {
+    } else if (response.selection === 1) {
       later(() => confirmHardcore(player, true));
+    } else if (canView) {
+      later(() => onViewIslands(player));
     }
   }
 

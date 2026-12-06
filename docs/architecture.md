@@ -129,7 +129,7 @@ blocks are ground nobody may break or blow up (`isLockedGround` in
 except a layout's `digSpots`); the composition root only reads Bedrock's spawn,
 block-break, and explosion events and asks.
 
-Retired archipelagos are cleared after seven days (`domain/island-reset/`): the
+Retired archipelagos are cleared as soon as the worker reaches them (`domain/island-reset/`): the
 domain decides which chunks to clear (`purge-plan.js`, `touched-area.js`) and when
 (`ARCHIVE_MS` in `domain/ownership/archipelago.js`); the application's island purger
 loads, clears, and saves progress through the `purgeLoader`, `blockWriter`,
@@ -138,6 +138,17 @@ profile rule, with no limit on how often (`startOver` in `domain/players/player-
 `infrastructure/bedrock/players/fresh-start.js` then empties the player (inventory,
 armour, experience, ender chest) and gives them full health and hunger with no status
 effects.
+
+After a Hardcore death a player may look round their old islands as a spectator
+(`domain/players/hardcore-viewing.js`, `application/use-cases/hardcore-viewing/`): the
+domain says where they may fly (their own old slot) and where they are shown; the
+composition root switches the game mode, opens the Realm Book on a double crouch, and
+brings them back if they fly away. The record is kept under `skyblock:viewer:`.
+
+Island wildlife (`domain/islands/island-wildlife.js`, `application/use-cases/island-wildlife/`)
+tops up each island's own biome animals: the domain holds Mojang's per-biome spawn lists
+and decides which island a spot belongs to and what herd fits; the use case picks spots
+near players through the `wildlifeWorld` port (`infrastructure/bedrock/world/wildlife-gateway.js`).
 
 Challenges keep their own record per player (`domain/challenges/`): the challenges
 done this run (a new run number starts them over), the daily streak, and whether the

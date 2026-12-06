@@ -107,10 +107,42 @@ test('going Hardcore is one-way, marked, and a Hardcore death sends the player t
   assert.ok(fake.chat.some(text => text.includes("Hardcore run ended")));
   assert.ok(Math.hypot(player.spawnPoint.x, player.spawnPoint.z) < 2, 'respawns in the lobby');
 
+  assert.ok(player.messages.some(text => text.includes('View my old islands') && text.includes('Crouch twice quickly')), 'told how to view and reopen the book');
+
+  // View-only: the welcome offers a look round the old islands, flying as a spectator.
+  const oldHome = { ...player.spawnPoint };
   player.location = { x: 0.5, y: 64, z: 0.5 };
-  fake.formAnswers.push({ selection: 0 });
+  const formsBefore = fake.shownForms.length;
+  fake.formAnswers.push({ selection: 2 }); // welcome: View my old islands
   fake.world.afterEvents.playerSpawn.fire({ player, initialSpawn: false });
+  await until(() => player.gameMode === 'Spectator');
+  const welcome = fake.shownForms.slice(formsBefore).find(form => form.title.includes('Welcome to Gumdum Skyblock'));
+  assert.ok(JSON.stringify(welcome.parts).includes('View my old islands'));
+  assert.ok(distanceFromLobby(player) > 500, 'over the old islands');
+  assert.ok(player.messages.at(-1).includes('Crouch twice quickly'));
+  assert.ok(player.actionBar.includes('Crouch twice'));
+  // Logging back in while viewing tells them again.
+  player.messages.length = 0;
+  fake.world.afterEvents.playerSpawn.fire({ player, initialSpawn: true });
+  await until(() => player.messages.some(text => text.includes('Still looking round') && text.includes('Crouch twice quickly')), 6000);
+  const viewingAt = { ...player.location };
+
+  // Flying off to someone else's square brings them back.
+  player.location = { x: viewingAt.x + 5000, y: 80, z: viewingAt.z };
+  await until(() => Math.hypot(player.location.x - viewingAt.x, player.location.z - viewingAt.z) < 1, 60);
+  assert.ok(player.messages.at(-1).includes('only look round your own old islands'));
+
+  // Crouching twice quickly opens the Realm Book; Skyblock, then Survival, starts the new run.
+  const booksBefore = fake.shownForms.filter(form => form.title.includes('Gumdum Realm Book')).length;
+  fake.formAnswers.push({ selection: 0 }, { selection: 0 }); // the book: Skyblock; the welcome: Survival
+  for (const sneaking of [true, false, true, false]) {
+    player.isSneaking = sneaking;
+    await fake.advanceTicks(2);
+  }
   await until(() => reportLines.filter(event => event.event === 'run_start').length === 2);
+  assert.equal(fake.shownForms.filter(form => form.title.includes('Gumdum Realm Book')).length, booksBefore + 1, 'the book opened once');
+  assert.equal(player.gameMode, 'Survival', 'playing again');
+  void oldHome;
   assert.equal(reportLines.filter(event => event.event === 'run_start')[1].run, 2);
   await until(() => distanceFromLobby(player) > 500);
   assert.ok(!player.nameTag.includes('☠'), 'survival again on the new run');

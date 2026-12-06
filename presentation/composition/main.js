@@ -1,6 +1,6 @@
 // Composition root and pack entry point: builds the adapters, wires them into the use cases,
 // and starts the background loops once the world has loaded.
-import { world, system, BlockVolume, ItemStack, ItemLockMode, CommandPermissionLevel, CustomCommandStatus } from '@minecraft/server';
+import { world, system, BlockVolume, GameMode, ItemStack, ItemLockMode, CommandPermissionLevel, CustomCommandStatus } from '@minecraft/server';
 import { ActionFormData, ModalFormData, MessageFormData } from '@minecraft/server-ui';
 
 import { ADDON_VERSION } from './version.js';
@@ -24,6 +24,12 @@ import { createPlayTime } from '../../application/use-cases/play-time/play-time.
 import { createPlayerSettings, createMilestoneTracker } from '../../application/use-cases/player-settings/player-settings.js';
 import { killerOf } from '../messages/killer-label.js';
 import { createFrogClimate } from '../../application/use-cases/frog-climate/frog-climate.js';
+import { createIslandWildlife } from '../../application/use-cases/island-wildlife/island-wildlife.js';
+import { createHardcoreViewing } from '../../application/use-cases/hardcore-viewing/hardcore-viewing.js';
+import { createViewerRepository } from '../../infrastructure/persistence/dynamic-properties/viewer-repository.js';
+import { createWildlifeWorld } from '../../infrastructure/bedrock/world/wildlife-gateway.js';
+import { WILDLIFE } from '../../domain/islands/island-wildlife.js';
+import { createRandom } from '../../domain/shared/value-objects/seeded-random.js';
 import { createIslandPurger } from '../../application/use-cases/island-reset/island-purger.js';
 import { createTouchTracker } from '../../application/use-cases/island-reset/touch-tracker.js';
 import { blueprintOf } from '../../application/services/archipelago-geometry.js';
@@ -45,6 +51,7 @@ const PURGE_AREA_NAME = 'skyblock_purge';
 // Clearing runs one chunk every few ticks so it never competes with players for server time.
 const PURGE_EVERY_TICKS = 4;
 const PLAY_TIME_TICKS = 1200; // one look a minute
+const DOUBLE_CROUCH_TICKS = 12; // two crouches within 0.6 s
 let runtime = null;
 
 registerCommands({ system, CommandPermissionLevel, CustomCommandStatus, getRuntime: () => runtime });
@@ -116,6 +123,8 @@ function createRuntime() {
   const settings = createPlayerSettings(ports);
   const milestones = createMilestoneTracker(ports);
   const frogClimate = createFrogClimate(ports);
+  const viewing = createHardcoreViewing({ ...ports, viewers: createViewerRepository(store, log) });
+  const wildlife = createIslandWildlife({ ...ports, wildlifeWorld: createWildlifeWorld({ world, log }), random: createRandom(Date.now() >>> 0) });
   const playTime = createPlayTime(ports);
   const touches = createTouchTracker(ports);
   const freshStart = createFreshStart({ log });
@@ -159,6 +168,10 @@ function createRuntime() {
   function onModeChosen(player, mode) {
     try {
       const { archipelago } = journey.start({ playerId: player.id, name: player.name, mode });
+      // A new run ends view-only (or the offer of it): back to playing.
+      if (viewing.end(player.id)) {
+        player.setGameMode(GameMode.Survival);
+      }
       ensureBook(player);
       facts.publishArchipelago(archipelago.slot);
       facts.publishPlayer(player.id);
@@ -224,8 +237,42 @@ function createRuntime() {
     onGoHome: goHome,
     onHardcore,
     onStartOver,
+    viewing,
+    onViewIslands,
     log,
   });
+
+  // A spectator cannot use items, so the Realm Book opens on a double crouch instead (Gumdum,
+  // 2026-12-06: tell them whenever they arrive as a spectator or die in Hardcore).
+  const CROUCH_HINT = '§fCrouch twice quickly§7 to open your Realm Book';
+  function remindCrouch(player, lead) {
+    player.sendMessage(say(`§7${lead} ${CROUCH_HINT}.`));
+    try {
+      player.onScreenDisplay.setActionBar('§fCrouch twice§7 to open your Realm Book');
+    } catch {
+      // The chat line is enough.
+    }
+  }
+  const isSpectator = player => {
+    try {
+      return player.getGameMode() === GameMode.Spectator;
+    } catch {
+      return false;
+    }
+  };
+
+  // View-only after a Hardcore death: fly round the old islands as a spectator.
+  function onViewIslands(player) {
+    try {
+      const { at } = viewing.start(player.id);
+      player.setGameMode(GameMode.Spectator);
+      gateway.teleport(player.id, at);
+      remindCrouch(player, 'Look round your old islands.');
+    } catch (error) {
+      player.sendMessage(say(`§c${error?.message ?? error}`));
+      forms.openWelcome(player);
+    }
+  }
 
   const arrival = {
     handle(player, { initialSpawn }) {
@@ -234,7 +281,18 @@ function createRuntime() {
         name: player.name,
         position: player.dimension.id === 'minecraft:overworld' ? player.location : null,
       });
-      if (result.action === ArrivalAction.CHOOSE_MODE) {
+      const viewPoint = result.action === ArrivalAction.CHOOSE_MODE ? viewing.viewPoint(player.id) : null;
+      if (viewPoint) {
+        // Back while viewing their old islands: carry on.
+        player.setGameMode(GameMode.Spectator);
+        gateway.teleport(player.id, viewPoint);
+        remindCrouch(player, 'Still looking round your old islands.');
+      } else if (result.action === ArrivalAction.CHOOSE_MODE) {
+        if (viewing.isViewing(player.id)) {
+          // Viewing, but their old islands are gone: nothing left to view.
+          viewing.end(player.id);
+          player.setGameMode(GameMode.Survival);
+        }
         toLobby(player);
         forms.openWelcome(player);
       } else if (result.action === ArrivalAction.WAIT_FOR_HOME) {
@@ -242,6 +300,9 @@ function createRuntime() {
         player.sendMessage(say('Your home island is still being built. Hang tight on the lobby pad.'));
       } else if (result.action === ArrivalAction.GO_HOME) {
         sendHome(player, result.spawn, initialSpawn ? 'Welcome back.' : 'Back home.');
+      }
+      if (!viewPoint && isSpectator(player)) {
+        remindCrouch(player, 'You are in spectator mode.');
       }
       facts.publishPlayer(player.id);
     },
@@ -265,6 +326,9 @@ function createRuntime() {
         }
         if (slotBefore !== null) {
           facts.publishArchipelago(slotBefore);
+          // They may look round their old islands before starting again.
+          viewing.offer(player.id, slotBefore);
+          player.sendMessage(say(`§7Your Realm Book can take you to §fView my old islands§7, flying round them as a spectator. While you look, ${CROUCH_HINT} and start a new run.`));
         }
         facts.publishPlayer(player.id);
       }
@@ -348,6 +412,8 @@ function createRuntime() {
     book, registry, forms, arrival, deaths, operator, journey, milestones, worker, purger, touches, gateway, log, lobby,
     playTime,
     frogClimate,
+    wildlife,
+    viewing,
     ensureBook,
     goHome,
     facts,
@@ -363,7 +429,7 @@ function createRuntime() {
 }
 
 function startLoops(runtime) {
-  const { worker, purger, touches, journey, milestones, gateway, registry, hudState, hudSegments, log, lobby, playTime } = runtime;
+  const { worker, purger, touches, journey, milestones, gateway, registry, hudState, hudSegments, log, lobby, playTime, wildlife, viewing, forms } = runtime;
 
   runtime.publishAllFacts();
   registry.requestDiscovery();
@@ -409,6 +475,55 @@ function startLoops(runtime) {
       log.warn(`Play time: ${error}`);
     }
   }, PLAY_TIME_TICKS);
+
+  // View-only: crouching twice quickly opens the Realm Book; flying out of the old square comes back.
+  const crouches = new Map();
+  system.runInterval(() => {
+    const now = system.currentTick;
+    for (const player of world.getPlayers()) {
+      try {
+        const viewer = viewing.isViewing(player.id);
+        if (!viewer && player.getGameMode() !== GameMode.Spectator) {
+          crouches.delete(player.id);
+          continue;
+        }
+        const state = crouches.get(player.id) ?? { sneaking: false, lastPress: -9999 };
+        if (player.isSneaking && !state.sneaking) {
+          if (now - state.lastPress <= DOUBLE_CROUCH_TICKS) {
+            state.lastPress = -9999;
+            forms.openBook(player);
+          } else {
+            state.lastPress = now;
+          }
+        }
+        state.sneaking = player.isSneaking;
+        crouches.set(player.id, state);
+        if (viewer && now % 20 === 0) {
+          const back = viewing.returnPoint(player.id, player.location, player.dimension.id);
+          if (back) {
+            gateway.teleport(player.id, back);
+            player.sendMessage(say('§7You can only look round your own old islands.'));
+          }
+        }
+      } catch (error) {
+        log.warn(`View-only for ${player.name}: ${error}`);
+      }
+    }
+  }, 2);
+
+  // Island wildlife: each island's own animals come back, a herd at a time, near players.
+  system.runInterval(() => {
+    if (runtime.isPaused()) {
+      return;
+    }
+    try {
+      for (const herd of wildlife.tick()) {
+        log.info(`Wildlife: ${herd.count} ${herd.type.replace('minecraft:', '')} on slot ${herd.slot} ${herd.themeId} near ${herd.at.x},${herd.at.y},${herd.at.z}`);
+      }
+    } catch (error) {
+      log.warn(`Wildlife: ${error?.stack ?? error}`);
+    }
+  }, WILDLIFE.everyTicks);
 
   // On-screen display, name tags, and the lobby building indicator.
   system.runInterval(() => {

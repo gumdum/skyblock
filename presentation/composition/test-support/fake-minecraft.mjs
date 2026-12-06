@@ -186,6 +186,7 @@ export class ItemStack {
 export const ItemLockMode = { none: 'none', inventory: 'inventory', slot: 'slot' };
 export const CommandPermissionLevel = { Any: 0 };
 export const CustomCommandStatus = { Success: 0, Failure: 1 };
+export const GameMode = { Adventure: 'Adventure', Creative: 'Creative', Spectator: 'Spectator', Survival: 'Survival' };
 export const CustomCommandParamType = { String: 'String' };
 
 // Like Container.addItem: tops up matching stacks, then fills empty slots; returns what did not fit.
@@ -222,6 +223,14 @@ export function createPlayer(id, name) {
     spawnPoint: null,
     messages: [],
     actionBar: '',
+    gameMode: 'Survival',
+    isSneaking: false,
+    setGameMode(mode) {
+      this.gameMode = mode;
+    },
+    getGameMode() {
+      return this.gameMode;
+    },
     teleport(location) {
       this.location = { ...location };
     },

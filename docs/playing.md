@@ -36,6 +36,13 @@ Going Hardcore asks you to confirm, because it cannot be undone for that island.
 A Hardcore death retires your islands where they stand. You choose your mode again
 on your next set.
 
+**One last look.** After a Hardcore death the Realm Book offers **View my old
+islands**: you fly round them in spectator mode, as in vanilla Hardcore, and stay over
+your own old set (fly off and you come back). A spectator cannot use items, so
+**crouch twice quickly** to open the Realm Book, then start a new run from it as
+usual. You are told this when you die, and again whenever you log in as a spectator.
+Your old islands are cleared once you leave them.
+
 ## Starting over
 
 Want a clean slate in either mode? Open the Realm Book → **Skyblock** →
@@ -50,8 +57,10 @@ Want a clean slate in either mode? Open the Realm Book → **Skyblock** →
 
 **Retired islands** (after Start Over or a Hardcore death) are locked for
 everyone, their old owner included: nobody can build, break, or open anything
-there. After **7 days** they are cleared away for good, along with anything built
-around them, so the sky stays tidy. Slots are never reused.
+there. They are then **cleared away for good**, along with anything built around
+them, so the sky stays tidy: there is no way to get them back. Clearing works
+through retired islands one set at a time in the background, and waits while anyone
+is in that set's area. Slots are never reused.
 
 ## The Gumdum Realm Book
 
@@ -323,12 +332,25 @@ on warm ones (Desert, Badlands, Jungle, Bamboo Jungle, Savanna, Mangrove Swamp),
 green on cold ones (Snowy Tundra, Ice Spikes). A tadpole grows into the colour of the
 island it grows up on, so carry tadpoles in a bucket to collect all three. Every
 island with frogs or axolotls starts with a pair, so they can breed. The animals of
-an island arrive when it is built, so islands built before Skyblock 0.1.14 keep the
-animals they started with.
+an island arrive when it is built.
+
+**Animals keep coming back.** The whole sky is one Plains biome underneath, so on its
+own Bedrock would only ever bring cows, pigs, sheep, chickens, and horses. Instead,
+each island tops up its own biome's animals, as Bedrock would in that biome: pandas,
+parrots, and ocelots on jungle islands, polar bears and rabbits on snowy ones, wolves
+and foxes in the taiga, mooshrooms on mushroom fields, turtles on beaches, and so on.
+
+- Every spot of an archipelago belongs to its **nearest island**, at any height, so an
+  island you dig away and build back up is still that island. The home island counts
+  as Plains.
+- The ground still matters, as in vanilla: cows need grass, turtles need sand,
+  tropical fish need water. Most animals arrive only in daylight.
+- Every 30 seconds, a spot 24 to 48 blocks from you (and from everyone else) may get
+  one herd, while that island has fewer than 6 of its own land animals (and 6 fish).
+- Stony Peaks and the cave islands have no animals of their own, as in vanilla.
 
 > The islands look and play like their biomes, but Bedrock add-ons cannot change
-> the real biome underneath, so grass colour, weather, and natural mob spawning
-> are the same everywhere. That is why each island arrives with its own animals.
+> the real biome underneath, so grass colour and weather are the same everywhere.
 
 ## Milestones
 
