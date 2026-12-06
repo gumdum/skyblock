@@ -60,10 +60,10 @@ export function createAchievementsForms({ ui, forms, system, achievements, modul
     }));
     const body = [
       `§7Earned  §f${view.earned}§8/§f${view.total}  §7Gold  §e${view.golds}`,
-      `§7XP from achievements  §f${view.xpPaid}${view.xpOwed ? ` §8(+${view.xpOwed} when you are back online)` : ''}`,
+      `§7XP from achievements this run  §f${view.xpPaid}${view.xpOwed ? ` §8(+${view.xpOwed} when you are back online)` : ''}`,
       '',
-      '§8Bronze gives 10 XP, Silver 25, Gold 50, once each.',
-      '§8Achievements stay yours for good: a new run keeps them.',
+      '§8Bronze gives 10 XP, Silver 25, Gold 50.',
+      '§8Every new run (Start Over, or a Hardcore death) starts them over, XP and all. A Survival death keeps them.',
     ].join('\n');
     await showButtons(player, '§l§6Achievements', body, [
       ...groupButtons,

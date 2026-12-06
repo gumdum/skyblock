@@ -1,6 +1,6 @@
 // Composition root and pack entry point for gumdum_skyblock_achievements: Skyblock's own
-// achievements and the Minecraft ones an add-on can see, kept for life, each paying a little XP
-// once, in their own page of the Gumdum Realm Book with this run's milestones. Players, islands,
+// achievements and the Minecraft ones an add-on can see, earned again each run, each paying a
+// little XP, in their own page of the Gumdum Realm Book with this run's milestones. Players, islands,
 // teams, challenges, milestones, generators, and expeditions come from the other add-ons' facts.
 import { world, system } from '@minecraft/server';
 import { ActionFormData } from '@minecraft/server-ui';

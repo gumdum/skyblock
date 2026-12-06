@@ -1,13 +1,15 @@
-// A player's achievements for life (Gumdum, 2026-12-06): what they earned and when, how far along
-// the counted ones are, and the experience still owed. Unlike milestones and challenges, nothing
-// here belongs to a run: a Hardcore death or Start Over keeps every achievement, and each one's
-// XP is paid once, ever, so starting over cannot farm XP.
+// A player's achievements for their current run: what they earned and when, how far along the
+// counted ones are, and the experience still owed. Like milestones and challenges, achievements
+// belong to the run (Gumdum, 2026-12-06, replacing "for life" the same day): every new run, after
+// Start Over or a Hardcore death, starts a blank slate, and each achievement pays its XP again when
+// earned again. A Survival death keeps the run, so it keeps the achievements.
 import { DomainError } from '../shared/errors/domain-error.js';
 import { ACHIEVEMENTS, findAchievement, xpOf } from './achievement-catalog.js';
 import { RuleType, advance, progressOf } from './achievement-rules.js';
 import { describeEvidence } from './evidence-facts.js';
 
 const isCount = value => Number.isInteger(value) && value >= 0;
+const isRun = value => Number.isInteger(value) && value >= 1;
 
 function normalizeProgress(achievement, value) {
   if (achievement.rule.type === RuleType.COUNT) {
@@ -48,11 +50,26 @@ export function normalizeAchievementRecord(source) {
   }
   return Object.freeze({
     playerId,
+    // The run these achievements belong to; null for a record from before achievements had runs.
+    run: isRun(input.run) ? input.run : null,
     earned: Object.freeze(earned),
     progress: Object.freeze(progress),
     xpOwed: isCount(input.xpOwed) ? input.xpOwed : 0,
     xpPaid: isCount(input.xpPaid) ? input.xpPaid : 0,
   });
+}
+
+// Lines the record up with the player's current run (null when they have no islands: nothing
+// changes). A new run number starts a blank slate; XP earned but not yet paid is still owed. A
+// record from before achievements had runs takes the current run and keeps what it holds.
+export function forRun(record, run) {
+  if (!isRun(run) || record.run === run) {
+    return record;
+  }
+  if (record.run === null) {
+    return normalizeAchievementRecord({ ...record, run });
+  }
+  return normalizeAchievementRecord({ playerId: record.playerId, run, xpOwed: record.xpOwed });
 }
 
 export function hasEarned(record, achievementId) {

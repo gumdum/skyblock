@@ -44,6 +44,6 @@ export const SKYBLOCK_ACHIEVEMENTS = Object.freeze([
   skyblock('seen_it_all', 'Seen It All', `Enter all ${EXPEDITIONS.length} expeditions`, GOLD, distinct(Evidence.EXPEDITION, { event: 'entered' }, 'expeditionId', EXPEDITIONS.map(entry => entry.id))),
   skyblock('welcome_home', 'Welcome Home', 'Take a villager home from the Village', SILVER, on(Evidence.EXPEDITION, { event: 'villager' })),
   skyblock('better_together', 'Better Together', 'Join a team, or invite someone to yours', BRONZE, on(Evidence.TEAM)),
-  skyblock('clean_slate', 'Clean Slate', 'Start Over for the first time', BRONZE, on(Evidence.RUN, { run: min(2) }), { secret: true }),
+  skyblock('clean_slate', 'Clean Slate', 'Begin a fresh run after Start Over or a Hardcore death', BRONZE, on(Evidence.RUN, { run: min(2) }), { secret: true }),
   skyblock('into_the_void', 'Into the Void', 'Fall into the void', BRONZE, on(Evidence.DEATH, { cause: 'void' }), { secret: true }),
 ]);

@@ -1,4 +1,4 @@
-// The achievements add-on's saved records, one per player, kept for life.
+// The achievements add-on's saved records, one per player, for their current run.
 import { keyedRepository } from './companion-repositories.js';
 import { normalizeAchievementRecord } from '../../../domain/achievements/achievement-record.js';
 

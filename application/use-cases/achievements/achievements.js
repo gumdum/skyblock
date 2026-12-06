@@ -4,7 +4,7 @@
 // is on a player's own islands comes from main's archipelago facts and protection's team facts.
 import { ACHIEVEMENT_GROUPS, achievementsIn, typesWatched } from '../../../domain/achievements/achievement-catalog.js';
 import { ITEM_GROUPS } from '../../../domain/challenges/challenge-catalog.js';
-import { emptyAchievementRecord, recordEvidence, takeOwedXp, entryOf, earnedCount } from '../../../domain/achievements/achievement-record.js';
+import { emptyAchievementRecord, forRun, recordEvidence, takeOwedXp, entryOf, earnedCount } from '../../../domain/achievements/achievement-record.js';
 import { Evidence, Medal } from '../../../domain/achievements/achievement-rules.js';
 import { islandsReached, milestoneTitle } from '../../../domain/players/milestones.js';
 import { claimSlotAt } from '../../../domain/protection/island-claims.js';
@@ -43,6 +43,13 @@ export function createAchievements(ports) {
     return playerFacts.get(playerId)?.name ?? '';
   }
 
+  // The player's record for their current run: a new run (Start Over, or a fresh start after a
+  // Hardcore death) is a blank slate. Not saved here.
+  function currentRecord(playerId) {
+    const stored = achievementRecords.get(playerId);
+    return { stored, current: forRun(stored ?? emptyAchievementRecord(playerId), playerFacts.get(playerId)?.run ?? null) };
+  }
+
   // Gives the XP owed, when the player is here to take it.
   function pay(record) {
     const { record: paid, xp } = takeOwedXp(record);
@@ -63,9 +70,10 @@ export function createAchievements(ports) {
       const { position, dimensionId, ...rest } = evidence;
       fields = { ...rest, own: Boolean(position) && islandersAt(position, dimensionId).includes(playerId) };
     }
-    const stored = achievementRecords.get(playerId) ?? emptyAchievementRecord(playerId);
-    const result = recordEvidence(stored, fields, time.now());
-    if (result.record === stored) {
+    const { stored, current } = currentRecord(playerId);
+    const result = recordEvidence(current, fields, time.now());
+    // Nothing to save: no change at all, or no change for a player with no record yet.
+    if (result.record === stored || (result.record === current && !stored)) {
       return [];
     }
     achievementRecords.save(result.record);
@@ -143,7 +151,7 @@ export function createAchievements(ports) {
 
     // The Achievements page: each group with its entries, this run's milestones, and the XP.
     overview(playerId) {
-      const stored = achievementRecords.get(playerId) ?? emptyAchievementRecord(playerId);
+      const stored = currentRecord(playerId).current;
       const groups = ACHIEVEMENT_GROUPS.map(group => {
         const achievements = achievementsIn(group.id);
         return Object.freeze({

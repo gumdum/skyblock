@@ -111,7 +111,42 @@ test('facts: challenges with the mode for Iron Will, milestones as islands, expe
   achievements.recordExpedition({ playerId: 'sam', event: 'treasure', expeditionId: 'shipwreck' });
   assert.ok(earnedIds(records, 'sam').includes('me_gold'));
   achievements.recordPlayer({ playerId: 'sam', name: 'Sam', active: true, mode: 'survival', slot: 6, run: 2 });
-  assert.ok(earnedIds(records, 'sam').includes('clean_slate'));
+  assert.deepEqual(earnedIds(records, 'sam'), ['clean_slate'], 'a new run is a blank slate');
+});
+
+test('achievements reset only when a new run starts: a Survival death or the lobby keeps them', () => {
+  const { achievements, records, state } = setup();
+  achievements.visit('sam');
+  achievements.record('sam', { kind: 'kill', type: M('zombie'), monster: true });
+  const firstRun = earnedIds(records, 'sam');
+  assert.deepEqual(firstRun, ['taking_inventory', 'monster_hunter']);
+  assert.equal(records.get('sam').run, 1);
+  // A Survival death sends the same player fact again: nothing changes.
+  achievements.recordPlayer({ playerId: 'sam', name: 'Sam', active: true, mode: 'survival', slot: 5, run: 1 });
+  assert.deepEqual(earnedIds(records, 'sam'), firstRun);
+  // Start Over: no islands while choosing a mode (no run), the old run's achievements still show.
+  achievements.recordPlayer({ playerId: 'sam', name: 'Sam', active: false, mode: null, slot: null, run: null });
+  assert.equal(achievements.overview('sam').earned, 2);
+  // The new run begins: a blank slate, XP paid again for what is earned again.
+  achievements.recordPlayer({ playerId: 'sam', name: 'Sam', active: true, mode: 'survival', slot: 7, run: 2 });
+  assert.deepEqual(earnedIds(records, 'sam'), ['clean_slate']);
+  state.given.length = 0;
+  achievements.visit('sam');
+  achievements.record('sam', { kind: 'kill', type: M('zombie'), monster: true });
+  assert.deepEqual(earnedIds(records, 'sam'), ['clean_slate', 'taking_inventory', 'monster_hunter']);
+  assert.deepEqual(state.given.map(entry => entry.points), [10, 10]);
+  const view = achievements.overview('sam');
+  assert.equal(view.earned, 3);
+  assert.equal(view.xpPaid, 30, 'XP from achievements this run');
+});
+
+test('the page shows a blank slate as soon as the new run starts, before anything is earned', () => {
+  const { achievements, records } = setup();
+  achievements.visit('pat');
+  assert.equal(achievements.overview('pat').earned, 1);
+  achievements.recordPlayer({ playerId: 'pat', name: 'Pat', active: true, mode: 'hardcore', slot: 8, run: 2 });
+  assert.deepEqual(earnedIds(records, 'pat'), ['clean_slate']);
+  assert.equal(achievements.overview('pat').earned, 1);
 });
 
 test('every award is reported, and the announcement names each one', () => {

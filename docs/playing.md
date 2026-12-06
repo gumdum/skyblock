@@ -344,8 +344,9 @@ fresh start brings a fresh set (every one is listed in
 
 **Realm Book → Achievements** lists 98 achievements: 26 of Skyblock's own (your first
 sapling to fall, generator tiers, ranks, expeditions, your team) and 72 of Minecraft's.
-Unlike milestones they stay yours for good, through Start Over and Hardcore deaths,
-and each pays experience points once: Bronze 10, Silver 25, Gold 50. Gold ones are
+Like milestones they belong to your run: a Start Over in Survival or a death in
+Hardcore starts them over from a blank slate (a Survival death keeps them). Each pays
+experience points every time you earn it: Bronze 10, Silver 25, Gold 50. Gold ones are
 announced to everyone. The page also shows this run's milestones. Every one is listed
 in [🎖️ Achievements](achievements.md).
 

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { ACHIEVEMENTS, achievementsIn, findAchievement, totalXp, evidenceKindsInUse } from './achievement-catalog.js';
 import { Evidence, MEDAL_XP, Medal, RuleType, advance, allOf, atLeast, everyIn, matches, min, on, oneSetOf } from './achievement-rules.js';
 import {
-  emptyAchievementRecord, normalizeAchievementRecord, recordEvidence, takeOwedXp, hasEarned, entryOf, earnedCount,
+  emptyAchievementRecord, forRun, normalizeAchievementRecord, recordEvidence, takeOwedXp, hasEarned, entryOf, earnedCount,
 } from './achievement-record.js';
 import { describeEvidence, isFullyGrown } from './evidence-facts.js';
 import {
@@ -108,20 +108,36 @@ test('Something to Grow On: the first sapling to fall earns Bronze and 10 XP owe
   assert.deepEqual(again.earned, []);
 });
 
-test('XP is paid once, ever: a Start Over or Hardcore death neither takes achievements away nor pays them again', () => {
-  const { record } = feed(fresh(), { kind: Evidence.SAPLING_DROP }, { kind: Evidence.CHALLENGES, completed: 31, ranks: ['sprout'], mode: 'survival' });
+test('achievements belong to the run: a new run is a blank slate that pays XP again', () => {
+  const firstRun = forRun(fresh(), 1);
+  assert.equal(firstRun.run, 1);
+  assert.equal(forRun(firstRun, 1), firstRun, 'the same run changes nothing');
+  assert.equal(forRun(firstRun, null), firstRun, 'no islands (between runs) changes nothing');
+  const { record } = feed(firstRun, { kind: Evidence.SAPLING_DROP }, { kind: Evidence.CHALLENGES, completed: 31, ranks: ['sprout'], mode: 'survival' });
   assert.equal(record.xpOwed, 10 + 10 + 10 + 50);
   const paid = takeOwedXp(record);
   assert.equal(paid.xp, 80);
   assert.equal(paid.record.xpOwed, 0);
   assert.equal(paid.record.xpPaid, 80);
   assert.deepEqual(takeOwedXp(paid.record), { record: paid.record, xp: 0 });
-  // A new run: the run number moves on and the challenges start over at zero.
-  const restarted = feed(paid.record, { kind: Evidence.RUN, run: 2 }, { kind: Evidence.CHALLENGES, completed: 0, ranks: [], mode: 'hardcore' },
+  // A new run (Start Over, or a fresh start after a Hardcore death): everything starts over.
+  const unpaid = feed(paid.record, { kind: Evidence.KILL, type: 'minecraft:zombie', monster: true }).record;
+  const blank = forRun(unpaid, 2);
+  assert.deepEqual({ ...blank, earned: { ...blank.earned }, progress: { ...blank.progress } },
+    { playerId: 'p', run: 2, earned: {}, progress: {}, xpOwed: unpaid.xpOwed, xpPaid: 0 }, 'XP earned last run and not yet paid is still owed');
+  const restarted = feed(blank, { kind: Evidence.RUN, run: 2 }, { kind: Evidence.CHALLENGES, completed: 0, ranks: [], mode: 'hardcore' },
     { kind: Evidence.SAPLING_DROP }, { kind: Evidence.CHALLENGES, completed: 31, ranks: ['sprout'], mode: 'hardcore' });
-  assert.deepEqual(restarted.earned, ['clean_slate']);
-  assert.equal(restarted.record.xpOwed, 10);
-  assert.ok(hasEarned(restarted.record, 'completionist') && hasEarned(restarted.record, 'something_to_grow_on'));
+  assert.ok(restarted.earned.includes('clean_slate') && restarted.earned.includes('completionist') && restarted.earned.includes('something_to_grow_on'));
+  assert.equal(restarted.record.xpOwed, unpaid.xpOwed + 10 + 10 + 10 + 10 + 50, 'earned again, paid again');
+});
+
+test('a record from before achievements had runs keeps what it holds and takes the current run', () => {
+  const { record } = feed(fresh(), { kind: Evidence.SAPLING_DROP });
+  assert.equal(record.run, null);
+  const adopted = forRun(record, 3);
+  assert.equal(adopted.run, 3);
+  assert.ok(hasEarned(adopted, 'something_to_grow_on'));
+  assert.equal(normalizeAchievementRecord({ ...adopted }).run, 3, 'the run is saved');
 });
 
 test('Skyblock rules: islands, the generator, the challenges, expeditions, the team, and the void', () => {

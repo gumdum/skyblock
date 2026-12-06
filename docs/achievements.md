@@ -5,9 +5,10 @@
 Skyblock has two kinds of goals that earn themselves, with no button to press:
 
 - **🏅 Achievements** (the `gumdum_skyblock_achievements` add-on): **98** of them,
-  26 Skyblock ones and 72 from Minecraft. They are **yours for good**: a Hardcore
-  death or Start Over keeps them. Each pays a little XP **once, ever**: 🥉 Bronze
-  10 points, 🥈 Silver 25, 🥇 Gold 50 (experience points, not levels).
+  26 Skyblock ones and 72 from Minecraft. They **belong to your run**: every new
+  run starts with a blank slate, after a **Start Over** in Survival or a **death in
+  Hardcore**. Dying in Survival keeps them. Each pays a little XP every time you earn
+  it: 🥉 Bronze 10 points, 🥈 Silver 25, 🥇 Gold 50 (experience points, not levels).
 - **🏆 Milestones** (part of Skyblock itself): **29** per run, for reaching biome
   islands, key firsts, and Hardcore streaks. Every fresh start brings a fresh set.
 
@@ -59,7 +60,7 @@ Looking for goals with prizes? See [🏆 Challenges](challenges.md): 31 more.
 | Seen It All | Enter all 14 expeditions | 🥇 Gold |
 | Welcome Home | Take a villager home from the Village | 🥈 Silver |
 | Better Together | Join a team, or invite someone to yours | 🥉 Bronze |
-| Clean Slate *(secret)* | Start Over for the first time | 🥉 Bronze |
+| Clean Slate *(secret)* | Begin a fresh run after Start Over or a Hardcore death | 🥉 Bronze |
 | Into the Void *(secret)* | Fall into the void | 🥉 Bronze |
 
 ## ⛏️ Minecraft achievements (72)

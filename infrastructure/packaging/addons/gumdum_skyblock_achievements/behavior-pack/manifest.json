@@ -6,7 +6,7 @@
     "uuid": "0dc7dec8-b609-4640-a23d-0c4f2ed6ea5f",
     "version": [
       0,
-      1,
+      2,
       0
     ],
     "min_engine_version": [
@@ -22,7 +22,7 @@
       "uuid": "4ff27fc4-3c32-49ce-b3ab-b65776fc0431",
       "version": [
         0,
-        1,
+        2,
         0
       ],
       "entry": "scripts/presentation/composition/achievements/main.js"
