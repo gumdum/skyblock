@@ -153,6 +153,8 @@ test('Expedition Island: pads, arrival, the bridge, and a solid gate veil', () =
   const dungeonSign = signs.find(step => step.text === gateSignText('dungeon'));
   assert.equal(dungeonSign.facing, 'south', 'north-wall signs face the middle');
   assert.equal(dungeonSign.at.y, ISLAND_CENTRE.y + 5);
+  assert.ok(signs.every(step => step.glowing === false), 'plain signs, not glowing (Gumdum: too bright)');
+  assert.ok(GATE_ORDER.every(id => !/§/.test(gateSignText(id))), 'plain text: no colour or bold codes');
   assert.equal(gateSignText('dungeon').replace(/§./g, ''), 'Dungeon\nSprout rank');
   assert.equal(gateSignText('stronghold').replace(/§./g, ''), 'Stronghold\nMaster rank');
   assert.equal(gateSignText('pillager_outpost').replace(/§./g, ''), 'Pillager Outpost\nBuilder rank');

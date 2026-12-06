@@ -74,17 +74,22 @@ export function createExpeditionWriter({ dimension, BlockVolume, BlockPermutatio
         }
       }
       case 'sign': {
-        // A glowing, waxed wall sign from the add-on's structure file, then its text. Without the
-        // file it falls back to a plain sign, which still reads but does not glow.
+        // A waxed wall sign, then its text. A glowing one (step.glowing) comes from the add-on's
+        // structure file; without the file, or when not glowing, it is a plain spruce sign.
         if (!loaded(step.at)) {
           return WriteResult.UNLOADED;
         }
+        const plainSign = () => dimension.getBlock(step.at).setPermutation(BlockPermutation.resolve('minecraft:spruce_wall_sign', { facing_direction: FACING_DIRECTION[step.facing] ?? 2 }));
         try {
-          try {
-            structureManager.place(glowSignStructure(step.facing), dimension, step.at);
-          } catch (error) {
-            warnOnce('sign:structure', `Glowing sign unavailable, placing plain signs: ${error}`);
-            dimension.getBlock(step.at).setPermutation(BlockPermutation.resolve('minecraft:spruce_wall_sign', { facing_direction: FACING_DIRECTION[step.facing] ?? 2 }));
+          if (step.glowing === false) {
+            plainSign();
+          } else {
+            try {
+              structureManager.place(glowSignStructure(step.facing), dimension, step.at);
+            } catch (error) {
+              warnOnce('sign:structure', `Glowing sign unavailable, placing plain signs: ${error}`);
+              plainSign();
+            }
           }
           const sign = dimension.getBlock(step.at)?.getComponent('minecraft:sign');
           if (!sign) {

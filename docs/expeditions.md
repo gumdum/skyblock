@@ -32,7 +32,7 @@ from every island, and kept for good.
 
 ## 🚪 Gates
 
-Every gate has a glowing sign over it with its name and when it opens. Stand on its
+Every gate has a sign over it with its name and when it opens. Stand on its
 coloured pad to see what it leads to and whether it is open for you.
 
 | Gate | Opens when | What is there |

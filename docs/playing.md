@@ -178,7 +178,7 @@ from every island. Every detail is in [Expeditions](expeditions.md).
 - Realm Book → **Expeditions → Travel to Expedition Island**. The island sits just
   north of the lobby, over a bridge. **Return** (same page) takes you back to exactly
   where you left from, so the trip is never a free ride home.
-- Every structure has a gate round the island's walls, with a glowing sign over it
+- Every structure has a gate round the island's walls, with a sign over it
   naming it. Stand on a gate's pad to see what it leads to and whether it is open for
   you.
 - **Your team gets one copy of each expedition, kept for good.** Looted chests stay

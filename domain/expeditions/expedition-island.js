@@ -1,8 +1,8 @@
 // Expedition Island: one shared island north of the lobby, joined to it by a bridge, with a
 // gate for every expedition along its four walls. Standing on a gate's pad opens that gate's
 // menu; the gate itself is a solid veil of glass, so nobody can walk through into the void.
-// Gates for later releases stand barred with iron bars until their expedition exists. A glowing
-// sign over every gate names it, so players can read the island from its middle.
+// Gates for later releases stand barred with iron bars until their expedition exists. A sign over
+// every gate names it, so players can read the island from its middle.
 import { EXPEDITIONS, GATE_ORDER, findExpedition } from './expedition-catalog.js';
 import { signLine } from './expedition-unlocks.js';
 
@@ -12,7 +12,8 @@ export const ISLAND_HALF = 22;
 // open gates differs from what it last built.
 // 2: the trail ruins gate's frame is hardened_clay (Bedrock's id for plain terracotta).
 // 3: a glowing sign over every gate.
-export const ISLAND_LAYOUT_REVISION = 3;
+// 4: plain signs with plain text (Gumdum, 2026-12-05: the glowing ones were too bright).
+export const ISLAND_LAYOUT_REVISION = 4;
 const GATE_OFFSETS = [-15, -5, 5, 15];
 const FLOOR = 'minecraft:polished_andesite';
 const WALL = 'minecraft:stone_brick_wall';
@@ -38,7 +39,7 @@ export function gateSignText(gateId) {
     const name = gateId.split('_').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
     return `${name}\nComing later`;
   }
-  return `§l${expedition.title}§r\n${signLine(expedition)}`;
+  return `${expedition.title}\n${signLine(expedition)}`;
 }
 
 export function islandSignature() {
@@ -146,7 +147,7 @@ function archSteps(gateId) {
     }
   }
   // The sign hangs inside the wall on the arch's top, facing the island's middle.
-  steps.push({ op: 'sign', at: onSide(side, offset, 1, y + 5), facing: side.inward, text: gateSignText(gateId) });
+  steps.push({ op: 'sign', at: onSide(side, offset, 1, y + 5), facing: side.inward, text: gateSignText(gateId), glowing: false });
   return steps;
 }
 
