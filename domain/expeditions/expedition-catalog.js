@@ -103,8 +103,8 @@ export const EXPEDITIONS = Object.freeze([
     blurb: 'An abandoned mine cut through stone: tunnels that branch and turn, rails, chest minecarts of loot, ore in the walls, and a cave spider spawner in a nest of cobwebs.',
     gateBlock: 'minecraft:oak_planks', veil: 'minecraft:yellow_stained_glass',
     wildMobs: WildMobs.SPAWNER_MONSTERS,
-    // Its stone walls are ground like the dirt floor (Gumdum, 2026-12-05: nobody carries home stone
-    // they did not earn), so the Mineshaft is no cobblestone quarry; the ore in them is there to take.
+    // Its stone floor, walls, and ceilings are locked like ground (Gumdum, 2026-12-05: nobody carries
+    // home stone they did not earn), so the Mineshaft is no cobblestone quarry; its ore is there to take.
     lockedBlocks: Object.freeze(['minecraft:stone']),
   }),
   expedition('pillager_outpost', 'Pillager Outpost', BUILT, tierRank('builder'), {

@@ -222,6 +222,8 @@ test('monsters stop at the cap; trips need solid ground and an open gate', () =>
   assert.equal(MOB_RULES.dungeon, undefined, 'the dungeon has a real spawner instead');
   assert.ok(MOB_RULES.stronghold.types.includes(nextMob(MOB_RULES.stronghold, anchors, 0, random).type));
   assert.equal(nextMob(MOB_RULES.stronghold, anchors, MOB_RULES.stronghold.cap, random), null);
+  assert.ok(MOB_RULES.mineshaft.types.includes('minecraft:zombie'), 'the mineshaft brings its own monsters');
+  assert.ok(!MOB_RULES.mineshaft.types.includes('minecraft:cave_spider'), 'its cave spiders are the spawner\'s');
   assert.throws(() => checkMayTrip({ onGround: false }), { code: 'not_on_ground' });
   assert.throws(() => checkMayEnter({ active: true, unlocked: false, expedition: findExpedition('camp') }), { code: 'locked' });
   assert.throws(() => checkMayEnter({ active: false, unlocked: true, expedition: findExpedition('camp') }), { code: 'no_island' });
@@ -415,7 +417,7 @@ test('the shipwreck: a beached ship with three chests, and treasure buried under
 
 test('the mineshaft: seeded tunnels with rails, carts, ore, and one cave spider spawner', async () => {
   const {
-    mineshaft, tunnels, mineshaftBounds, FLOOR_Y, DIRT, STONE, HUB, CART_TABLE, MINESHAFT_SPAWNER, ORES,
+    mineshaft, tunnels, monsterSpots, mineshaftBounds, FLOOR_Y, STONE, HUB, CART_TABLE, MINESHAFT_SPAWNER, ORES, MONSTER_CLEARANCE, SPAWNER_REACH,
   } = await import('./blueprints/mineshaft.js');
   const expedition = findExpedition('mineshaft');
   assert.ok(isLockedGround(expedition, {}, { x: 0, y: 0, z: 0 }, STONE), 'the stone walls are locked');
@@ -445,14 +447,31 @@ test('the mineshaft: seeded tunnels with rails, carts, ore, and one cave spider 
     const arrival = { x: Math.floor(layout.arrival.x), y: layout.arrival.y, z: Math.floor(layout.arrival.z) };
     assert.equal(arrival.y, floor + 1);
     assert.equal(world.get(key(arrival)), 'minecraft:air');
-    assert.equal(world.get(key({ ...arrival, y: floor })), DIRT);
+    assert.equal(world.get(key({ ...arrival, y: floor })), STONE);
     assert.ok(layout.exitPad.every(cell => world.get(key(cell)) === 'minecraft:lodestone' && world.get(key({ ...cell, y: floor - 1 })) === BEDROCK));
     // One cave spider spawner, on the dirt of a tunnel.
     const spawners = steps.filter(step => step.op === 'structure');
     assert.equal(spawners.length, 1);
     assert.equal(spawners[0].name, `gumdum_expeditions:spawner_${MINESHAFT_SPAWNER}`);
     assert.equal(spawners[0].at.y, floor + 1);
-    assert.equal(world.get(key({ ...spawners[0].at, y: floor })), DIRT);
+    assert.equal(world.get(key({ ...spawners[0].at, y: floor })), STONE);
+    // Room for its cave spiders: no cobweb at floor level anywhere in the spawner's reach.
+    for (let dx = -SPAWNER_REACH; dx <= SPAWNER_REACH; dx += 1) {
+      for (let dz = -SPAWNER_REACH; dz <= SPAWNER_REACH; dz += 1) {
+        const cell = { x: spawners[0].at.x + dx, y: floor + 1, z: spawners[0].at.z + dz };
+        assert.notEqual(world.get(key(cell)), 'minecraft:web', `no web at ${key(cell)}, beside the spawner`);
+      }
+    }
+    // The mine's own monsters appear on the stone floor at the far ends of its tunnels.
+    assert.deepEqual(layout.anchors.map(at => ({ x: at.x - centre.x, z: at.z - centre.z })), monsterSpots(seed).map(spot => ({ ...spot })));
+    assert.ok(layout.anchors.length >= 2, `monster spots (${layout.anchors.length})`);
+    for (const anchor of layout.anchors) {
+      assert.equal(anchor.y, floor + 1);
+      assert.ok(['minecraft:air', 'minecraft:rail'].includes(world.get(key(anchor))), `${key(anchor)} is open`);
+      assert.equal(world.get(key({ ...anchor, y: floor + 2 })), 'minecraft:air', `${key(anchor)} has head room`);
+      assert.equal(world.get(key({ ...anchor, y: floor })), STONE);
+      assert.ok(Math.abs(anchor.x - centre.x) + Math.abs(anchor.z - centre.z) >= MONSTER_CLEARANCE, 'away from the arrival');
+    }
     // Walk the tunnels from the arrival: every cart and the spawner can be reached.
     const blocking = id => !id || id === BEDROCK || id.endsWith('_fence') || id.endsWith('_ore') || id.includes('blackstone') || id.startsWith('gumdum_expeditions:');
     const reached = new Set([key(arrival)]);
@@ -510,7 +529,7 @@ test('the mineshaft: seeded tunnels with rails, carts, ore, and one cave spider 
     for (const ore of ores) {
       const faces = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]].some(([dx, dy, dz]) => {
         const id = world.get(key({ x: ore.at.x + dx, y: ore.at.y + dy, z: ore.at.z + dz }));
-        return id && id !== BEDROCK && id !== STONE && id !== DIRT && !ORES.includes(id);
+        return id && id !== BEDROCK && id !== STONE && !ORES.includes(id);
       });
       assert.ok(faces, `the ore at ${key(ore.at)} shows in a tunnel`);
       assert.ok(Math.abs(ore.at.x - centre.x) > HUB.half + 1 || Math.abs(ore.at.z - centre.z) > HUB.half + 1, 'not in the hub');

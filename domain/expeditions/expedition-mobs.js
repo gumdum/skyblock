@@ -1,7 +1,9 @@
 // Monsters for the expeditions that Bedrock does not fill itself. Trial chambers bring their own
 // trial spawners and the dungeon has a real monster spawner (placed from a structure file, since a
 // script cannot set what a spawner spawns); the stronghold, the pillager outpost, and the monument
-// get this rule instead. Monsters only appear while someone is inside, up to a cap, one at a time.
+// get this rule instead, and so does the mineshaft, where no monsters turned up on their own
+// (Gumdum, 2026-12-06): its come from the far ends of its tunnels. Monsters only appear while
+// someone is inside, up to a cap, one at a time.
 // The outpost's cap counts its captain while the captain lives (it is a pillager too).
 
 export const MOB_CHECK_TICKS = 200;
@@ -12,6 +14,12 @@ export const MOB_RULES = Object.freeze({
   // Guardians keep coming in the monument's water, as they do round a real one; its three elder
   // guardians are its own mobs and never come back.
   monument: Object.freeze({ types: Object.freeze(['minecraft:guardian']), cap: 6, radius: 48 }),
+  // The monsters of any dark cave; the cave spiders are the spawner's.
+  mineshaft: Object.freeze({
+    types: Object.freeze(['minecraft:zombie', 'minecraft:skeleton', 'minecraft:spider', 'minecraft:creeper']),
+    cap: 6,
+    radius: 48,
+  }),
 });
 
 export function mobRuleFor(expeditionId) {
