@@ -73,6 +73,29 @@ export function createGenerators(ports) {
       return isGeneratorSpot(brokenTypeId, neighbourTypes) && Boolean(activeClaimAt(position, dimensionId));
     },
 
+    // For the operator console: every saved record with the island its owner holds now and the
+    // tier a generator there would use, plus how many facts this add-on has heard.
+    describe() {
+      const all = repository => (typeof repository.all === 'function' ? repository.all() : []);
+      const liveClaims = all(claims).filter(claim => claim.ownerId && !claim.retired);
+      const owners = all(generatorRecords).map(record => {
+        const fact = playerFacts.get(record.playerId);
+        const owned = liveClaims.filter(claim => claim.ownerId === record.playerId).map(claim => claim.slot);
+        return Object.freeze({
+          playerId: record.playerId,
+          name: fact?.name ?? '',
+          tier: record.tier,
+          run: record.run,
+          slot: record.slot,
+          factRun: fact?.run ?? null,
+          factSlot: fact?.slot ?? null,
+          ownedSlots: owned,
+          appliedTiers: owned.map(slot => tierForSlot(record, slot)),
+        });
+      });
+      return Object.freeze({ claims: all(claims).length, liveClaims: liveClaims.length, playerFacts: all(playerFacts).length, owners });
+    },
+
     // What a block that just formed at a watched spot becomes: an ore id, or null to keep it.
     formed({ position, dimensionId }) {
       const claim = activeClaimAt(position, dimensionId);

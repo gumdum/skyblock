@@ -102,6 +102,7 @@ is ignored):
 | `scriptevent skyblock:pause` | Pauses island building and clearing (progress is saved) |
 | `scriptevent skyblock:resume` | Resumes island building and clearing |
 | `scriptevent skyblock:debug-build` | Builds a test set of islands in the next free slot, owned by "Build Test"; never announced |
+| `scriptevent skyblock_generators:status` | Logs the ore generators' view: island and player facts heard, each owner's saved tier with its run and slot, the island they own now and the tier a generator there uses, and since startup how many generator blocks were mined, watched, formed, and turned to ore |
 | `scriptevent skyblock:debug-retire <slot>` | Retires a test set of islands (only test slots) |
 | `scriptevent skyblock:debug-purge <slot>` | Ends the seven days of a retired test set so it is cleared next (only test slots) |
 | `scriptevent skyblock_expeditions:test <id>` | Builds a test expedition owned by "Operator" (ids: `village`, `ruined_portal`, `dungeon`, `amethyst_geode`, `camp`, `trail_ruins`, `trial_chamber`, `pillager_outpost`, `shipwreck`, `mineshaft`, `desert_temple`, `stronghold`); the log says when it is ready. To look round one, be in Creative or Spectator: anyone else in a copy they did not enter by its gate is sent back to the gate |

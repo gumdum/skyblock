@@ -97,6 +97,13 @@ function start() {
       }
       return;
     }
+    if (event.id === 'skyblock_generators:status') {
+      // Operator tool: only from the server console.
+      if (event.sourceType === 'Server') {
+        system.run(() => logStatus());
+      }
+      return;
+    }
     const player = module.openRequestFrom(event);
     if (player) {
       system.run(() => forms.open(player));
@@ -107,6 +114,17 @@ function start() {
 
   // Spots a player just mined, waiting for the generator to make a new block.
   const watches = new Map();
+  // Since startup, for the operator status line.
+  const counts = { generatorBreaks: 0, watched: 0, formed: 0, early: 0, expired: 0, ores: {} };
+
+  function logStatus() {
+    const view = generators.describe();
+    const ores = Object.entries(counts.ores).map(([id, count]) => `${id.replace('minecraft:', '')} ${count}`).join(', ') || 'none';
+    log.info(`status: ${view.claims} island facts (${view.liveClaims} live), ${view.playerFacts} player facts, ${view.owners.length} records; since start: ${counts.generatorBreaks} generator blocks mined, ${counts.watched} watched, ${counts.formed} formed, ${counts.early} too early, ${counts.expired} expired, ores ${ores}`);
+    for (const owner of view.owners) {
+      log.info(`status: ${owner.name || owner.playerId} tier ${owner.tier} saved for run ${owner.run} slot ${owner.slot}; now run ${owner.factRun} slot ${owner.factSlot}; owns ${owner.ownedSlots.join(' ') || 'nothing'}; generator tier there ${owner.appliedTiers.join(' ') || '-'}`);
+    }
+  }
 
   world.afterEvents.playerBreakBlock.subscribe(event => {
     try {
@@ -114,6 +132,7 @@ function start() {
       if (!isGeneratorBlock(brokenTypeId)) {
         return;
       }
+      counts.generatorBreaks += 1;
       const { dimension, block } = event;
       const { x, y, z } = block.location;
       const neighbourTypes = FACES.map(([dx, dy, dz]) => {
@@ -125,6 +144,7 @@ function start() {
       });
       if (generators.shouldWatch({ brokenTypeId, neighbourTypes, position: { x, y, z }, dimensionId: dimension.id })) {
         watches.set(keyOf(dimension.id, { x, y, z }), { dimension, location: { x, y, z }, minedAt: system.currentTick });
+        counts.watched += 1;
       }
     } catch (error) {
       log.warn(`Generator check failed: ${error}`);
@@ -142,6 +162,7 @@ function start() {
       const elapsed = now - watch.minedAt;
       if (elapsed > WATCH_TICKS) {
         watches.delete(key);
+        counts.expired += 1;
         continue;
       }
       let block;
@@ -156,12 +177,15 @@ function start() {
       }
       watches.delete(key);
       if (!formedNaturally(elapsed)) {
+        counts.early += 1;
         continue;
       }
+      counts.formed += 1;
       try {
         const ore = generators.formed({ position: watch.location, dimensionId: watch.dimension.id });
         if (ore) {
           block.setType(ore);
+          counts.ores[ore] = (counts.ores[ore] ?? 0) + 1;
         }
       } catch (error) {
         log.warn(`Could not make ore at ${key}: ${error}`);

@@ -85,3 +85,25 @@ test('a Hardcore restart goes back to tier 1, and only players with an island ca
   generators.recordPlayer({ playerId: 'q', name: 'Quinn', active: false, mode: null, slot: null, run: null });
   assert.throws(() => generators.upgrade('q'), /Start your island first/);
 });
+
+test('the operator view shows each saved tier, the island its owner holds, and the tier used there', () => {
+  const all = keyOf => {
+    const map = new Map();
+    return { get: key => map.get(key) ?? null, save: value => map.set(keyOf(value), value), all: () => [...map.values()] };
+  };
+  const state = { carried: { [M('cobblestone')]: 256, [M('coal')]: 32, [M('iron_ingot')]: 16 } };
+  const generators = createGenerators({
+    generatorRecords: all(record => record.playerId),
+    playerFacts: all(fact => fact.playerId),
+    claims: all(fact => fact.slot),
+    carried: { counts: (playerId, ids) => Object.fromEntries(ids.map(id => [id, state.carried[id] ?? 0])), take: () => {} },
+    random: { next: () => 0 },
+    reporter: { report: () => {} },
+  });
+  generators.recordIsland({ slot: 4, ownerId: 'p', ownerName: 'Pat', retired: false });
+  generators.recordPlayer({ playerId: 'p', name: 'Pat', active: true, mode: 'survival', slot: 4, run: 1 });
+  generators.upgrade('p');
+  const view = generators.describe();
+  assert.equal(view.liveClaims, 1);
+  assert.deepEqual(view.owners, [{ playerId: 'p', name: 'Pat', tier: 2, run: 1, slot: 4, factRun: 1, factSlot: 4, ownedSlots: [4], appliedTiers: [2] }]);
+});
