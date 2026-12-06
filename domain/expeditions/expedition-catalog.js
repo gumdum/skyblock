@@ -100,9 +100,12 @@ export const EXPEDITIONS = Object.freeze([
     structure: 'minecraft:trail_ruins',
   }),
   expedition('mineshaft', 'Mineshaft', BUILT, tierRank('settler'), {
-    blurb: 'An abandoned mine sealed in bedrock: tunnels that branch and turn, rails, chest minecarts of loot, ore in the walls, and a cave spider spawner in a nest of cobwebs.',
+    blurb: 'An abandoned mine cut through stone: tunnels that branch and turn, rails, chest minecarts of loot, ore in the walls, and a cave spider spawner in a nest of cobwebs.',
     gateBlock: 'minecraft:oak_planks', veil: 'minecraft:yellow_stained_glass',
     wildMobs: WildMobs.SPAWNER_MONSTERS,
+    // Its stone walls are ground like the dirt floor (Gumdum, 2026-12-05: nobody carries home stone
+    // they did not earn), so the Mineshaft is no cobblestone quarry; the ore in them is there to take.
+    lockedBlocks: Object.freeze(['minecraft:stone']),
   }),
   expedition('pillager_outpost', 'Pillager Outpost', BUILT, tierRank('builder'), {
     blurb: 'A pillager watchtower on a grassy hill: its captain waits on the lookout deck with the loot, an allay sits caged in the yard, and pillagers keep coming while you are there.',

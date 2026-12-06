@@ -1,18 +1,21 @@
-// The mineshaft: an abandoned mine sealed in bedrock (Gumdum, 2026-12-05). Players arrive in a
+// The mineshaft: an abandoned mine cut through stone and sealed in bedrock (Gumdum, 2026-12-05). Players arrive in a
 // dirt-floored hub room with the exit arch at its south end; tunnels run north, east, and west from
 // it, then turn and branch, differently in every copy (seeded). The tunnels are three wide and three
 // tall, with oak supports every four blocks, patchy rails, cobwebs, the odd torch, chest minecarts of
 // mineshaft loot, and one cave spider spawner wrapped in cobwebs. Ore shows in the tunnel walls.
-// The floor is one block of locked dirt over bedrock and the rest of the rock is bedrock: the wood,
-// rails, webs, ore, and loot are what there is to take.
+// The floor is one block of locked dirt over bedrock. Every wall and ceiling that faces the air is
+// one block of stone, locked like the ground, with bedrock behind it (Gumdum, 2026-12-06: stone
+// walls look like a mine, bedrock ones did not): the wood, rails, webs, ore, and loot are what there
+// is to take.
 import { createRandom, deriveSeed } from '../../shared/value-objects/seeded-random.js';
 import { BEDROCK, block, exitSteps, fill, offset, solidBox, structure } from './blueprint-kit.js';
 import { spawnerStructure } from './dungeon.js';
 
 export const FLOOR_Y = -24; // relative to the instance centre (y 64): the floor is at y 40
 export const DIRT = 'minecraft:dirt';
+export const STONE = 'minecraft:stone';
 export const MASS_HALF = 40; // the rock: 80 x 80 blocks round the centre
-export const MASS_HEIGHT = 6; // from the floor up; one layer of bedrock under the floor
+export const MASS_HEIGHT = 7; // from the floor up, so bedrock covers even the hub's stone ceiling; one layer of bedrock under the floor
 export const REACH = 34; // no tunnel's middle line goes further from the centre than this
 export const TUNNEL_HEIGHT = 3;
 export const HUB = Object.freeze({ half: 5, height: 5 }); // inside: 11 x 11, five blocks tall
@@ -134,6 +137,12 @@ export const mineshaft = Object.freeze({
     // The rock, and one layer of dirt to stand on.
     steps.push(...solidBox(offset(centre, -MASS_HALF, f - 1, -MASS_HALF), offset(centre, MASS_HALF - 1, f + MASS_HEIGHT, MASS_HALF - 1), BEDROCK));
     steps.push(...solidBox(offset(centre, -MASS_HALF, f, -MASS_HALF), offset(centre, MASS_HALF - 1, f, MASS_HALF - 1), DIRT));
+    // A skin of stone one block thick round every tunnel and the hub; the air cuts through it
+    // where tunnels meet, so only the stone that faces the air is left.
+    for (const box of boxes) {
+      steps.push(fill(at({ x: box.min.x - 1, z: box.min.z - 1 }, 1), at({ x: box.max.x + 1, z: box.max.z + 1 }, TUNNEL_HEIGHT + 1), STONE));
+    }
+    steps.push(fill(offset(centre, -HUB.half - 1, f + 1, -HUB.half - 1), offset(centre, HUB.half + 1, f + HUB.height + 1, HUB.half + 1), STONE));
     // The tunnels, then the hub.
     for (const box of boxes) {
       steps.push(fill(at(box.min, 1), at(box.max, TUNNEL_HEIGHT), AIR));

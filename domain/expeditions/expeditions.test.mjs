@@ -304,14 +304,17 @@ test('every expedition stands on one block of locked ground over bedrock', () =>
       }
       ground += 1;
       const [x, y, z] = cell.split(',').map(Number);
-      assert.ok(LOCKED_GROUND.includes(id), `${expedition.id}: ${id} at ${cell} is ground nobody may keep`);
+      const ownLock = expedition.lockedBlocks?.includes(id) ?? false; // the mineshaft's stone walls
+      assert.ok(LOCKED_GROUND.includes(id) || ownLock, `${expedition.id}: ${id} at ${cell} is ground nobody may keep`);
       if (dig.has(cell)) {
         assert.equal(isLockedGround(expedition, layout, { x, y, z }, id), false, `${expedition.id}: ${cell} is there to be dug`);
         continue;
       }
       assert.equal(isLockedGround(expedition, layout, { x, y, z }, id), true, `${expedition.id}: ${id} at ${cell} is locked`);
       const below = world.get(`${x},${y - 1},${z}`);
-      assert.ok(!groundish.has(below), `${expedition.id}: ${id} at ${cell} is one block deep (${below} under it)`);
+      if (!ownLock) {
+        assert.ok(!groundish.has(below), `${expedition.id}: ${id} at ${cell} is one block deep (${below} under it)`);
+      }
     }
     assert.ok(expedition.id === 'dungeon' || ground > 0, `${expedition.id} has ground to walk on`);
     assert.ok([...world.values()].includes(BEDROCK), `${expedition.id} stands on bedrock`);
@@ -412,9 +415,11 @@ test('the shipwreck: a beached ship with three chests, and treasure buried under
 
 test('the mineshaft: seeded tunnels with rails, carts, ore, and one cave spider spawner', async () => {
   const {
-    mineshaft, tunnels, mineshaftBounds, FLOOR_Y, DIRT, HUB, CART_TABLE, MINESHAFT_SPAWNER, ORES,
+    mineshaft, tunnels, mineshaftBounds, FLOOR_Y, DIRT, STONE, HUB, CART_TABLE, MINESHAFT_SPAWNER, ORES,
   } = await import('./blueprints/mineshaft.js');
   const expedition = findExpedition('mineshaft');
+  assert.ok(isLockedGround(expedition, {}, { x: 0, y: 0, z: 0 }, STONE), 'the stone walls are locked');
+  assert.ok(!ORES.some(ore => isLockedGround(expedition, {}, { x: 0, y: 0, z: 0 }, ore)), 'the ore is not');
   assert.equal(expedition.unlock.tier, 'settler');
   assert.equal(expedition.unlock.rule, 'tier_rank');
   assert.equal(expedition.wildMobs, 'spawner_monsters', 'the spawner\'s cave spiders stay');
@@ -481,7 +486,23 @@ test('the mineshaft: seeded tunnels with rails, carts, ore, and one cave spider 
     for (const torch of steps.filter(each => each.block === 'minecraft:torch')) {
       const [dx, dz] = toward[torch.states.torch_facing_direction];
       const wall = world.get(key({ x: torch.at.x + dx, y: torch.at.y, z: torch.at.z + dz }));
-      assert.ok(wall === BEDROCK || ORES.includes(wall), `the torch at ${key(torch.at)} hangs on rock (${wall})`);
+      assert.ok(wall === STONE || ORES.includes(wall), `the torch at ${key(torch.at)} hangs on rock (${wall})`);
+    }
+    // Stone walls and ceilings, with bedrock behind (Gumdum, 2026-12-06): no open cell of the mine
+    // touches bedrock at its sides or above, and every stone block is buried in the mine.
+    const sides = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]];
+    for (const [cell, id] of world) {
+      const [x, y, z] = cell.split(',').map(Number);
+      if (id === 'minecraft:air' && y > floor) {
+        for (const [dx, dy, dz] of sides) {
+          assert.notEqual(world.get(key({ x: x + dx, y: y + dy, z: z + dz })), BEDROCK, `${cell} sees bedrock`);
+        }
+      }
+      if (id === STONE) {
+        for (const [dx, dy, dz] of [...sides, [0, -1, 0]]) {
+          assert.ok(world.has(key({ x: x + dx, y: y + dy, z: z + dz })), `the stone at ${cell} is covered`);
+        }
+      }
     }
     // Ore only in rock that faces a tunnel, never in the hub.
     const ores = steps.filter(step => step.op === 'block' && ORES.includes(step.block));
@@ -489,7 +510,7 @@ test('the mineshaft: seeded tunnels with rails, carts, ore, and one cave spider 
     for (const ore of ores) {
       const faces = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]].some(([dx, dy, dz]) => {
         const id = world.get(key({ x: ore.at.x + dx, y: ore.at.y + dy, z: ore.at.z + dz }));
-        return id && id !== BEDROCK && id !== DIRT && !ORES.includes(id);
+        return id && id !== BEDROCK && id !== STONE && id !== DIRT && !ORES.includes(id);
       });
       assert.ok(faces, `the ore at ${key(ore.at)} shows in a tunnel`);
       assert.ok(Math.abs(ore.at.x - centre.x) > HUB.half + 1 || Math.abs(ore.at.z - centre.z) > HUB.half + 1, 'not in the hub');
