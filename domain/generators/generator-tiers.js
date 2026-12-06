@@ -1,6 +1,8 @@
 // Ore generator tiers: what a cobblestone or stone generator makes at each tier, and what the
 // next upgrade costs. Odds are in hundredths of a percent (out of 10000). Each upgrade is paid with
-// what the tier before it unlocks, so the path never dead-ends.
+// what the tier before it unlocks, so the path never dead-ends. Tier 1 keeps the halved odds of
+// 2026-12-04; from tier 2 each upgrade adds about 5% more ore so it can be felt, and Copper makes
+// copper at 5% because Gilded costs 32 copper ingots (Gumdum, 2026-12-05).
 import { DomainError } from '../shared/errors/domain-error.js';
 
 const M = id => `minecraft:${id}`;
@@ -20,24 +22,24 @@ export const GENERATOR_TIERS = Object.freeze([
   },
   {
     tier: 2, name: 'Copper',
-    odds: { [BASE]: 8750, [ore('coal')]: 600, [ore('iron')]: 400, [ore('copper')]: 250 },
+    odds: { [BASE]: 8450, [ore('coal')]: 600, [ore('iron')]: 450, [ore('copper')]: 500 },
     cost: [cost('cobblestone', 256), cost('coal', 32), cost('iron_ingot', 16)],
   },
   {
     tier: 3, name: 'Gilded',
-    odds: { [BASE]: 8250, [ore('coal')]: 600, [ore('iron')]: 500, [ore('copper')]: 250, [ore('gold')]: 200, [ore('redstone')]: 200 },
+    odds: { [BASE]: 7850, [ore('coal')]: 600, [ore('iron')]: 550, [ore('copper')]: 400, [ore('gold')]: 300, [ore('redstone')]: 300 },
     cost: [cost('cobblestone', 512), cost('iron_ingot', 64), cost('copper_ingot', 32)],
   },
   {
     tier: 4, name: 'Azure',
-    odds: { [BASE]: 7750, [ore('coal')]: 600, [ore('iron')]: 600, [ore('copper')]: 250, [ore('gold')]: 300, [ore('redstone')]: 250, [ore('lapis')]: 250 },
+    odds: { [BASE]: 7350, [ore('coal')]: 600, [ore('iron')]: 650, [ore('copper')]: 300, [ore('gold')]: 400, [ore('redstone')]: 350, [ore('lapis')]: 350 },
     cost: [cost('cobblestone', 512), cost('iron_ingot', 128), cost('gold_ingot', 32), cost('redstone', 64)],
   },
   {
     tier: 5, name: 'Gem',
     odds: {
-      [BASE]: 7475, [ore('coal')]: 600, [ore('iron')]: 650, [ore('copper')]: 250, [ore('gold')]: 350, [ore('redstone')]: 300, [ore('lapis')]: 300,
-      [ore('emerald')]: 50, [ore('diamond')]: 25,
+      [BASE]: 7035, [ore('coal')]: 600, [ore('iron')]: 700, [ore('copper')]: 300, [ore('gold')]: 450, [ore('redstone')]: 400, [ore('lapis')]: 400,
+      [ore('emerald')]: 75, [ore('diamond')]: 40,
     },
     cost: [cost('cobblestone', 1024), cost('iron_ingot', 128), cost('gold_ingot', 64), cost('redstone', 128), cost('lapis_lazuli', 64)],
   },

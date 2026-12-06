@@ -16,8 +16,13 @@ test('every tier has odds that add up, and better tiers only add ores', () => {
     assert.ok([...previousOres].every(ore => ores.has(ore)), `tier ${entry.tier} keeps every earlier ore`);
     previousOres = ores;
   }
-  assert.equal(tierInfo(5).odds[M('diamond_ore')], 25, 'diamond is a quarter of a percent at the top');
-  assert.equal(tierInfo(5).odds[M('emerald_ore')], 50);
+  assert.equal(tierInfo(5).odds[M('diamond_ore')], 40, 'diamond is 0.4% at the top');
+  assert.equal(tierInfo(5).odds[M('emerald_ore')], 75);
+  assert.equal(tierInfo(2).odds[M('copper_ore')], 500, 'Copper makes copper at 5%, for the 32 ingots Gilded costs');
+  const oreShare = tier => ODDS_SCALE - tierInfo(tier).odds[BASE];
+  for (let tier = 2; tier <= MAX_TIER; tier += 1) {
+    assert.ok(oreShare(tier) - oreShare(tier - 1) >= 300, `tier ${tier} adds at least 3% more ore than tier ${tier - 1}`);
+  }
   assert.equal(tierInfo(1).odds[M('iron_ore')], 250, 'tier 1 iron is 2.5%, half of the first release');
   assert.equal(tierInfo(1).odds[M('diamond_ore')], undefined);
   assert.throws(() => tierInfo(6), /no generator tier 6/);

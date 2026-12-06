@@ -41,12 +41,14 @@ The chance that each newly formed block becomes that ore.
 | Tier | Cobble or stone | Coal | Iron | Copper | Gold | Redstone | Lapis | Emerald | Diamond |
 |---|---|---|---|---|---|---|---|---|---|
 | 🪨 1 Pebble | 92.5% | 5% | 2.5% |  |  |  |  |  |  |
-| 🟠 2 Copper | 87.5% | 6% | 4% | 2.5% |  |  |  |  |  |
-| 🟡 3 Gilded | 82.5% | 6% | 5% | 2.5% | 2% | 2% |  |  |  |
-| 🔵 4 Azure | 77.5% | 6% | 6% | 2.5% | 3% | 2.5% | 2.5% |  |  |
-| 💎 5 Gem | 74.75% | 6% | 6.5% | 2.5% | 3.5% | 3% | 3% | 0.5% | 0.25% |
+| 🟠 2 Copper | 84.5% | 6% | 4.5% | 5% |  |  |  |  |  |
+| 🟡 3 Gilded | 78.5% | 6% | 5.5% | 4% | 3% | 3% |  |  |  |
+| 🔵 4 Azure | 73.5% | 6% | 6.5% | 3% | 4% | 3.5% | 3.5% |  |  |
+| 💎 5 Gem | 70.35% | 6% | 7% | 3% | 4.5% | 4% | 4% | 0.75% | 0.4% |
 
-At tier 5 that is about one diamond ore for every 400 blocks you mine.
+Each upgrade makes about 5% more of your blocks into ore. At tier 2 about one block
+in 20 is copper ore, so the 32 copper ingots for Gilded take about 650 blocks. At
+tier 5 that is about one diamond ore for every 250 blocks you mine.
 
 ## 💰 Upgrade costs
 
