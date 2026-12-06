@@ -269,7 +269,49 @@ DEATH_PHRASES = {
     "magic": "was killed by magic",
     "wither": "withered away",
     "contact": "was pricked to death",
+    "anvil": "was squashed by a falling anvil",
+    "fallingBlock": "was squashed by a falling block",
+    "campfire": "stepped on a campfire",
+    "soulCampfire": "stepped on a soul campfire",
+    "magma": "discovered the floor was lava",
+    "stalactite": "was skewered by a falling stalactite",
+    "stalagmite": "was impaled on a stalagmite",
+    "flyIntoWall": "flew into a wall",
+    "piston": "was crushed by a piston",
+    "sonicBoom": "was obliterated by a sonic boom",
+    "ramAttack": "was rammed",
+    "maceSmash": "was smashed",
+    "fireworks": "went off with a bang",
+    "thorns": "was killed by thorns",
+    "selfDestruct": "blew up",
+    "temperature": "overheated",
 }
+
+# With a killer (Gumdum, 2026-12-06: "have the Herald say why they died"). {k} is the killer:
+# a player's bolded name or a mob ("a Zombie"). Causes not listed here add "while fighting {k}".
+KILLER_PHRASES = {
+    "entityAttack": "was slain by {k}",
+    "projectile": "was shot by {k}",
+    "entityExplosion": "was blown up by {k}",
+    "magic": "was killed by {k} using magic",
+    "thorns": "was killed trying to hurt {k}",
+    "sonicBoom": "was obliterated by a sonic boom from {k}",
+    "ramAttack": "was rammed by {k}",
+    "maceSmash": "was smashed by {k}",
+    "fireworks": "was blown up by {k}'s fireworks",
+    "charging": "was charged down by {k}",
+}
+
+
+def death_phrase(report):
+    cause = str(report.get("cause"))
+    killer = report.get("killer")
+    if not isinstance(killer, str) or not killer.strip():
+        return DEATH_PHRASES.get(cause, "died")
+    who = bold(killer) if report.get("killerIsPlayer") is True else _MARKDOWN.sub(r"\\\1", killer.strip()[:48])
+    if cause in KILLER_PHRASES:
+        return KILLER_PHRASES[cause].format(k=who)
+    return f"{DEATH_PHRASES.get(cause, 'died')} while fighting {who}"
 
 
 def bold(name):
@@ -298,7 +340,7 @@ def render_report(report, at):
     hardcore = report.get("mode") == "hardcore"
     key = f"{event}:{report.get('name')}:{at}"
     if event == "death":
-        phrase = DEATH_PHRASES.get(str(report.get("cause")), "died")
+        phrase = death_phrase(report)
         if report.get("outcome") == "retire_and_restart":
             days = report.get("hardcoreDays")
             streak = f" after {_days(days)}" if isinstance(days, int) else ""

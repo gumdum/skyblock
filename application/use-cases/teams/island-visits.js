@@ -11,6 +11,7 @@ import {
 import {
   activeWarp, checkMayWarp, clearWarp as clearIslandWarp, setWarp as setIslandWarp, visitList as listIslands, warpTarget, withoutWarp,
 } from '../../../domain/teams/island-warp.js';
+import { checkReturn } from '../../../domain/teams/warp-return.js';
 import { chatLine, chatRecipients, chatTeam, cleanChatText, mayChatIn } from '../../../domain/teams/team-chat.js';
 import { DomainError } from '../../../domain/shared/errors/domain-error.js';
 import { requirePorts } from '../../ports/ports.js';
@@ -160,6 +161,16 @@ export function createIslandVisits(ports) {
     return warp;
   }
 
+  // Where Return lands for `point` (domain/teams/warp-return.js), or an error the player can read.
+  function returnTo({ playerId, point }) {
+    checkMayWarp(playerFacts.get(playerId));
+    const claim = point ? claims.get(point.slot) ?? null : null;
+    const ownerId = claim?.ownerId ?? null;
+    return checkReturn({
+      playerId, point, claim, roster: ownerId ? rosterOf(ownerId) : null, settings: ownerId ? islandSettings.get(ownerId) : null,
+    });
+  }
+
   // The players standing where they may not be and who may be moved: [{ playerId, decision, ownerName }].
   function unwelcome(presence) {
     const out = [];
@@ -201,7 +212,7 @@ export function createIslandVisits(ports) {
 
   return Object.freeze({
     recordClaim, recordPlayer, recordTeam, managedIsland, islandView, visitorsOn, kick, ban, unban, setOpen,
-    setWarp, clearWarp, breakWarp, visitList, warpTo, unwelcome, chatTeamsOf, chooseChatTeam, currentChatTeam, prepareChat,
+    setWarp, clearWarp, breakWarp, visitList, warpTo, returnTo, unwelcome, chatTeamsOf, chooseChatTeam, currentChatTeam, prepareChat,
     ownerNameOf,
   });
 }

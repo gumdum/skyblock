@@ -287,3 +287,29 @@ test('island days count only time played online, and an operator can set them fr
   assert.throws(() => playTime.setDays({ name: 'Nobody', runDays: 1 }), { code: 'unknown_player' });
   assert.throws(() => playTime.setDays({ name: 'Pat', runDays: -1 }), { code: 'bad_days' });
 });
+
+test('a frog that grows up takes the colour of the island it grew up on', async () => {
+  const { createFrogClimate } = await import('./frog-climate/frog-climate.js');
+  const { slotCenter } = await import('../../domain/island-grid/archipelago-slots.js');
+  const archipelago = normalizeArchipelago({ slot: 3, seed: 4242, ownerId: 'p1', islands: {} });
+  assert.ok(archipelago, 'test archipelago');
+  const climate = createFrogClimate({ archipelagos: { get: slot => (slot === 3 ? archipelago : null), save() {}, listUnfinished: () => [] } });
+  const centre = centreOf(archipelago);
+  const events = new Map();
+  for (const island of islandsOf(archipelago)) {
+    const at = { x: centre.x + island.offset.dx, y: centre.y + island.offset.dy + 1, z: centre.z + island.offset.dz };
+    events.set(island.themeId, climate.eventForGrownFrog(at, 'minecraft:overworld'));
+  }
+  const expect = { mangrove_swamp: 'spawn_warm', desert: 'spawn_warm', savanna: 'spawn_warm', snowy_tundra: 'spawn_cold', ice_spikes: 'spawn_cold', swamp: null, plains: null, home: null };
+  let checked = 0;
+  for (const [themeId, event] of Object.entries(expect)) {
+    if (events.has(themeId)) {
+      assert.equal(events.get(themeId), event, themeId);
+      checked += 1;
+    }
+  }
+  assert.ok(checked >= 3, `checked ${checked} themes`);
+  assert.equal(climate.eventForGrownFrog({ x: 0, y: 64, z: 0 }, 'minecraft:overworld'), null, 'lobby');
+  assert.equal(climate.eventForGrownFrog(slotCenter(9), 'minecraft:overworld'), null, 'no archipelago there');
+  assert.equal(climate.eventForGrownFrog(centre, 'minecraft:nether'), null, 'not the overworld');
+});

@@ -26,6 +26,26 @@ export function mobRuleFor(expeditionId) {
   return MOB_RULES[expeditionId] ?? null;
 }
 
+// Sea life that keeps coming back (Gumdum, 2026-12-06): the monument reef's fish and dolphins, so
+// a reef emptied with buckets fills again while someone is there. Each rule counts only its own
+// types and uses the layout's `anchors` list it names (the reef's are over the coral).
+export const SEA_LIFE_RULES = Object.freeze({
+  monument: Object.freeze([
+    Object.freeze({
+      types: Object.freeze(['minecraft:tropicalfish', 'minecraft:tropicalfish', 'minecraft:tropicalfish', 'minecraft:pufferfish']),
+      cap: 12,
+      radius: 48,
+      anchors: 'reefAnchors',
+    }),
+    Object.freeze({ types: Object.freeze(['minecraft:dolphin']), cap: 2, radius: 48, anchors: 'reefAnchors' }),
+  ]),
+});
+
+// Every rule for an expedition: its monsters first, then its sea life.
+export function mobRulesFor(expeditionId) {
+  return [mobRuleFor(expeditionId), ...(SEA_LIFE_RULES[expeditionId] ?? [])].filter(Boolean);
+}
+
 // The next monster to add, or null at the cap. `count` is how many of the rule's types are near.
 export function nextMob(rule, anchors, count, random) {
   if (!rule || !anchors?.length || count >= rule.cap) {

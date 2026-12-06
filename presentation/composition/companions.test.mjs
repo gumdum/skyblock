@@ -143,6 +143,8 @@ test('visitors warp to an open island, get kicked and banned, and teams chat', a
   fake.formAnswers.push({ selection: 0 });
   fake.world.afterEvents.playerSpawn.fire({ player: lee, initialSpawn: true });
   await until(() => lee.messages.some(text => text.includes('Building your home island')));
+  // Lee's home island is built (and Lee moved onto it) before she warps anywhere.
+  await until(() => lee.messages.some(text => plain(text).includes('Welcome home')), 6000);
 
   // Pat stands on solid ground and sets the warp: book -> Visit Islands -> Your Island -> Set Warp Here.
   const spot = standingBlocks(pat.location);

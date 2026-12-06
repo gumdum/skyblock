@@ -143,3 +143,44 @@ test('sand and gravel never hang over the void: every falling block rests on a s
     }
   }
 });
+
+test('frogs, fish, and pool animals: placed frogs carry their colour and water animals start in water', async () => {
+  const { frogClimateOf, FrogClimate } = await import('./frog-climate.js');
+  const themeOf = id => BIOME_THEMES.find(theme => theme.id === id);
+  assert.equal(frogClimateOf('swamp'), FrogClimate.TEMPERATE);
+  assert.equal(frogClimateOf('mangrove_swamp'), FrogClimate.WARM);
+  assert.equal(frogClimateOf('snowy_tundra'), FrogClimate.COLD);
+  assert.equal(frogClimateOf('ice_spikes'), FrogClimate.COLD);
+  assert.equal(frogClimateOf('home'), FrogClimate.TEMPERATE);
+  const frogs = BIOME_THEMES.flatMap(theme => (theme.mobs ?? []).filter(mob => mob.type === 'minecraft:frog').map(mob => [theme.id, mob.event]));
+  assert.deepEqual(frogs.sort(), [['mangrove_swamp', 'spawn_warm'], ['snowy_tundra', 'spawn_cold'], ['swamp', 'spawn_temperate']]);
+  for (const [themeId, event] of frogs) {
+    assert.equal(event, frogClimateOf(themeId), `${themeId} frogs match the colour a tadpole grows into there`);
+    assert.ok(themeOf(themeId).pools?.some(pool => pool.liquid === 'minecraft:water'), `${themeId} has water for tadpoles`);
+    assert.ok((themeOf(themeId).mobs.find(mob => mob.type === 'minecraft:frog').count[0]) >= 2, `${themeId} has a pair to breed`);
+  }
+  assert.ok(themeOf('savanna').mobs.some(mob => mob.type === 'minecraft:armadillo'));
+  assert.ok(themeOf('lush_caves').mobs.find(mob => mob.type === 'minecraft:axolotl').count[0] >= 2, 'a pair of axolotls to breed');
+
+  const aquatic = new Set(['minecraft:cod', 'minecraft:salmon', 'minecraft:squid', 'minecraft:axolotl']);
+  const seen = new Set();
+  for (let seed = 1; seed <= 80; seed += 1) {
+    for (const island of layoutArchipelago(seed * 7919)) {
+      const blueprint = buildIslandBlueprint({ archipelagoCenter: CENTRE, island });
+      const world = voxels(blueprint);
+      for (const step of blueprint.steps.filter(candidate => candidate.op === 'entity')) {
+        const cell = `${Math.floor(step.at.x)},${step.at.y},${Math.floor(step.at.z)}`;
+        if (aquatic.has(step.type)) {
+          seen.add(step.type);
+          assert.equal(world.get(cell), 'minecraft:water', `${island.themeId} ${step.type} starts in water`);
+        }
+        if (step.type === 'minecraft:frog') {
+          assert.equal(step.event, frogClimateOf(island.themeId));
+        } else {
+          assert.equal(step.event, undefined);
+        }
+      }
+    }
+  }
+  assert.deepEqual([...seen].sort(), [...aquatic].sort(), 'every water animal turns up');
+});

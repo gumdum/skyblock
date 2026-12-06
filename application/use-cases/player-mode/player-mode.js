@@ -20,10 +20,12 @@ export function createPlayerMode(ports) {
     return upgraded;
   }
 
-  function died({ playerId, name, cause }) {
+  // killer: who or what killed the player, in words ("a Zombie", or a player's name), if anything did.
+  function died({ playerId, name, cause, killer, killerIsPlayer }) {
+    const by = typeof killer === 'string' && killer ? { killer, killerIsPlayer: Boolean(killerIsPlayer) } : {};
     const profile = profiles.get(playerId);
     if (!profile || profile.state !== ProfileState.ACTIVE) {
-      reporter.report({ event: 'death', name, cause, mode: null, outcome: DeathOutcome.RESPAWN_HOME });
+      reporter.report({ event: 'death', name, cause, ...by, mode: null, outcome: DeathOutcome.RESPAWN_HOME });
       return { outcome: DeathOutcome.RESPAWN_HOME, profile };
     }
     const islandDay = islandDayOf(profile);
@@ -34,7 +36,7 @@ export function createPlayerMode(ports) {
     if (result.archipelago && result.archipelago !== archipelago) {
       archipelagos.save(result.archipelago);
     }
-    reporter.report({ event: 'death', name: profile.name || name, cause, mode: profile.mode, islandDay, hardcoreDays, outcome: result.outcome });
+    reporter.report({ event: 'death', name: profile.name || name, cause, ...by, mode: profile.mode, islandDay, hardcoreDays, outcome: result.outcome });
     return { outcome: result.outcome, profile: result.profile, islandDay, hardcoreDays };
   }
 

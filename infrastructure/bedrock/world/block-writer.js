@@ -76,7 +76,8 @@ export function createBlockWriter({ dimension, BlockVolume, log }) {
           }
         }, step.name);
       case 'entity':
-        return guard(step.at, () => dimension.spawnEntity(step.type, step.at), step.type);
+        // Kept for good, so fish in a pool do not despawn while the owner is away.
+        return guard(step.at, () => dimension.spawnEntity(step.type, step.at, { initialPersistence: true, ...(step.event ? { spawnEvent: step.event } : {}) }), step.type);
       default:
         warnOnce(`op:${step.op}`, `Unknown build step ${step.op}`);
         return WriteResult.SKIPPED;

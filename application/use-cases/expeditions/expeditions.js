@@ -18,7 +18,7 @@ import { clearPlan } from '../../../domain/expeditions/instance-clearing.js';
 import { blueprintFor } from '../../../domain/expeditions/blueprints/index.js';
 import { exitArchBounds, isInBounds } from '../../../domain/expeditions/blueprints/blueprint-kit.js';
 import { checkMayEnter, checkMayTrip, normalizeReturnPoint } from '../../../domain/expeditions/expedition-trips.js';
-import { mobRuleFor } from '../../../domain/expeditions/expedition-mobs.js';
+import { mobRulesFor } from '../../../domain/expeditions/expedition-mobs.js';
 import { villagerPadBox } from '../../../domain/expeditions/villager-trips.js';
 import { isLockedGround } from '../../../domain/expeditions/expedition-ground.js';
 import { emptyPlaced, isLockableKind, isPlaced, withPlaced, withoutPlaced } from '../../../domain/expeditions/placed-blocks.js';
@@ -418,18 +418,27 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
     return cleared;
   }
 
-  // Who is inside which open instance right now, with that expedition's monster rule.
+  // Who is inside which open instance right now: one target per mob rule of that expedition
+  // (its monsters, then any sea life), each with the layout's spots for that rule.
   function mobTargets(presence) {
-    const targets = new Map();
+    const targets = [];
+    const seen = new Set();
     for (const entry of presence) {
       const index = instanceIndexAt(entry.position, entry.dimensionId);
       const instance = index === null ? null : instances.get(index);
-      const rule = instance?.state === InstanceState.OPEN ? mobRuleFor(instance.expeditionId) : null;
-      if (rule && !targets.has(index)) {
-        targets.set(index, { index, rule, anchors: layoutOf(instance).anchors });
+      if (instance?.state !== InstanceState.OPEN || seen.has(index)) {
+        continue;
+      }
+      seen.add(index);
+      const layout = layoutOf(instance);
+      for (const rule of mobRulesFor(instance.expeditionId)) {
+        const anchors = layout[rule.anchors ?? 'anchors'] ?? [];
+        if (anchors.length) {
+          targets.push({ index, rule, anchors });
+        }
       }
     }
-    return [...targets.values()];
+    return targets;
   }
 
   // A player in a copy they did not come into by its gate (a Nether portal, an elytra, an ender

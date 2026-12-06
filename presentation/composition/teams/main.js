@@ -19,7 +19,7 @@ import { createIslandVisits } from '../../../application/use-cases/teams/island-
 import { TripStep, createWarpTrips } from '../../../application/use-cases/teams/warp-trips.js';
 import { LOBBY_SPAWN } from '../../../domain/protection/lobby.js';
 import { EntryDecision } from '../../../domain/teams/island-visits.js';
-import { ARRIVAL_CHECKS, ARRIVAL_CHECK_TICKS, Arrival, SLOW_FALLING_TICKS, WARMUP_TICKS } from '../../../domain/teams/island-warp.js';
+import { ARRIVAL_CHECKS, ARRIVAL_CHECK_TICKS, Arrival, SLOW_FALLING_TICKS, WARMUP_TICKS, arrivalOutcome } from '../../../domain/teams/island-warp.js';
 import { createFormRunner } from '../../forms/form-runner.js';
 import { createTeamsForms, sayTeams } from '../../forms/teams-forms.js';
 import { createCompanionModule } from '../../realm-book/companion-module.js';
@@ -93,6 +93,12 @@ function start() {
     }
   }
 
+  function startReturn(player) {
+    if (attempt(player, () => trips.requestReturn({ playerId: player.id, position: player.location, now: system.currentTick }))) {
+      player.sendMessage(say(`§fReturning to where you warped from in ${Math.round(WARMUP_TICKS / 20)} seconds. Stand still…`));
+    }
+  }
+
   function cancelWarp(playerId, reason) {
     if (trips.cancel(playerId)) {
       tell(playerId, `§7Warp cancelled: ${reason}.`);
@@ -101,10 +107,12 @@ function start() {
 
   function arrive(player, ownerId, warp) {
     const origin = { location: { ...player.location }, dimension: player.dimension };
+    const yaw = player.getRotation?.()?.y ?? 0;
     if (!mover.move(player, warp, { slowFallingTicks: SLOW_FALLING_TICKS })) {
       return;
     }
-    player.sendMessage(say(`§aWelcome to §f${visits.ownerNameOf(ownerId)}'s§a island.`));
+    trips.left(player.id, { position: origin.location, dimensionId: origin.dimension?.id ?? 'minecraft:overworld', yaw });
+    player.sendMessage(say(`§aWelcome to §f${visits.ownerNameOf(ownerId)}'s§a island. §7Return in Visit Islands takes you back.`));
     let checks = 0;
     const check = () => {
       if (!player.isValid) {
@@ -123,6 +131,31 @@ function start() {
     system.runTimeout(check, ARRIVAL_CHECK_TICKS);
   }
 
+  // Back to where the last warp left from. If that spot has been built over since, the player is
+  // put back where they started the return.
+  function returnTo(player, point) {
+    const origin = { location: { ...player.location }, dimension: player.dimension };
+    if (!mover.move(player, point, { slowFallingTicks: SLOW_FALLING_TICKS })) {
+      return;
+    }
+    player.sendMessage(say('§aBack where you warped from.'));
+    let checks = 0;
+    const check = () => {
+      if (!player.isValid) {
+        return;
+      }
+      checks += 1;
+      const outcome = arrivalOutcome(groundAt(player.dimension, point));
+      if (outcome === Arrival.WAIT && checks < ARRIVAL_CHECKS) {
+        system.runTimeout(check, ARRIVAL_CHECK_TICKS);
+      } else if (outcome === Arrival.UNSAFE) {
+        mover.move(player, origin.location, { dimension: origin.dimension });
+        player.sendMessage(say('§cThe spot you warped from is blocked or has no floor now, so you were sent back.'));
+      }
+    };
+    system.runTimeout(check, ARRIVAL_CHECK_TICKS);
+  }
+
   system.runInterval(() => {
     const steps = trips.advance(playerId => online(playerId)?.location ?? null, system.currentTick);
     for (const { playerId, ownerId, step, warp, message } of steps) {
@@ -134,6 +167,8 @@ function start() {
         player.sendMessage(say('§7Warp cancelled: you moved.'));
       } else if (step === TripStep.GONE) {
         player.sendMessage(say(`§c${message}`));
+      } else if (step === TripStep.RETURN) {
+        returnTo(player, warp);
       } else {
         arrive(player, ownerId, warp);
       }
@@ -240,6 +275,8 @@ function start() {
     module,
     controls: {
       startWarp,
+      startReturn,
+      hasReturn: player => trips.hasReturn(player.id),
       kick,
       ban,
       sendChat,

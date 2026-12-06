@@ -5,7 +5,8 @@
 The Skyblock Herald posts Skyblock activity to a Discord channel:
 
 - 🟢 joins and 🔴 leaves (with play time),
-- 💀 deaths, and ☠️ the end of Hardcore runs,
+- 💀 deaths, with what killed the player ("was slain by a Zombie", "was shot by a
+  Skeleton"), and ☠️ the end of Hardcore runs,
 - 🏆 milestones,
 - 🥇 Gold achievements (Bronze and Silver stay in the game),
 - ⛏️ ore generators reaching the top tier,

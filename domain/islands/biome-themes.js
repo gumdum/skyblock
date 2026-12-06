@@ -78,10 +78,11 @@ export const BIOME_THEMES = Object.freeze([
     surface: M('grass_block'), subsurface: M('dirt'), core: M('stone'),
     cover: M('snow_layer'),
     patches: [{ block: M('ice'), count: [4, 7] }, { block: M('snow'), count: [3, 5] }],
+    pools: [{ liquid: M('water'), size: [2, 3], rim: M('dirt') }],
     trees: [{ kind: 'spruce', count: [1, 2] }],
     scatter: [],
-    mobs: [{ type: M('rabbit'), count: [2, 3] }],
-    provides: ['ice', 'snow', 'sapling:spruce'],
+    mobs: [{ type: M('rabbit'), count: [2, 3] }, { type: M('frog'), count: [2, 2], event: 'spawn_cold' }],
+    provides: ['ice', 'snow', 'sapling:spruce', 'water'],
   },
   {
     id: 'ice_spikes', name: 'Ice Spikes', ring: 'any', radius: [7, 10], depth: 0.8,
@@ -137,7 +138,7 @@ export const BIOME_THEMES = Object.freeze([
     surfaceMix: [{ block: M('grass_block'), weight: 4 }, { block: M('coarse_dirt'), weight: 1 }],
     trees: [{ kind: 'acacia', count: [2, 3] }],
     scatter: [{ blocks: [M('tall_grass'), M('short_grass')], density: 0.25 }],
-    mobs: [{ type: M('llama'), count: [1, 2] }, { type: M('horse'), count: [1, 1] }],
+    mobs: [{ type: M('llama'), count: [1, 2] }, { type: M('horse'), count: [1, 1] }, { type: M('armadillo'), count: [1, 2] }],
     provides: ['sapling:acacia'],
   },
   {
@@ -147,7 +148,7 @@ export const BIOME_THEMES = Object.freeze([
     trees: [{ kind: 'oak', count: [1, 2] }],
     scatter: [{ blocks: [M('blue_orchid')], density: 0.05 }, { blocks: [M('short_grass')], density: 0.1 }],
     sugarCane: true,
-    mobs: [{ type: M('frog'), count: [2, 3] }],
+    mobs: [{ type: M('frog'), count: [2, 3], event: 'spawn_temperate' }, { type: M('squid'), count: [1, 2], inPool: true }],
     provides: ['water', 'clay', 'sugar_cane', 'lily_pad'],
   },
   {
@@ -156,7 +157,7 @@ export const BIOME_THEMES = Object.freeze([
     pools: [{ liquid: M('water'), size: [2, 4], rim: M('mud') }],
     trees: [{ kind: 'mangrove', count: [2, 3] }],
     scatter: [],
-    mobs: [{ type: M('frog'), count: [1, 2] }],
+    mobs: [{ type: M('frog'), count: [2, 2], event: 'spawn_warm' }],
     provides: ['sapling:mangrove', 'mud', 'water'],
   },
   {
@@ -183,7 +184,7 @@ export const BIOME_THEMES = Object.freeze([
     trees: [],
     scatter: [],
     sugarCane: true,
-    mobs: [{ type: M('turtle'), count: [2, 2] }],
+    mobs: [{ type: M('turtle'), count: [2, 2] }, { type: M('cod'), count: [1, 2], inPool: true }, { type: M('salmon'), count: [1, 1], inPool: true }],
     provides: ['sand', 'water', 'sugar_cane', 'clay', 'gravel'],
   },
   {
@@ -209,7 +210,7 @@ export const BIOME_THEMES = Object.freeze([
     pools: [{ liquid: M('water'), size: [2, 3], rim: M('clay') }],
     trees: [{ kind: 'azalea', count: [1, 2] }],
     scatter: [{ blocks: [M('moss_carpet')], density: 0.15 }, { blocks: [M('flowering_azalea'), M('azalea')], density: 0.05 }, { blocks: [M('big_dripleaf')], density: 0.04 }],
-    mobs: [{ type: M('axolotl'), count: [1, 2], inPool: true }],
+    mobs: [{ type: M('axolotl'), count: [2, 3], inPool: true }],
     provides: ['sapling:azalea', 'moss', 'water'],
   },
   {

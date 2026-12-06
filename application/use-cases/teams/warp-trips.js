@@ -2,23 +2,47 @@
 // on arrival. The composition root only moves players and shows messages; the timing and safety
 // rules live in domain/teams/island-warp.js.
 import { Arrival, WarmupState, arrivalOutcome, cooldownLeft, startWarmup, warmupState } from '../../../domain/teams/island-warp.js';
+import { returnPointFrom } from '../../../domain/teams/warp-return.js';
 import { DomainError } from '../../../domain/shared/errors/domain-error.js';
 
-export const TripStep = Object.freeze({ MOVED: 'moved', GONE: 'gone', GO: 'go' });
+export const TripStep = Object.freeze({ MOVED: 'moved', GONE: 'gone', GO: 'go', RETURN: 'return' });
 
 export function createWarpTrips({ visits }) {
   const warmups = new Map(); // playerId -> warmup
   const lastWarp = new Map(); // playerId -> tick
+  // playerId -> the spot their last warp left (kept until the server restarts or they return).
+  const returnPoints = new Map();
 
-  // Starts the warm-up; throws a readable DomainError when the warp is not allowed.
-  function request({ playerId, ownerId, position, now }) {
+  function checkCooldown(playerId, now) {
     const wait = cooldownLeft(lastWarp.get(playerId), now);
     if (wait > 0) {
       throw new DomainError('warp_cooldown', `You can warp again in ${Math.ceil(wait / 20)} seconds.`);
     }
+  }
+
+  // Starts the warm-up; throws a readable DomainError when the warp is not allowed.
+  function request({ playerId, ownerId, position, now }) {
+    checkCooldown(playerId, now);
     visits.warpTo({ playerId, ownerId });
     warmups.set(playerId, startWarmup({ ownerId, position, now }));
   }
+
+  // Starts the warm-up for going back to where the last warp left from.
+  function requestReturn({ playerId, position, now }) {
+    checkCooldown(playerId, now);
+    visits.returnTo({ playerId, point: returnPoints.get(playerId) ?? null });
+    warmups.set(playerId, Object.freeze({ ...startWarmup({ ownerId: null, position, now }), returning: true }));
+  }
+
+  // Remembers the spot a warp is moving the player away from.
+  function left(playerId, { position, dimensionId, yaw }) {
+    const point = returnPointFrom({ position, dimensionId, yaw });
+    if (point) {
+      returnPoints.set(playerId, point);
+    }
+  }
+
+  const hasReturn = playerId => returnPoints.has(playerId);
 
   function cancel(playerId) {
     return warmups.delete(playerId);
@@ -48,6 +72,17 @@ export function createWarpTrips({ visits }) {
         steps.push({ playerId, ownerId: warmup.ownerId, step: TripStep.MOVED });
         continue;
       }
+      if (warmup.returning) {
+        try {
+          const point = visits.returnTo({ playerId, point: returnPoints.get(playerId) ?? null });
+          returnPoints.delete(playerId);
+          lastWarp.set(playerId, now);
+          steps.push({ playerId, ownerId: null, step: TripStep.RETURN, warp: point });
+        } catch (error) {
+          steps.push({ playerId, ownerId: null, step: TripStep.GONE, message: error.message });
+        }
+        continue;
+      }
       try {
         const warp = visits.warpTo({ playerId, ownerId: warmup.ownerId });
         lastWarp.set(playerId, now);
@@ -72,5 +107,5 @@ export function createWarpTrips({ visits }) {
     warmups.delete(playerId);
   }
 
-  return Object.freeze({ request, cancel, cancelTo, advance, arrived, forget });
+  return Object.freeze({ request, requestReturn, left, hasReturn, cancel, cancelTo, advance, arrived, forget });
 }

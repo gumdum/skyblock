@@ -229,6 +229,47 @@ test('warp trips: cooldown, warm-up, cancelling, and an unsafe arrival removes t
   assert.equal(visits.islandView('owner').warp, null, 'a blocked warp is removed');
 });
 
+test('visits: Return takes a player back to where their last warp left from', () => {
+  const visits = visitsFixture();
+  const trips = createWarpTrips({ visits });
+  const home = at(7, { x: slotCenter(7).x + 3.25 });
+  visits.setWarp({ actorId: 'owner', ownerId: 'owner', position: at(4), yaw: 0, dimensionId: 'minecraft:overworld', ground: SAFE });
+  assert.equal(trips.hasReturn('guest'), false);
+  assert.throws(() => trips.requestReturn({ playerId: 'guest', position: home, now: 0 }), { code: 'no_return' });
+  trips.request({ playerId: 'guest', ownerId: 'owner', position: home, now: 0 });
+  const [go] = trips.advance(() => home, WARMUP_TICKS);
+  assert.equal(go.step, TripStep.GO);
+  trips.left('guest', { position: home, dimensionId: 'minecraft:overworld', yaw: 90 });
+  assert.equal(trips.hasReturn('guest'), true);
+  const there = at(4);
+  assert.throws(() => trips.requestReturn({ playerId: 'guest', position: there, now: WARMUP_TICKS + 1 }), { code: 'warp_cooldown' }, 'same cooldown as a warp');
+  const later = WARMUP_TICKS + COOLDOWN_TICKS;
+  trips.requestReturn({ playerId: 'guest', position: there, now: later });
+  assert.equal(trips.advance(() => ({ ...there, x: there.x + 2 }), later + 1)[0].step, TripStep.MOVED, 'stand still, as for a warp');
+  trips.requestReturn({ playerId: 'guest', position: there, now: later + 2 });
+  const [back] = trips.advance(() => there, later + 2 + WARMUP_TICKS);
+  assert.equal(back.step, TripStep.RETURN);
+  assert.deepEqual({ ...back.warp }, { slot: 7, x: home.x, y: home.y, z: home.z, yaw: 90 });
+  assert.equal(trips.hasReturn('guest'), false, 'used up');
+
+  // From someone else's island that has since closed or banned the player: no way back there.
+  visits.recordClaim({ slot: 9, ownerId: 'other', ownerName: 'Ola', retired: false });
+  visits.recordTeam({ ownerId: 'other', ownerName: 'Ola', members: [] });
+  trips.left('guest', { position: at(9), dimensionId: 'minecraft:overworld', yaw: 0 });
+  visits.setOpen({ actorId: 'other', ownerId: 'other', open: false });
+  assert.throws(() => trips.requestReturn({ playerId: 'guest', position: there, now: 10000 }), { code: 'return_closed' });
+  visits.recordClaim({ slot: 9, ownerId: 'other', ownerName: 'Ola', retired: true });
+  assert.throws(() => trips.requestReturn({ playerId: 'guest', position: there, now: 10000 }), { code: 'return_gone' });
+  // The lobby is always there to go back to; Hardcore islanders have no warps at all.
+  trips.left('guest', { position: { x: 0.5, y: 64, z: 0.5 }, dimensionId: 'minecraft:overworld', yaw: 0 });
+  trips.requestReturn({ playerId: 'guest', position: there, now: 10000 });
+  assert.equal(trips.advance(() => there, 10000 + WARMUP_TICKS)[0].warp.slot, 0);
+  trips.left('hard', { position: home, dimensionId: 'minecraft:overworld', yaw: 0 });
+  assert.throws(() => trips.requestReturn({ playerId: 'hard', position: there, now: 10000 }), { code: 'hardcore_no_warp' });
+  trips.left('guest', { position: home, dimensionId: 'minecraft:the_end', yaw: 0 });
+  assert.equal(trips.hasReturn('guest'), false, 'only overworld spots are kept');
+});
+
 test('visits: team chat goes to the chosen team and is cleaned', () => {
   const visits = visitsFixture();
   assert.throws(() => visits.prepareChat({ playerId: 'guest', senderName: 'Gus', text: 'hi' }), { code: 'no_team' });

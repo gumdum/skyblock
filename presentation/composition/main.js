@@ -22,6 +22,8 @@ import { createLobbyKeeper } from '../../application/use-cases/lobby/lobby-keepe
 import { createPlayerMode } from '../../application/use-cases/player-mode/player-mode.js';
 import { createPlayTime } from '../../application/use-cases/play-time/play-time.js';
 import { createPlayerSettings, createMilestoneTracker } from '../../application/use-cases/player-settings/player-settings.js';
+import { killerOf } from '../messages/killer-label.js';
+import { createFrogClimate } from '../../application/use-cases/frog-climate/frog-climate.js';
 import { createIslandPurger } from '../../application/use-cases/island-reset/island-purger.js';
 import { createTouchTracker } from '../../application/use-cases/island-reset/touch-tracker.js';
 import { blueprintOf } from '../../application/services/archipelago-geometry.js';
@@ -113,6 +115,7 @@ function createRuntime() {
   const modes = createPlayerMode(ports);
   const settings = createPlayerSettings(ports);
   const milestones = createMilestoneTracker(ports);
+  const frogClimate = createFrogClimate(ports);
   const playTime = createPlayTime(ports);
   const touches = createTouchTracker(ports);
   const freshStart = createFreshStart({ log });
@@ -251,6 +254,7 @@ function createRuntime() {
         playerId: player.id,
         name: player.name,
         cause: damageSource?.cause ?? 'unknown',
+        ...killerOf(damageSource),
       });
       if (result.outcome === DeathOutcome.RETIRE_AND_RESTART) {
         // The old archipelago is retired; respawn in the lobby to choose a new run.
@@ -343,6 +347,7 @@ function createRuntime() {
   return {
     book, registry, forms, arrival, deaths, operator, journey, milestones, worker, purger, touches, gateway, log, lobby,
     playTime,
+    frogClimate,
     ensureBook,
     goHome,
     facts,

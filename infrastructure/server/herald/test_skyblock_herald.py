@@ -63,6 +63,17 @@ class RenderingTests(unittest.TestCase):
         hardcore = herald.render_report({"event": "death", "name": "Pat", "cause": "lava", "mode": "hardcore", "hardcoreDays": 8, "outcome": "retire_and_restart"}, 1)
         self.assertIn("☠️ **Pat** tried to swim in lava. Their Hardcore run is over after 8 days", hardcore.text)
 
+    def test_deaths_name_the_killer(self):
+        def text(**fields):
+            return herald.render_report({"event": "death", "name": "Pat", "mode": "survival", "islandDay": 2, "outcome": "respawn_home", **fields}, 1).text
+        self.assertEqual(text(cause="entityAttack", killer="a Zombie", killerIsPlayer=False), "💀 **Pat** was slain by a Zombie on Island Day 2.")
+        self.assertEqual(text(cause="projectile", killer="a Skeleton", killerIsPlayer=False), "💀 **Pat** was shot by a Skeleton on Island Day 2.")
+        self.assertEqual(text(cause="entityAttack", killer="Drizzle", killerIsPlayer=True), "💀 **Pat** was slain by **Drizzle** on Island Day 2.")
+        self.assertEqual(text(cause="lava", killer="a Zombie", killerIsPlayer=False), "💀 **Pat** tried to swim in lava while fighting a Zombie on Island Day 2.")
+        self.assertEqual(text(cause="entityAttack", killer="*Bob*", killerIsPlayer=False), "💀 **Pat** was slain by \\*Bob\\* on Island Day 2.")
+        self.assertEqual(text(cause="stalactite"), "💀 **Pat** was skewered by a falling stalactite on Island Day 2.")
+        self.assertEqual(text(cause="somethingNew"), "💀 **Pat** died on Island Day 2.")
+
     def test_milestones_mode_and_runs(self):
         milestone = herald.render_report({"event": "milestone", "name": "Pat", "mode": "survival", "title": "Reached the Badlands island"}, 1)
         self.assertEqual(milestone.text, "🏆 **Pat** reached the Badlands island")

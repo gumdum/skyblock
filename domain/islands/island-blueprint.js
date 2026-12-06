@@ -5,7 +5,7 @@
 //   { op: 'fill', from: {x,y,z}, to: {x,y,z}, block }
 //   { op: 'block', at: {x,y,z}, block }
 //   { op: 'feature', at: {x,y,z}, name, fallbackBlock }
-//   { op: 'entity', at: {x,y,z}, type }
+//   { op: 'entity', at: {x,y,z}, type, event? }   (event: the spawn event, e.g. a frog's colour)
 import { islandColumns } from './island-shape.js';
 import { treeBlocks, TREE_FOOTPRINT } from './tree-shapes.js';
 import { themeById } from './biome-themes.js';
@@ -317,7 +317,7 @@ export function buildIslandBlueprint({ archipelagoCenter, island }) {
       : freeSurface();
     for (const column of places.slice(0, count)) {
       const y = mob.inPool ? column.pool.level : column.top + 1;
-      steps.push({ op: 'entity', at: { x: column.x + 0.5, y, z: column.z + 0.5 }, type: mob.type });
+      steps.push({ op: 'entity', at: { x: column.x + 0.5, y, z: column.z + 0.5 }, type: mob.type, ...(mob.event ? { event: mob.event } : {}) });
     }
   }
 

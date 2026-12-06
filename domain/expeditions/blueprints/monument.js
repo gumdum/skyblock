@@ -6,8 +6,11 @@
 // penthouse, and guardians keep coming while anyone is inside (see expedition-mobs.js). The west
 // wing is the sponge room: wet sponges cling to its ceiling. The sand is one block deep over
 // bedrock and locked (see expedition-ground.js); the monument's own blocks are there to take.
+// Round the monument the floor is a coral reef with kelp and seagrass, tropical fish, pufferfish,
+// and dolphins, and turtles nest on the beach (see monument-reef.js).
 import { createRandom, deriveSeed } from '../../shared/value-objects/seeded-random.js';
 import { BEDROCK, block, exitSteps, fill, mob, offset, replaceBox, solidBox, surfaceLayout } from './blueprint-kit.js';
+import { reefSteps, reefSwimSpots } from './monument-reef.js';
 
 export const GROUND = 63;
 export const SAND = 'minecraft:sand';
@@ -83,6 +86,7 @@ const corners = room => [[room.west, room.north], [room.east, room.north], [room
 export const monument = Object.freeze({
   layout: centre => surfaceLayout(centre, GROUND, {
     anchors: Object.freeze(GUARDIAN_SPOTS.map(([dx, dy, dz]) => Object.freeze(offset({ ...centre, y: GROUND }, dx, dy, dz)))),
+    reefAnchors: Object.freeze(reefSwimSpots({ ...centre, y: GROUND })),
   }, { arrivalDz: 33, exitDz: 38 }),
   steps(centre, expedition, seed) {
     const random = createRandom(deriveSeed(seed, 'monument'));
@@ -200,11 +204,16 @@ export const monument = Object.freeze({
     // Now the water: every open block of the lagoon, inside the monument too.
     steps.push(...replaceBox(at(SEA.west, SEA.floor + 1, SEA.north), at(SEA.east, SEA.top, SEA.south), WATER, [AIR]));
 
+    // The reef on the sea floor, in the water, with its fish, dolphins, and the beach's turtles.
+    const reef = reefSteps({ sea: SEA, at, random: createRandom(deriveSeed(seed, 'monument-reef')), beach: SEA.south + 4 });
+    steps.push(...reef.steps.filter(step => step.op !== 'mob'));
+
     steps.push(...exitSteps(layout));
     // Its own mobs last, once there is water to hold them: the three elder guardians.
     for (const spot of elderSpots()) {
       steps.push(mob({ x: base.x + spot.dx + 0.5, y: GROUND + spot.dy, z: base.z + spot.dz + 0.5 }, ELDER));
     }
+    steps.push(...reef.steps.filter(step => step.op === 'mob'));
     return steps;
   },
 });

@@ -716,6 +716,13 @@ test('the monument: a walled lagoon, three elder guardians, sponges, and gold in
   assert.equal(expedition.unlock.rule, 'tier_rank');
   assert.equal(expedition.wildMobs, undefined, 'no wild mobs: no fish, squid, or drowned');
   assert.ok(MOB_RULES.monument.types.includes('minecraft:guardian'));
+  const { REEF_BLOCKS, CORALS, KEEP_CLEAR, coralBlock, coralPlant, coralFan, SEA_PICKLE, KELP, SEAGRASS, TROPICAL_FISH, PUFFERFISH, DOLPHIN, TURTLE } = await import('./blueprints/monument-reef.js');
+  const { mobRulesFor } = await import('./expedition-mobs.js');
+  const rules = mobRulesFor('monument');
+  assert.deepEqual(rules.map(rule => rule.anchors ?? 'anchors'), ['anchors', 'reefAnchors', 'reefAnchors'], 'guardians, then reef fish and dolphins');
+  assert.ok(rules[1].types.includes(TROPICAL_FISH) && rules[1].types.includes(PUFFERFISH) && rules[2].types.includes(DOLPHIN));
+  assert.deepEqual(mobRulesFor('mineshaft'), [MOB_RULES.mineshaft]);
+  assert.deepEqual(mobRulesFor('village'), []);
   assert.equal(GATE_ORDER.indexOf('monument'), 12, 'the gate GATE_ORDER kept for it');
   const centre = instanceCentre(10);
   const key = at => `${at.x},${at.y},${at.z}`;
@@ -742,7 +749,7 @@ test('the monument: a walled lagoon, three elder guardians, sponges, and gold in
     let water = 0;
     for (let dx = SEA.west; dx <= SEA.east; dx += 1) {
       for (let dz = SEA.north; dz <= SEA.south; dz += 1) {
-        assert.equal(get(dx, SEA.floor, dz), SAND, 'a sand floor');
+        assert.ok(get(dx, SEA.floor, dz) === SAND || REEF_BLOCKS.includes(get(dx, SEA.floor, dz)), 'a sand floor, or coral on it');
         assert.equal(get(dx, SEA.floor - 1, dz), BEDROCK, 'bedrock under the sand');
         for (let dy = SEA.floor + 1; dy <= SEA.top; dy += 1) {
           const id = get(dx, dy, dz);
@@ -762,11 +769,45 @@ test('the monument: a walled lagoon, three elder guardians, sponges, and gold in
       assert.equal(from.y, to.y, 'sand one block deep');
       assert.ok(from.y === GROUND || from.y === GROUND + SEA.floor, `sand only on the shore and the sea floor (${from.y})`);
     }
-    const monumentBlocks = new Set([PRISMARINE, BRICKS, DARK, LANTERN, GOLD, SPONGE]);
+    const monumentBlocks = new Set([PRISMARINE, BRICKS, DARK, LANTERN, GOLD, SPONGE, ...REEF_BLOCKS]);
     const built = new Set(steps.filter(step => step.op === 'block' || step.op === 'fill').map(step => step.block));
     for (const id of built) {
       assert.ok(monumentBlocks.has(id) || [SAND, BEDROCK, AIR, 'minecraft:lodestone', 'minecraft:polished_blackstone_bricks', 'minecraft:lantern'].includes(id), `${id} belongs`);
     }
+    // The reef: all five corals on the floor, nothing on the monument or in the swim to it, plants
+    // and pickles kept wet, kelp below the surface, and its animals in water (turtles on sand).
+    const reefSteps = steps.filter(step => step.op === 'block' && REEF_BLOCKS.includes(step.block));
+    for (const kind of CORALS) {
+      assert.ok(reefSteps.some(step => step.block === coralBlock(kind)), `${kind} coral in copy ${seed}`);
+    }
+    assert.ok(reefSteps.some(step => step.block === KELP) && reefSteps.some(step => step.block === SEAGRASS), 'kelp and seagrass');
+    assert.ok(reefSteps.some(step => step.block === SEA_PICKLE), 'sea pickles');
+    for (const step of reefSteps) {
+      const dx = step.at.x - centre.x;
+      const dz = step.at.z - centre.z;
+      const dy = step.at.y - GROUND;
+      assert.ok(!KEEP_CLEAR.some(box => dx >= box.west && dx <= box.east && dz >= box.north && dz <= box.south), `reef clear of the monument at ${dx},${dz}`);
+      assert.ok(dx >= SEA.west && dx <= SEA.east && dz >= SEA.north && dz <= SEA.south && dy >= SEA.floor && dy <= SEA.top - 2, `reef in the lagoon at ${dx},${dy},${dz}`);
+      const plant = CORALS.some(kind => step.block === coralPlant(kind) || step.block === coralFan(kind)) || step.block === SEA_PICKLE;
+      assert.equal(step.waterlogged === true, plant, `${step.block} kept wet`);
+      if (step.block === KELP) {
+        assert.ok(Number.isInteger(step.states.kelp_age));
+      }
+    }
+    const mobs = steps.filter(step => step.op === 'mob');
+    const counts = type => mobs.filter(step => step.type === type).length;
+    assert.deepEqual([counts(ELDER), counts(TROPICAL_FISH), counts(PUFFERFISH), counts(DOLPHIN), counts(TURTLE)], [3, 10, 2, 2, 2]);
+    for (const step of mobs) {
+      const cell = key({ x: Math.floor(step.at.x), y: Math.floor(step.at.y), z: Math.floor(step.at.z) });
+      if (step.type === TURTLE) {
+        assert.equal(world.get(cell) ?? AIR, AIR, 'turtles stand on the beach');
+        assert.equal(world.get(key({ x: Math.floor(step.at.x), y: Math.floor(step.at.y) - 1, z: Math.floor(step.at.z) })), SAND);
+      } else {
+        assert.equal(world.get(cell), WATER, `${step.type} starts in water`);
+      }
+    }
+    assert.ok(steps.indexOf(mobs[0]) > steps.findLastIndex(step => step.op !== 'mob'), 'mobs after every block');
+    assert.ok(layout.reefAnchors.every(spot => world.get(key(spot)) === WATER), 'the reef fish come back in open water');
     // The way in: from the beach, the entrance faces the arrival and opens into the hall; the
     // hall opens into both wings and up into the penthouse.
     for (let dx = -ENTRANCE.half; dx <= ENTRANCE.half; dx += 1) {
@@ -826,9 +867,8 @@ test('the monument: a walled lagoon, three elder guardians, sponges, and gold in
     }
     spongeCounts.add(JSON.stringify(sponges.map(step => key(step.at))));
     // Three elder guardians, one in each wing and one in the penthouse, added after the water.
-    const elders = steps.filter(step => step.op === 'mob');
+    const elders = steps.filter(step => step.op === 'mob' && step.type === ELDER);
     assert.equal(elders.length, 3);
-    assert.ok(elders.every(step => step.type === ELDER));
     const lastWater = steps.findLastIndex(step => step.block === WATER);
     assert.ok(elders.every(step => steps.indexOf(step) > lastWater), 'elder guardians come after the water');
     for (const step of elders) {

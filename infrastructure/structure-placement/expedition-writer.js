@@ -33,22 +33,36 @@ export function createExpeditionWriter({ dimension, BlockVolume, BlockPermutatio
     }
   }
 
+  function placeBlock(step) {
+    if (!step.states) {
+      return plain.apply(step);
+    }
+    if (!loaded(step.at)) {
+      return WriteResult.UNLOADED;
+    }
+    try {
+      dimension.setBlockPermutation(step.at, BlockPermutation.resolve(step.block, step.states));
+      return WriteResult.OK;
+    } catch (error) {
+      warnOnce(`states:${step.block}`, `Placed ${step.block} without its states: ${error}`);
+      return plain.apply({ op: 'block', at: step.at, block: step.block });
+    }
+  }
+
   function apply(step) {
     switch (step.op) {
-      case 'block':
-        if (!step.states) {
-          return plain.apply(step);
+      case 'block': {
+        const result = placeBlock(step);
+        if (step.waterlogged && result === WriteResult.OK) {
+          // Coral, fans, and sea pickles under water keep the water round them, or they die.
+          try {
+            dimension.getBlock(step.at)?.setWaterlogged?.(true);
+          } catch (error) {
+            warnOnce(`waterlogged:${step.block}`, `Could not keep water round ${step.block}: ${error}`);
+          }
         }
-        if (!loaded(step.at)) {
-          return WriteResult.UNLOADED;
-        }
-        try {
-          dimension.setBlockPermutation(step.at, BlockPermutation.resolve(step.block, step.states));
-          return WriteResult.OK;
-        } catch (error) {
-          warnOnce(`states:${step.block}`, `Placed ${step.block} without its states: ${error}`);
-          return plain.apply({ op: 'block', at: step.at, block: step.block });
-        }
+        return result;
+      }
       case 'jigsaw': {
         if (!loaded(step.at)) {
           return WriteResult.UNLOADED;

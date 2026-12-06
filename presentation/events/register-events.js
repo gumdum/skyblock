@@ -32,11 +32,30 @@ export function registerEvents({ world, system, runtime }) {
     }
   });
 
-  world.afterEvents.entitySpawn.subscribe(({ entity }) => {
+  world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
     if (entity?.typeId === 'minecraft:item') {
       system.run(() => book.removeIfDropped(entity));
+      return;
+    }
+    // A tadpole that grows up becomes a new frog ("Transformed"); give it its island's colour.
+    if (entity?.typeId === 'minecraft:frog' && cause === 'Transformed') {
+      system.run(() => colourGrownFrog(entity));
     }
   });
+
+  function colourGrownFrog(frog) {
+    try {
+      if (!frog.isValid) {
+        return;
+      }
+      const event = runtime.frogClimate.eventForGrownFrog(frog.location, frog.dimension.id);
+      if (event) {
+        frog.triggerEvent(event);
+      }
+    } catch (error) {
+      log.warn(`Could not colour a grown frog: ${error}`);
+    }
+  }
 
   // Remember where players build so clearing a retired slot later covers it.
   world.afterEvents.playerPlaceBlock.subscribe(({ block }) => {

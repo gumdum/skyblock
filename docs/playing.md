@@ -143,6 +143,12 @@ Open the Realm Book → **Visit Islands**.
   are online first. Pick one and stand still for 3 seconds (moving or getting hurt
   cancels it). You arrive with a few seconds of slow falling. Warps have a
   10-second cooldown. Head home with `/skyblock:home`.
+- **Return.** After a warp, **Return** at the top of Visit Islands takes you back
+  to the exact spot you warped from, after the same stand-still countdown and
+  cooldown. It works once per warp, as long as that spot is the lobby or an
+  island you may still stand on (not retired, closed to you, or banning you). If
+  the spot has been built over, you are put back where you started. The spot is
+  forgotten when the server restarts.
 - **Hardcore players cannot use warps**, the same way they have no Go Home. They
   can still be visited and invite friends onto their team.
 - **Visitors look, but do not touch.** They cannot build, break, or open anything.
@@ -300,16 +306,24 @@ out, 70 to 190 blocks away. Every gap is at least 25 blocks: you have to bridge 
 |---|---|
 | Plains, Meadow | Grass, flowers, horses, cows, sheep, bees |
 | Oak Forest, Birch Forest, Dark Forest | Oak, birch and dark oak trees, coal, mushrooms |
-| Taiga, Snowy Tundra, Ice Spikes | Spruce, sweet berries, foxes, wolves, snow, ice, packed and blue ice |
+| Taiga, Snowy Tundra, Ice Spikes | Spruce, sweet berries, foxes, wolves, snow, ice, packed and blue ice, a pond with green (cold) frogs |
 | Desert, Badlands | Sand, sandstone, cactus, a well, camels; red sand, terracotta, gold, a lava pool, armadillos |
-| Jungle, Bamboo Jungle, Savanna | Jungle trees, melons, parrots, ocelots, bamboo, pandas, acacia, llamas |
-| Swamp, Mangrove Swamp | Water, clay, lily pads, sugar cane, frogs, mud, mangroves |
+| Jungle, Bamboo Jungle, Savanna | Jungle trees, melons, parrots, ocelots, bamboo, pandas, acacia, llamas, armadillos |
+| Swamp, Mangrove Swamp | Water, clay, lily pads, sugar cane, orange frogs and squid; mud, mangroves, white frogs |
 | Cherry Grove, Mushroom Fields | Cherry trees and petals; mycelium, huge mushrooms, mooshrooms |
-| Beach, Stony Peaks | Sand, water, sugar cane, clay, turtles; iron, coal, copper, lapis, emerald, a diamond, goats |
+| Beach, Stony Peaks | Sand, water, sugar cane, clay, turtles, cod and salmon; iron, coal, copper, lapis, emerald, a diamond, goats |
 | Lush Caves, Dripstone Caves | Moss, azalea, dripleaf, axolotls; dripstone, copper, iron, lava |
 
 Every sapling type, water, lava, ice, sand, iron, and sugar cane is guaranteed
 somewhere in every player's islands.
+
+**Frogs come in three colours**, as in the overworld: orange on most islands, white
+on warm ones (Desert, Badlands, Jungle, Bamboo Jungle, Savanna, Mangrove Swamp), and
+green on cold ones (Snowy Tundra, Ice Spikes). A tadpole grows into the colour of the
+island it grows up on, so carry tadpoles in a bucket to collect all three. Every
+island with frogs or axolotls starts with a pair, so they can breed. The animals of
+an island arrive when it is built, so islands built before Skyblock 0.1.14 keep the
+animals they started with.
 
 > The islands look and play like their biomes, but Bedrock add-ons cannot change
 > the real biome underneath, so grass colour, weather, and natural mob spawning
