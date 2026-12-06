@@ -34,9 +34,9 @@ export function createWarpTrips({ visits }) {
     warmups.set(playerId, Object.freeze({ ...startWarmup({ ownerId: null, position, now }), returning: true }));
   }
 
-  // Remembers the spot a warp is moving the player away from.
-  function left(playerId, { position, dimensionId, yaw }) {
-    const point = returnPointFrom({ position, dimensionId, yaw });
+  // Remembers the spot a warp to the island in `destinationSlot` is moving the player away from.
+  function left(playerId, { position, dimensionId, yaw, destinationSlot }) {
+    const point = returnPointFrom({ position, dimensionId, yaw, destinationSlot });
     if (point) {
       returnPoints.set(playerId, point);
     }

@@ -11,13 +11,19 @@ import { EntryDecision, entryDecision } from './island-visits.js';
 
 const round = value => Math.round(value * 100) / 100;
 
-// The spot to remember when a warp moves a player away from `position`, or null outside the
-// overworld. Whether it can still be reached is decided when the player asks to return.
-export function returnPointFrom({ position, dimensionId, yaw }) {
+// The spot to remember when a warp moves a player away from `position` to the island in
+// `destinationSlot`, or null to keep the spot already remembered: outside the overworld, or when
+// the warp starts on the island it goes to (Gumdum, 2026-12-06: warping to Drizzle's island twice
+// in a row left Return pointing at Drizzle's island). Whether the spot can still be reached is
+// decided when the player asks to return.
+export function returnPointFrom({ position, dimensionId, yaw, destinationSlot }) {
   if (dimensionId !== CLAIMED_DIMENSION || !position || ![position.x, position.y, position.z].every(Number.isFinite)) {
     return null;
   }
   const slot = slotAt(position);
+  if (Number.isInteger(destinationSlot) && slot === destinationSlot) {
+    return null;
+  }
   return Object.freeze({ slot, x: round(position.x), y: round(position.y), z: round(position.z), yaw: round(Number(yaw) || 0) });
 }
 

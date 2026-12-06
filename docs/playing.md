@@ -147,7 +147,8 @@ Open the Realm Book → **Visit Islands**.
   to the exact spot you warped from, after the same stand-still countdown and
   cooldown. It works once per warp, as long as that spot is the lobby or an
   island you may still stand on (not retired, closed to you, or banning you). If
-  the spot has been built over, you are put back where you started. The spot is
+  the spot has been built over, you are put back where you started. Warping again
+  while you are on the island you warped to keeps the spot from before. The spot is
   forgotten when the server restarts.
 - **Hardcore players cannot use warps**, the same way they have no Go Home. They
   can still be visited and invite friends onto their team.

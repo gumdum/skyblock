@@ -268,6 +268,16 @@ test('visits: Return takes a player back to where their last warp left from', ()
   assert.throws(() => trips.requestReturn({ playerId: 'hard', position: there, now: 10000 }), { code: 'hardcore_no_warp' });
   trips.left('guest', { position: home, dimensionId: 'minecraft:the_end', yaw: 0 });
   assert.equal(trips.hasReturn('guest'), false, 'only overworld spots are kept');
+
+  // Warping again while on the island you warped to keeps the spot from before the first warp.
+  trips.left('guest', { position: home, dimensionId: 'minecraft:overworld', yaw: 0, destinationSlot: 4 });
+  trips.left('guest', { position: there, dimensionId: 'minecraft:overworld', yaw: 0, destinationSlot: 4 });
+  trips.requestReturn({ playerId: 'guest', position: there, now: 20000 });
+  assert.equal(trips.advance(() => there, 20000 + WARMUP_TICKS)[0].warp.slot, 7, 'back home, not to the island warped to twice');
+  // From that island on to another one, Return goes back to the first island.
+  trips.left('guest', { position: there, dimensionId: 'minecraft:overworld', yaw: 0, destinationSlot: 9 });
+  trips.requestReturn({ playerId: 'guest', position: at(9), now: 30000 });
+  assert.equal(trips.advance(() => at(9), 30000 + WARMUP_TICKS)[0].warp.slot, 4, 'back to the island left from');
 });
 
 test('visits: team chat goes to the chosen team and is cleaned', () => {

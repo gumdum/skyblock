@@ -111,7 +111,7 @@ function start() {
     if (!mover.move(player, warp, { slowFallingTicks: SLOW_FALLING_TICKS })) {
       return;
     }
-    trips.left(player.id, { position: origin.location, dimensionId: origin.dimension?.id ?? 'minecraft:overworld', yaw });
+    trips.left(player.id, { position: origin.location, dimensionId: origin.dimension?.id ?? 'minecraft:overworld', yaw, destinationSlot: warp.slot });
     player.sendMessage(say(`§aWelcome to §f${visits.ownerNameOf(ownerId)}'s§a island. §7Return in Visit Islands takes you back.`));
     let checks = 0;
     const check = () => {
