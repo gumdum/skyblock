@@ -12,7 +12,7 @@ export function registerEvents({ world, system, runtime }) {
       if (!player.isValid) {
         return;
       }
-      book.ensure(player);
+      runtime.ensureBook(player);
       arrival.handle(player, { initialSpawn });
     }, initialSpawn ? 40 : 5);
   });

@@ -105,6 +105,11 @@ function createRuntime() {
   const gateway = ports.players;
   const book = createRealmBookInventory({ ItemStack, ItemLockMode });
   const journey = createPlayerJourney(ports);
+  // The player's Realm Book, in the colour of their mode (red Hardcore, green Survival).
+  function ensureBook(player) {
+    const status = journey.status(player.id);
+    return book.ensure(player, status.active ? status.mode : null);
+  }
   const modes = createPlayerMode(ports);
   const settings = createPlayerSettings(ports);
   const milestones = createMilestoneTracker(ports);
@@ -151,6 +156,7 @@ function createRuntime() {
   function onModeChosen(player, mode) {
     try {
       const { archipelago } = journey.start({ playerId: player.id, name: player.name, mode });
+      ensureBook(player);
       facts.publishArchipelago(archipelago.slot);
       facts.publishPlayer(player.id);
       toLobby(player);
@@ -166,6 +172,7 @@ function createRuntime() {
   function onHardcore(player) {
     try {
       modes.goHardcore(player.id);
+      ensureBook(player);
       facts.publishPlayer(player.id);
       player.sendMessage(say(`§c${HARDCORE_MARK} You are Hardcore now.§r One life. Make it count.`));
       world.sendMessage(say(`§c${HARDCORE_MARK} ${player.name}§r just went Hardcore!`));
@@ -178,7 +185,7 @@ function createRuntime() {
     try {
       const { retiredSlot } = modes.startOver(player.id);
       freshStart.wipe(player);
-      book.ensure(player);
+      ensureBook(player);
       if (retiredSlot !== null) {
         facts.publishArchipelago(retiredSlot);
       }
@@ -336,6 +343,7 @@ function createRuntime() {
   return {
     book, registry, forms, arrival, deaths, operator, journey, milestones, worker, purger, touches, gateway, log, lobby,
     playTime,
+    ensureBook,
     goHome,
     facts,
     hudSegments,

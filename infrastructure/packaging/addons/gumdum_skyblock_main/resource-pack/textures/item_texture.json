@@ -4,6 +4,12 @@
   "texture_data": {
     "gumdum_realm_book": {
       "textures": "textures/items/gumdum_realm_book"
+    },
+    "gumdum_realm_book_survival": {
+      "textures": "textures/items/gumdum_realm_book_survival"
+    },
+    "gumdum_realm_book_hardcore": {
+      "textures": "textures/items/gumdum_realm_book_hardcore"
     }
   }
 }

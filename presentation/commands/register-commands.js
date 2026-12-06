@@ -18,7 +18,7 @@ export function registerCommands({ system, CommandPermissionLevel, CustomCommand
     };
 
     command('skyblock:book', 'Get a new Gumdum Realm Book', (runtime, player) => {
-      runtime.book.ensure(player);
+      runtime.ensureBook(player);
       runtime.forms.openBook(player);
     });
     command('skyblock:home', 'Teleport to your home island (Survival only)', (runtime, player) => runtime.goHome(player));

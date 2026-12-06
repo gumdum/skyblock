@@ -55,7 +55,7 @@ let pat;
 let sam;
 
 function openBook(player) {
-  const book = player.items.find(item => item?.typeId === 'gumdum:realm_book');
+  const book = player.items.find(item => item?.typeId?.startsWith('gumdum:realm_book'));
   fake.world.afterEvents.itemUse.fire({ itemStack: book, source: player });
 }
 

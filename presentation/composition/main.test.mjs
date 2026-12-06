@@ -53,12 +53,13 @@ test('a first join ends with the player home on a finished archipelago', async (
   fake.formAnswers.push({ selection: 0 }); // welcome: Survival
   fake.world.afterEvents.playerSpawn.fire({ player, initialSpawn: true });
 
-  await until(() => player.items.some(item => item?.typeId === 'gumdum:realm_book'));
+  await until(() => player.items.some(item => item?.typeId?.startsWith('gumdum:realm_book')));
   await until(() => distanceFromLobby(player) > 500);
   assert.ok(fake.shownForms.some(form => form.title.includes('Welcome to Gumdum Skyblock')));
   assert.ok(player.messages.some(text => text.includes('Welcome home')));
   assert.ok(player.spawnPoint && Math.hypot(player.spawnPoint.x, player.spawnPoint.z) > 500, 'spawn point moved home');
   assert.deepEqual(reportLines[0], { event: 'run_start', name: 'Pat', mode: 'survival', run: 1 });
+  assert.deepEqual(player.items.filter(item => item?.typeId?.startsWith('gumdum:realm_book')).map(item => item.typeId), ['gumdum:realm_book_survival'], 'one green Survival book');
 
   await until(() => player.messages.some(text => text.includes('biome islands are ready')), 6000);
   const placed = new Set(fake.blocks.values());
@@ -73,7 +74,7 @@ test('a first join ends with the player home on a finished archipelago', async (
 
 test('the Realm Book opens Skyblock and saves display settings', async () => {
   const player = fake.players[0];
-  const book = player.items.find(item => item?.typeId === 'gumdum:realm_book');
+  const book = player.items.find(item => item?.typeId?.startsWith('gumdum:realm_book'));
   fake.formAnswers.push({ selection: 0 }, { selection: 0 }, { formValues: [undefined, undefined, false, true, true, undefined, 1, 1, 0] }, 'close');
   fake.world.afterEvents.itemUse.fire({ itemStack: book, source: player });
   await until(() => player.messages.some(text => text.includes('Display settings saved')));
@@ -122,7 +123,7 @@ test('Start Over takes two confirmations, empties the player, starts a new run, 
   player.equipment.set('Head', new fake.ItemStack('minecraft:iron_helmet'));
   player.level = 12;
   player.enderChest[4] = new fake.ItemStack('minecraft:emerald', 5);
-  const book = player.items.find(item => item?.typeId === 'gumdum:realm_book');
+  const book = player.items.find(item => item?.typeId?.startsWith('gumdum:realm_book'));
 
   // Hub -> Skyblock -> Start Over -> Continue -> Start Over now -> welcome: Survival.
   const pages = () => fake.shownForms.filter(form => form.title === '§l§2Gumdum Skyblock');
@@ -147,7 +148,7 @@ test('Start Over takes two confirmations, empties the player, starts a new run, 
   fake.world.afterEvents.itemUse.fire({ itemStack: book, source: player });
   await until(() => reportLines.some(event => event.event === 'start_over'));
   assert.equal(player.items[5], undefined, 'inventory emptied');
-  assert.ok(player.items.some(item => item?.typeId === 'gumdum:realm_book'), 'the Realm Book comes back');
+  assert.ok(player.items.some(item => item?.typeId?.startsWith('gumdum:realm_book')), 'the Realm Book comes back');
   assert.equal(player.equipment.size, 0, 'armour removed');
   assert.equal(player.level, 0, 'experience reset');
   assert.equal(player.enderChest[4], undefined, 'ender chest emptied');
