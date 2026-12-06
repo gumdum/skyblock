@@ -267,7 +267,13 @@ add-on.
 - [ ] Gumdum checks the Jungle Temple in game: the gate at the Builder rank, the look,
   the stairs, the tripwire firing arrows, both chests, the wired lever opening the
   iron door (and the other two doing nothing), and the grass refusing to break.
-- [ ] Later expeditions: ocean monument, then woodland mansion and ancient city.
+- [x] Expeditions 0.9.0: the Ocean Monument at the Master rank (see "Ocean Monument"
+  below). Built and tested in source; not packaged or deployed yet.
+- [ ] Gumdum checks the Ocean Monument in game: the gate at the Master rank, the
+  lagoon and beach, the monument's look underwater, the three elder guardians and
+  their mining fatigue, guardians coming while inside, the sponge room, the gold in
+  the core, and the sand refusing to break.
+- [ ] Later expeditions: woodland mansion, then ancient city.
 - [ ] Gumdum checks the visuals in game with Vibrant Visuals on, on a PC and a
   phone (morning, noon, sunset, night, and looking down off an island edge), and
   once with it off to confirm nothing changes. Then tune the numbers.
@@ -1236,3 +1242,39 @@ main 0.1.10 in the Pack Stack, no warning or error, and Expedition Island rebuil
   join a throwaway; the live server showed low load and no errors or repeated script lines,
   and no add-on job runs per step. Open: what the stutter looks like and where else it
   happens.
+
+### Ocean Monument (Gumdum asked for the next expedition, 2026-12-06; built in 0.9.0)
+
+- Next on the gate plan above: the Monument at the Master rank, in the gate place
+  GATE_ORDER kept for it on the west side. Gate frame prismarine bricks, white veil;
+  the sign reads "Ocean Monument".
+- `domain/expeditions/blueprints/monument.js`: a lagoon 69 x 61 of water 21 deep over
+  one block of locked sand and two layers of bedrock, walled by a shore two blocks wide
+  of bedrock under one block of locked sand, with a beach on the south (arrival and the
+  exit arch). The water goes in last, filling every open block of the lagoon and the
+  monument, and the walls hold it: nothing spills into the void.
+- The monument stands on the sea floor: nine 2 x 2 prismarine brick legs; a hall
+  33 x 33 and 8 tall in prismarine with a band of bricks, a brick floor and roof, dark
+  prismarine round the roof's edge, six lit pillars, and a five-wide entrance facing the
+  beach between two lit pillars; a wing 8 x 15 on each side rising past the hall's roof,
+  open to the hall by a doorway through both walls; and a penthouse on the roof, open to
+  the hall through a hole in it. Sea lanterns on the corners and along the front.
+- The core in the middle of the hall: eight gold blocks wrapped in dark prismarine.
+- The west wing is the sponge room: 10 to 16 wet sponges (seeded) on its ceiling.
+- Three elder guardians, the monument's own mobs, one in each wing and one in the
+  penthouse, added after the water. Killed, they do not come back. Their mining fatigue
+  is Bedrock's own.
+- Guardians keep coming while anyone is inside (`MOB_RULES.monument`: up to 6 within 48
+  blocks of the middle of ten spots in the water, one every 10 seconds). No other wild
+  mobs: no fish, squid, dolphins, or drowned.
+- The monument's blocks are there to take; the sand is locked like every expedition's
+  ground. No chests: a real monument has none.
+
+#### Not settled without a server and a player
+
+- That `minecraft:prismarine_bricks`, `dark_prismarine`, and `wet_sponge` are the ids
+  BDS 1.26.66.1 places (a warning in the log says if not), and that the big water fills
+  settle without flowing.
+- That elder guardians added by a script keep to the water and give mining fatigue, and
+  how long a copy takes to build (nearly 90 000 blocks of water).
+- The look underwater, and whether the lagoon is too dark or too bright.

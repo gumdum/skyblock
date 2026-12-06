@@ -223,10 +223,10 @@ closes them again):
 | Desert Temple | you rank up Builder | a sandstone temple whose blue terracotta hides a shaft to four treasure chests, with a TNT trap waiting at the bottom |
 | Jungle Temple | you rank up Builder | a mossy temple with an arrow trap on a tripwire and a lever puzzle: one of three levers opens the iron door to the second chest |
 | Trial Chamber | you rank up Builder | a real trial chamber deep in stone, with trial spawners and vaults |
+| Ocean Monument | you rank up Master | a prismarine monument in a deep lagoon: three elder guardians, guardians that keep coming, a room of wet sponges, and eight gold blocks in its core. Bring water breathing |
 | Stronghold | you rank up Master | the End portal room and a library: bring 12 Eyes of Ender to open the End |
 
-More gates stand barred for later: jungle temple, ocean monument, woodland mansion, and
-ancient city. The real Nether already has its fortresses and bastions, and the End has
+More gates stand barred for later: woodland mansion and ancient city. The real Nether already has its fortresses and bastions, and the End has
 its End cities and gateways, so those need no gate.
 
 ## Waypoints

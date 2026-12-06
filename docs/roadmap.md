@@ -62,7 +62,9 @@
   spawner. 0.7.0 opens the Desert Temple gate at the Builder rank: a sandstone temple
   with a hidden chamber of four chests over a TNT trap. 0.8.0 opens the Jungle Temple
   gate at the Builder rank: a mossy temple with a tripwire arrow trap and a lever
-  puzzle guarding two chests.
+  puzzle guarding two chests. 0.9.0 opens the Ocean Monument gate at the Master
+  rank: a prismarine monument in a walled lagoon, with three elder guardians,
+  guardians, a sponge room, and eight gold blocks in its core.
 
 ## Planned
 
@@ -78,5 +80,4 @@ its own `gumdum_skyblock_<name>` add-on.
 - `gumdum_skyblock_achievements`: achievements across Gumdum servers.
 - `gumdum_skyblock_economy`: island coins, a shop, player trading, and an auction house.
 - A Skyblock-style Nether.
-- More expeditions: jungle temple, ocean monument, woodland mansion, and ancient
-  city.
+- More expeditions: woodland mansion and ancient city.

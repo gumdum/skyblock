@@ -126,6 +126,10 @@ export const EXPEDITIONS = Object.freeze([
     structure: 'minecraft:trial_chambers',
     wildMobs: WildMobs.SPAWNER_MONSTERS,
   }),
+  expedition('monument', 'Ocean Monument', BUILT, tierRank('master'), {
+    blurb: 'A prismarine monument on the floor of a deep lagoon. Three elder guardians keep it, guardians keep coming while you are there, the west wing is full of wet sponges, and eight gold blocks wait in its dark core. Bring water breathing.',
+    gateBlock: 'minecraft:prismarine_bricks', veil: 'minecraft:white_stained_glass',
+  }),
   expedition('stronghold', 'Stronghold', BUILT, tierRank('master'), {
     blurb: 'The End portal room and a library. Bring Eyes of Ender to open the End.',
     gateBlock: 'minecraft:stone_bricks', veil: 'minecraft:green_stained_glass',

@@ -49,6 +49,7 @@ coloured pad to see what it leads to and whether it is open for you.
 | 🏜️ Desert Temple | you rank up Builder | a sandstone temple on a patch of desert, with two towers and a pillared hall. A blue terracotta block in the middle of the floor hides a shaft to a secret chamber with four chests, but the shaft drops you straight onto a pressure plate over nine TNT. Find a safer way down |
 | 🌴 Jungle Temple | you rank up Builder | a mossy temple in a jungle clearing. Stairs in the hall lead down to two secrets: a tripwire across the corridor fires a dispenser of arrows at whoever walks into it, with a chest past it, and in the room beyond, three levers stand on the wall. Only one of them opens the iron door to the second chest, and it is a different one in every copy |
 | ⚔️ Trial Chamber | you rank up Builder | a real trial chamber deep down, with trial spawners and vaults: take the long stairway |
+| 🔱 Ocean Monument | you rank up Master | a prismarine monument on the floor of a deep lagoon, walled in bedrock, with a beach to arrive on. Three **elder guardians** keep it (one in each wing and one in the penthouse on the roof; they give mining fatigue, as in the overworld), guardians keep coming while you are there, the west wing is a sponge room of wet sponges, and eight **gold blocks** sit in the dark prismarine core in the middle of the hall. Bring water breathing |
 | 👁️ Stronghold | you rank up Master | the End portal room and a library, sealed in bedrock: bring Eyes of Ender to open the End |
 
 - A gate opens when you **Rank Up** its tier on the Challenges page: finish every
@@ -57,7 +58,7 @@ coloured pad to see what it leads to and whether it is open for you.
 - Gates belong to your **current run**: a Hardcore restart closes them until you
   finish the challenges and rank up again.
 - More gates stand **barred with iron bars** for later releases:
-  jungle temple, ocean monument, woodland mansion, and ancient city.
+  woodland mansion and ancient city.
 - The real **Nether** already has its fortresses and bastions, and the **End** has its
   End cities and gateways, so those need no gate.
 

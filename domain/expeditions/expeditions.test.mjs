@@ -162,7 +162,8 @@ test('Expedition Island: pads, arrival, the bridge, and a solid gate veil', () =
   assert.equal(gateSignText('mineshaft').replace(/§./g, ''), 'Mineshaft\nSettler rank');
   assert.equal(gateSignText('desert_temple').replace(/§./g, ''), 'Desert Temple\nBuilder rank');
   assert.equal(gateSignText('jungle_temple').replace(/§./g, ''), 'Jungle Temple\nBuilder rank');
-  assert.equal(gateSignText('monument'), 'Monument\nComing later');
+  assert.equal(gateSignText('monument'), 'Ocean Monument\nMaster rank');
+  assert.equal(gateSignText('mansion'), 'Mansion\nComing later');
 });
 
 test('every blueprint stays inside its square and within Bedrock fill limits', () => {
@@ -663,6 +664,154 @@ test('the jungle temple: a tripwire wired to arrows, and one lever of three wire
     }
   }
   assert.deepEqual([...wiredLevers].sort(), [...PUZZLE.levers].sort(), 'every lever is the wired one in some copy');
+});
+
+test('the monument: a walled lagoon, three elder guardians, sponges, and gold in the core', async () => {
+  const {
+    monument, GROUND, SAND, WATER, PRISMARINE, BRICKS, DARK, LANTERN, GOLD, SPONGE, ELDER,
+    SEA, SHORE, HALL, WINGS, PENTHOUSE, CORE, ENTRANCE, WING_DOOR, ROOF_HOLE, SPONGES, elderSpots,
+  } = await import('./blueprints/monument.js');
+  const expedition = findExpedition('monument');
+  assert.equal(expedition.unlock.tier, 'master');
+  assert.equal(expedition.unlock.rule, 'tier_rank');
+  assert.equal(expedition.wildMobs, undefined, 'no wild mobs: no fish, squid, or drowned');
+  assert.ok(MOB_RULES.monument.types.includes('minecraft:guardian'));
+  assert.equal(GATE_ORDER.indexOf('monument'), 12, 'the gate GATE_ORDER kept for it');
+  const centre = instanceCentre(10);
+  const key = at => `${at.x},${at.y},${at.z}`;
+  const AIR = 'minecraft:air';
+  const spongeCounts = new Set();
+  for (const seed of [1, 7, 42, 99]) {
+    const layout = monument.layout(centre, seed);
+    const steps = monument.steps(centre, expedition, seed);
+    const world = play(steps);
+    const at = (dx, dy, dz) => key({ x: centre.x + dx, y: GROUND + dy, z: centre.z + dz });
+    const get = (dx, dy, dz) => world.get(at(dx, dy, dz)) ?? AIR;
+    // The lagoon holds its water: every block round it, and under it, is solid, so none spills.
+    for (let dy = SEA.floor + 1; dy <= SEA.top; dy += 1) {
+      for (let dx = SEA.west; dx <= SEA.east; dx += 1) {
+        assert.notEqual(get(dx, dy, SEA.north - 1), AIR, `the north bank at ${dx},${dy}`);
+        assert.notEqual(get(dx, dy, SEA.south + 1), AIR, `the beach at ${dx},${dy}`);
+      }
+      for (let dz = SEA.north; dz <= SEA.south; dz += 1) {
+        assert.notEqual(get(SEA.west - 1, dy, dz), AIR, `the west bank at ${dz},${dy}`);
+        assert.notEqual(get(SEA.east + 1, dy, dz), AIR, `the east bank at ${dz},${dy}`);
+      }
+    }
+    // No air is left in the lagoon: the water fills every room of the monument too.
+    let water = 0;
+    for (let dx = SEA.west; dx <= SEA.east; dx += 1) {
+      for (let dz = SEA.north; dz <= SEA.south; dz += 1) {
+        assert.equal(get(dx, SEA.floor, dz), SAND, 'a sand floor');
+        assert.equal(get(dx, SEA.floor - 1, dz), BEDROCK, 'bedrock under the sand');
+        for (let dy = SEA.floor + 1; dy <= SEA.top; dy += 1) {
+          const id = get(dx, dy, dz);
+          assert.notEqual(id, AIR, `no air at ${dx},${dy},${dz}`);
+          water += id === WATER ? 1 : 0;
+        }
+        assert.equal(get(dx, 0, dz), AIR, 'open sky over the water');
+      }
+    }
+    assert.ok(water > 60000, `a deep lagoon (${water} water)`);
+    // Sand only one block deep, over bedrock, so the shore is no sand mine; the monument's own
+    // blocks are prismarine, sea lanterns, gold, and sponge.
+    const sand = steps.filter(step => (step.op === 'fill' || step.op === 'block') && step.block === SAND);
+    for (const step of sand) {
+      const from = step.at ?? step.from;
+      const to = step.at ?? step.to;
+      assert.equal(from.y, to.y, 'sand one block deep');
+      assert.ok(from.y === GROUND || from.y === GROUND + SEA.floor, `sand only on the shore and the sea floor (${from.y})`);
+    }
+    const monumentBlocks = new Set([PRISMARINE, BRICKS, DARK, LANTERN, GOLD, SPONGE]);
+    const built = new Set(steps.filter(step => step.op === 'block' || step.op === 'fill').map(step => step.block));
+    for (const id of built) {
+      assert.ok(monumentBlocks.has(id) || [SAND, BEDROCK, AIR, 'minecraft:lodestone', 'minecraft:polished_blackstone_bricks', 'minecraft:lantern'].includes(id), `${id} belongs`);
+    }
+    // The way in: from the beach, the entrance faces the arrival and opens into the hall; the
+    // hall opens into both wings and up into the penthouse.
+    for (let dx = -ENTRANCE.half; dx <= ENTRANCE.half; dx += 1) {
+      for (let dy = ENTRANCE.bottom; dy <= ENTRANCE.top; dy += 1) {
+        assert.equal(get(dx, dy, HALL.south), WATER, `the entrance is open at ${dx},${dy}`);
+      }
+    }
+    const open = new Set([WATER]);
+    const reached = new Set();
+    const queue = [[0, -3, SEA.south]];
+    while (queue.length) {
+      const cell = queue.pop();
+      const id = cell.join(',');
+      if (reached.has(id) || !open.has(get(...cell))) {
+        continue;
+      }
+      reached.add(id);
+      for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+        queue.push([cell[0] + a, cell[1] + b, cell[2] + c]);
+      }
+    }
+    const inside = [
+      ['the hall', [0, HALL.floor + 1, 6]],
+      ['the west wing', [WINGS[0].west + 2, WINGS[0].bottom + 2, WINGS[0].north + 2]],
+      ['the east wing', [WINGS[1].east - 2, WINGS[1].bottom + 2, WINGS[1].north + 2]],
+      ['the penthouse', [PENTHOUSE.west + 1, PENTHOUSE.floor + 1, PENTHOUSE.north + 1]],
+    ];
+    for (const [label, cell] of inside) {
+      assert.ok(reached.has(cell.join(',')), `the water reaches ${label}`);
+    }
+    // The hall's roof only opens into the penthouse; the wing doors go through two walls.
+    assert.equal(get(ROOF_HOLE.west, HALL.roof, ROOF_HOLE.north), WATER);
+    for (const wing of WINGS) {
+      const x = wing.side === 'west' ? wing.east : wing.west;
+      assert.equal(get(x, WING_DOOR.bottom, WING_DOOR.north), WATER, `the ${wing.side} wing's door`);
+      assert.equal(get(x, WING_DOOR.top + 1, WING_DOOR.north), BRICKS, `the ${wing.side} wing's wall over its door`);
+    }
+    // The core: eight gold blocks, every face of them wrapped in dark prismarine.
+    const gold = steps.filter(step => step.op === 'fill' && step.block === GOLD);
+    assert.equal(gold.length, 1);
+    assert.equal(volume(gold[0]), 8, 'eight gold blocks');
+    for (let dx = CORE.west; dx <= CORE.east; dx += 1) {
+      for (let dy = CORE.bottom; dy <= CORE.top; dy += 1) {
+        for (let dz = CORE.north; dz <= CORE.south; dz += 1) {
+          const edge = dx === CORE.west || dx === CORE.east || dy === CORE.bottom || dy === CORE.top || dz === CORE.north || dz === CORE.south;
+          assert.equal(get(dx, dy, dz), edge ? DARK : GOLD, `the core at ${dx},${dy},${dz}`);
+        }
+      }
+    }
+    // The sponge room: wet sponges on the west wing's ceiling, in water, a number per copy.
+    const sponges = steps.filter(step => step.op === 'block' && step.block === SPONGE);
+    assert.ok(sponges.length >= SPONGES.min && sponges.length <= SPONGES.max, `${sponges.length} sponges`);
+    assert.equal(new Set(sponges.map(step => key(step.at))).size, sponges.length, 'no two sponges in one place');
+    for (const sponge of sponges) {
+      assert.equal(sponge.at.y, GROUND + WINGS[0].top - 1, 'on the ceiling');
+      assert.ok(sponge.at.x > centre.x + WINGS[0].west && sponge.at.x < centre.x + WINGS[0].east, 'in the west wing');
+    }
+    spongeCounts.add(JSON.stringify(sponges.map(step => key(step.at))));
+    // Three elder guardians, one in each wing and one in the penthouse, added after the water.
+    const elders = steps.filter(step => step.op === 'mob');
+    assert.equal(elders.length, 3);
+    assert.ok(elders.every(step => step.type === ELDER));
+    const lastWater = steps.findLastIndex(step => step.block === WATER);
+    assert.ok(elders.every(step => steps.indexOf(step) > lastWater), 'elder guardians come after the water');
+    for (const step of elders) {
+      const cell = { x: Math.floor(step.at.x), y: Math.floor(step.at.y), z: Math.floor(step.at.z) };
+      assert.equal(world.get(key(cell)), WATER, `an elder guardian in water at ${key(cell)}`);
+    }
+    assert.equal(elderSpots().length, 3);
+    // Guardians appear in the water, never inside a wall.
+    assert.ok(layout.anchors.length >= 6);
+    for (const anchor of layout.anchors) {
+      assert.equal(world.get(key(anchor)), WATER, `a guardian spot in water at ${key(anchor)}`);
+    }
+    // The arrival is on the beach's sand; the exit pads are on bedrock; the way to the water is
+    // clear.
+    assert.equal(world.get(key({ x: Math.floor(layout.arrival.x), y: GROUND, z: Math.floor(layout.arrival.z) })), SAND);
+    assert.equal(layout.arrival.y, GROUND + 1);
+    assert.ok(layout.exitPad.every(cell => world.get(key({ ...cell, y: GROUND - 1 })) === BEDROCK));
+    for (let dz = SEA.south + 1; dz < Math.floor(layout.arrival.z) - centre.z; dz += 1) {
+      assert.equal(get(0, 1, dz), AIR, `nothing in the way to the water at ${dz}`);
+    }
+    assert.ok(SHORE.beach >= layout.exitPad[0].z - centre.z + 2, 'the exit arch stands on the beach');
+  }
+  assert.ok(spongeCounts.size > 1, 'the sponges move from copy to copy');
 });
 
 test('the treasure map counts the blocks to the X', () => {

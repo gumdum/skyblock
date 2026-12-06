@@ -9,6 +9,7 @@ import { shipwreck } from './shipwreck.js';
 import { mineshaft } from './mineshaft.js';
 import { desertTemple } from './desert-temple.js';
 import { jungleTemple } from './jungle-temple.js';
+import { monument } from './monument.js';
 
 export const BLUEPRINTS = Object.freeze({
   trial_chamber: trialChamber,
@@ -24,6 +25,7 @@ export const BLUEPRINTS = Object.freeze({
   mineshaft,
   desert_temple: desertTemple,
   jungle_temple: jungleTemple,
+  monument,
 });
 
 export function blueprintFor(expeditionId) {
