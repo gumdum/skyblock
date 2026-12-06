@@ -450,7 +450,8 @@ whether the piglin was angry).
 
 Gumdum approved the design with all three recommended answers (lifetime achievements
 with XP paid once, milestones still per run; Bronze 10, Silver 25, Gold 50 experience
-points; Gold to everyone and Discord). Built and tested locally; not on the server yet.
+points; Gold to everyone and Discord). Built and tested locally, then deployed on
+2026-12-06 (see "Deploy record: achievements 0.1.0 and expeditions 0.10.0" below).
 
 - `gumdum_skyblock_achievements` 0.1.0, main 0.1.11, generators 0.1.4, expeditions
   0.10.0, companion contract 1.5.0, and the Herald's `achievement` line.
@@ -1454,3 +1455,76 @@ main 0.1.10 in the Pack Stack, no warning or error, and Expedition Island rebuil
 - That elder guardians added by a script keep to the water and give mining fatigue, and
   how long a copy takes to build (nearly 90 000 blocks of water).
 - The look underwater, and whether the lagoon is too dark or too bright.
+
+#### What the throwaway showed (2026-12-06, BDS 1.26.66.1, the pre-0.8.0 backup world)
+
+- An Operator test copy (`skyblock_expeditions:test monument`) at
+  `d46880867ca6ce8e59f050499b66fad84be4363f` built in 4.8 seconds, from the request to
+  "ready". BDS places `prismarine_bricks`, `dark_prismarine`, and `wet_sponge` under those
+  ids: 186 of 186 `testforblock` checks matched. They covered bricks on a leg, the hall's
+  floor, roof, and band, a wing wall, and an entrance pillar; dark prismarine trim and the
+  core; prismarine walls; the gold core; sea lanterns; still water (`liquid_depth` 0) in
+  the open lagoon, on its floor, in the hall, a wing, the penthouse, the entrance, and the
+  top layer's corners and south edge; the bedrock and sand shore; and air at 78 points all
+  round outside the shore at three depths and under the bed. All 186 matched again seven
+  minutes later: the water settled and nothing spilled into the void.
+- 14 wet sponges on the sponge room's ceiling (10 to 16 allowed).
+- Three elder guardians, all in water about 90 seconds after the build and again seven
+  minutes later, each still inside the monument: one in each wing, and the penthouse one
+  had swum down through the roof hole into the hall. No guardians came, as designed, with
+  nobody inside.
+- No script WARN or ERROR lines.
+- Still needs a player: mining fatigue, guardians arriving while someone is inside, and
+  the look underwater. MANUAL VALIDATION: PENDING.
+
+### Deploy record: achievements 0.1.0 and expeditions 0.10.0 (2026-12-06)
+
+- Deployed from `d46880867ca6ce8e59f050499b66fad84be4363f`: the new
+  `gumdum_skyblock_achievements` 0.1.0, main 0.1.11 (behaviour and resource packs; the
+  resource pack changed only its version), generators 0.1.4, expeditions 0.10.0 (with the
+  Ocean Monument from 0.9.0), companion contract 1.5.0, and the Herald's `achievement`
+  line. Every other pack is unchanged. They still carry the 1.4.0 copy of the contract
+  file, which is harmless: the revision is a label that nothing compares at runtime, and
+  1.5.0 only adds three routes.
+- Throwaway first (BDS 1.26.66.1, the pre-0.8.0 backup world, the same packs): all ten
+  add-ons ready, the Realm Book discovered `Achievements v0.1.0`, no script WARN or ERROR
+  lines. On the start-up refresh, archipelago, team, challenge, and generator facts flowed
+  (each owner's tier). Main publishes player and milestone facts only for players online,
+  as before, so an empty server sends none. Milestone, expedition, and generator facts
+  sent from the console for a test player earned Adventuring Time, Gatecrasher, Cobble
+  Together, Lucky Strike, and all four generator tiers. The new Herald's parser, fed
+  those lines, posts only the two Gold ones. The monument check is above.
+- The deploy check found 0 players. Backup
+  `/opt/skyblock/backups/20261206T125616Z-pre-achievements-0.1.0-expeditions-0.10.0`,
+  `world-and-bindings.tar` SHA-256
+  `c3cabe6671c06d8576065dc56ac966c0afb4284098846fd03a7e08d81fa29cbb`. Main 0.1.10 (both
+  packs), generators 0.1.3, and expeditions 0.8.0 moved to its `rollback-packs/`, and the
+  old Herald is beside them as `rollback-herald-gumdum-skyblock-herald`. The installed
+  packs are identical to the build. Bindings: achievements second, after main.
+- First start: Pack Stack with all nine behaviour packs at their new versions, every
+  add-on ready, Achievements discovered, lobby pad ready. But Expedition Island's rebuild
+  (the monument's gate changes its layout) failed: its area "did not load" three times
+  over 90 seconds. Three chunks near the lobby, (0, 1), (1, -1), and (2, 0), stayed
+  unloaded under a ticking area for a whole minute while their neighbours loaded. A
+  throwaway from the new backup, with the same packs, rebuilt the island in 5 seconds and
+  loaded all three, so the world was sound and only that server run was stuck. Restarted
+  once more with 0 players: the island rebuilt a second after start, the monument gate's
+  prismarine brick frame and white veil are in place, the three chunks load, and there
+  were no WARN or ERROR lines. The failed job wrote nothing, so the old island stood
+  until then.
+- The island is queued only at start-up, so a failed rebuild waits for the next restart.
+  A retry from upkeep would be a small later fix.
+- The first start awarded 9 achievements from facts (Better Together, Challenge Accepted,
+  Sprout, Copper Generator; no Gold). Their report lines have an empty `name`, because
+  main sends names only for players online; the Herald skips nameless lines, so nothing
+  was posted. The second start awarded none: each is earned once.
+- Herald: `infrastructure/server/herald/skyblock_herald.py` installed as
+  `/usr/local/sbin/gumdum-skyblock-herald` (SHA-256
+  `3263eddaf4cf0ddcfbb490941faff5275359a6fdce134577d76401963d912044`) and restarted. It
+  follows skyblock.service, and its live file is fresh. TCP 19136 is listening;
+  skyblock, gumdumskyblock, and the Herald are active.
+- MANUAL VALIDATION: PENDING (no player can join a throwaway): the eaten-item, tame, and
+  trust events; a sapling dropping on an island; potion ids for Local Brewery; a built
+  iron golem and the Wither; a sea pickle placed into a cluster; arrow and
+  reflected-fireball kill credit; mace damage; the Achievements page on a phone or Xbox;
+  and the monument underwater with mining fatigue.
