@@ -89,7 +89,7 @@ class BridgeHealthTest(unittest.TestCase):
             "SKYBLOCK_BRIDGE_UNIT": UNIT,
             "SKYBLOCK_BRIDGE_CONFIG": str(self.config),
             "SKYBLOCK_BRIDGE_TARGET": "skyblock.example.test:19136",
-            "STATE_DIRECTORY": str(root / "state"),
+            "RUNTIME_DIRECTORY": str(root / "state"),
         }
         self.target = health.target_from_environment(self.environment)
 
@@ -102,6 +102,13 @@ class BridgeHealthTest(unittest.TestCase):
         self.assertEqual(self.target.unit, UNIT)
         self.assertEqual((self.target.public_host, self.target.public_port), ("skyblock.example.test", 19136))
 
+    def test_systemd_runtime_directory_holds_the_episode(self):
+        # systemd RuntimeDirectory= sets RUNTIME_DIRECTORY, not STATE_DIRECTORY (first install, 2026-12-07).
+        self.assertEqual(self.target.state_directory, Path(self.environment["RUNTIME_DIRECTORY"]))
+        fallback = {key: value for key, value in self.environment.items() if key != "RUNTIME_DIRECTORY"}
+        fallback["STATE_DIRECTORY"] = "/run/state-fallback"
+        self.assertEqual(health.target_from_environment(fallback).state_directory, Path("/run/state-fallback"))
+
     def test_never_targets_the_bedrock_server_unit(self):
         with self.assertRaises(health.BridgeHealthError):
             health.target_from_environment({**self.environment, "SKYBLOCK_BRIDGE_UNIT": "skyblock.service"})
@@ -113,7 +120,7 @@ class BridgeHealthTest(unittest.TestCase):
             ("SKYBLOCK_BRIDGE_CONFIG", "relative/config.yml"),
             ("SKYBLOCK_BRIDGE_TARGET", "skyblock.example.test"),
             ("SKYBLOCK_BRIDGE_TARGET", "skyblock.example.test:99999"),
-            ("STATE_DIRECTORY", ""),
+            ("RUNTIME_DIRECTORY", ""),
         ):
             with self.subTest(key=key, value=value), self.assertRaises(health.BridgeHealthError):
                 health.target_from_environment({**self.environment, key: value})

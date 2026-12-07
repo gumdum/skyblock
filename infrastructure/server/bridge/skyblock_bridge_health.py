@@ -14,7 +14,8 @@ Environment (all required):
     SKYBLOCK_BRIDGE_UNIT     the bridge's systemd unit, for example name.service
     SKYBLOCK_BRIDGE_CONFIG   absolute path of the bridge instance config.yml
     SKYBLOCK_BRIDGE_TARGET   the public Bedrock destination it must relay to, host:port
-    STATE_DIRECTORY          set by systemd RuntimeDirectory; holds the episode record
+    RUNTIME_DIRECTORY        set by systemd RuntimeDirectory=; holds the episode record
+                             (STATE_DIRECTORY is accepted when RUNTIME_DIRECTORY is unset)
 
 Usage: skyblock_bridge_health.py probe|recover
 """
@@ -80,7 +81,7 @@ def target_from_environment(environment: Mapping[str, str]) -> BridgeTarget:
     unit = environment.get("SKYBLOCK_BRIDGE_UNIT", "")
     config = environment.get("SKYBLOCK_BRIDGE_CONFIG", "")
     destination = environment.get("SKYBLOCK_BRIDGE_TARGET", "")
-    state = environment.get("STATE_DIRECTORY", "").split(":")[0]
+    state = (environment.get("RUNTIME_DIRECTORY") or environment.get("STATE_DIRECTORY", "")).split(":")[0]
     if not UNIT_PATTERN.match(unit) or unit in FORBIDDEN_UNITS:
         raise BridgeHealthError("unsupported bridge unit")
     if not config.startswith("/") or not config.endswith(".yml"):
