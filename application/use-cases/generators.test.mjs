@@ -107,3 +107,24 @@ test('the operator view shows each saved tier, the island its owner holds, and t
   assert.equal(view.liveClaims, 1);
   assert.deepEqual(view.owners, [{ playerId: 'p', name: 'Pat', tier: 2, run: 1, slot: 4, factRun: 1, factSlot: 4, ownedSlots: [4], appliedTiers: [2] }]);
 });
+
+test('generators in an expedition copy roll at the miner\'s tier; nobody without an island gets ore', async () => {
+  const { instanceCentre } = await import('../../domain/expeditions/instance-pool.js');
+  const { generators, state } = setup();
+  const inCopy = { ...spot(4), position: { ...instanceCentre(3), y: 40 } };
+  assert.equal(generators.shouldWatch(inCopy), false, 'nobody named as the miner');
+  assert.equal(generators.shouldWatch({ ...inCopy, minerId: 'p' }), true);
+  assert.equal(generators.shouldWatch({ ...inCopy, minerId: 'stranger' }), false, 'no island, no generator');
+  assert.equal(generators.shouldWatch({ ...inCopy, minerId: 'p', dimensionId: 'minecraft:nether' }), false);
+
+  const where = { position: inCopy.position, dimensionId: 'minecraft:overworld' };
+  state.roll = 0.99;
+  assert.equal(generators.formed({ ...where, minerId: 'p' }), M('iron_ore'), 'tier 1 tops out at iron');
+  assert.equal(generators.formed({ ...where, minerId: 'stranger' }), null);
+  assert.equal(generators.formed(where), null);
+
+  state.carried = { [M('cobblestone')]: 256, [M('coal')]: 32, [M('iron_ingot')]: 16 };
+  generators.upgrade('p');
+  state.roll = 0.999;
+  assert.equal(generators.formed({ ...where, minerId: 'p' }), M('copper_ore'), 'the miner\'s upgrade goes with them');
+});

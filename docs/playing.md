@@ -80,7 +80,8 @@ any of them for a page with the address.
 The **Skyblock** page shows your mode, island day, how many islands are built,
 and your milestones. Your **island day** counts only the Minecraft days you actually
 play on your islands: it stops while you are offline, and a fresh start begins again
-at Day 1. Hardcore days count the same way. From it you can open:
+at Day 1. A night slept through counts too (main 0.1.17): the day follows the sky, so
+sleeping moves you on to the next day. Hardcore days count the same way. From it you can open:
 
 - **Display Settings.** Choose what shows above your hotbar: coordinates, island
   day, and dimension, in one line or stacked, in three colours, at three refresh

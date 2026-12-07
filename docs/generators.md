@@ -12,7 +12,7 @@ Everything in the **`gumdum_skyblock_generators`** add-on. Open it from the
 | ⛏️ **What it does** | Your cobblestone generator sometimes makes **ore** instead of cobblestone |
 | 📈 **Tiers** | 5 tiers; each one adds better ores |
 | 💰 **Upgrades** | Paid with items from your inventory, from the Realm Book |
-| 🏝️ **Where** | On your own islands. Your team gets your odds too. |
+| 🏝️ **Where** | On your own islands (your team gets your odds too), and in your expedition copies |
 
 ## 🧱 How it works
 
@@ -28,8 +28,11 @@ Everything in the **`gumdum_skyblock_generators`** add-on. Open it from the
   the gap never turns into ore.
 - **🛡️ Your generator, your odds:** the odds come from the island owner's tier.
   Your team can mine your generator and get the same odds.
+- **🧭 In an expedition:** a generator you build in one of your team's expedition
+  copies (beside a Village iron farm, say) makes ore too, at the tier of whoever
+  mines it, on their current run (generators 0.1.5). Your upgrades go with you.
 - **🌍 Where it is plain cobblestone:** the lobby, retired (locked) islands,
-  the Nether, and the End.
+  the Nether, and the End, and for anyone mining without an island of their own.
 - **☠️ Hardcore:** your tier belongs to the run, like challenges. A Hardcore
   restart starts again at tier 1.
 - **📣 Shout-out:** reaching tier 5 is announced in chat and on Discord.

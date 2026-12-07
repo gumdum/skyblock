@@ -1,6 +1,7 @@
 // Composition root and pack entry point for gumdum_skyblock_generators: cobblestone and stone
-// generators on your islands sometimes make ore, with better odds at each of five tiers, upgraded
-// from their own page in the Gumdum Realm Book. Owners and runs come from gumdum_skyblock_main.
+// generators on your islands and in your expedition copies sometimes make ore, with better odds at
+// each of five tiers, upgraded from their own page in the Gumdum Realm Book. Owners and runs come
+// from gumdum_skyblock_main.
 //
 // Stable Bedrock scripts have no "block formed" event, so when a player mines a generator block
 // the add-on watches that one spot until a new block forms there by itself.
@@ -148,8 +149,9 @@ function start() {
           return undefined;
         }
       });
-      if (generators.shouldWatch({ brokenTypeId, neighbourTypes, position: { x, y, z }, dimensionId: dimension.id })) {
-        watches.set(keyOf(dimension.id, { x, y, z }), { dimension, location: { x, y, z }, minedAt: system.currentTick });
+      const minerId = event.player?.id ?? null;
+      if (generators.shouldWatch({ brokenTypeId, neighbourTypes, position: { x, y, z }, dimensionId: dimension.id, minerId })) {
+        watches.set(keyOf(dimension.id, { x, y, z }), { dimension, location: { x, y, z }, minedAt: system.currentTick, minerId });
         counts.watched += 1;
       }
     } catch (error) {
@@ -188,7 +190,7 @@ function start() {
       }
       counts.formed += 1;
       try {
-        const ore = generators.formed({ position: watch.location, dimensionId: watch.dimension.id });
+        const ore = generators.formed({ position: watch.location, dimensionId: watch.dimension.id, minerId: watch.minerId });
         if (ore) {
           block.setType(ore);
           counts.ores[ore] = (counts.ores[ore] ?? 0) + 1;

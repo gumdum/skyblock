@@ -158,7 +158,8 @@ and build challenges count placed blocks through the `surroundings` port.
 Ore generators (`domain/generators/`) keep each island owner's tier per run. Stable
 scripts have no "block formed" event, so when a player mines cobblestone or stone
 that touches lava and water, the add-on watches that spot for up to 100 ticks and
-rolls the owner's odds when a block forms there by itself (on BDS 1.26.66.1 it
+rolls the owner's odds when a block forms there by itself (in an expedition copy,
+which no archipelago claims, the miner's own tier on their current run) (on BDS 1.26.66.1 it
 formed 23 to 30 ticks after mining). A block that appears sooner than 10 ticks,
 or one a player places, is left alone. Its extra ports live in
 `application/ports/generator-ports.js`, so adding them did not change what the

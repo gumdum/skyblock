@@ -2,12 +2,12 @@
   "format_version": 2,
   "header": {
     "name": "gumdum_skyblock_generators BP",
-    "description": "Gumdum Skyblock Ore Generators: cobblestone generators on your islands sometimes make ore, with five upgradeable tiers in the Gumdum Realm Book. Needs gumdum_skyblock_main.",
+    "description": "Gumdum Skyblock Ore Generators: cobblestone generators on your islands and in your expedition copies sometimes make ore, with five upgradeable tiers in the Gumdum Realm Book. Needs gumdum_skyblock_main.",
     "uuid": "7fe948ee-90ae-4a7d-af2f-068bd4f8f288",
     "version": [
       0,
       1,
-      4
+      5
     ],
     "min_engine_version": [
       1,
@@ -23,7 +23,7 @@
       "version": [
         0,
         1,
-        4
+        5
       ],
       "entry": "scripts/presentation/composition/generators/main.js"
     }
