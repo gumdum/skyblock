@@ -26,11 +26,14 @@
 //   companion -> main    HUD_SEGMENT        { playerId, source, text }  (one line on main's
 //                                           on-screen display; dropped after HUD_SEGMENT_MAX_AGE_TICKS)
 //   player -> main       BOOK_OPEN          'open'      (a companion page's Back button)
+//   player -> main       GO_HOME            'home'      (Visit Islands' My Island button: main sends
+//                                           the player home by its own Survival-only rule, as
+//                                           /skyblock:home does; since 1.6.0)
 //
 // Facts and segments are only trusted from script (source type Server, no source entity), never
 // from a player running /scriptevent.
 
-export const COMPANION_CONTRACT_REVISION = '1.5.0';
+export const COMPANION_CONTRACT_REVISION = '1.6.0';
 export const PLAYER_FACT_ROUTE = 'gumdum_skyblock:player_fact';
 export const ARCHIPELAGO_FACT_ROUTE = 'gumdum_skyblock:archipelago_fact';
 export const TEAM_FACT_ROUTE = 'gumdum_skyblock:team_fact';
@@ -41,6 +44,7 @@ export const EXPEDITION_FACT_ROUTE = 'gumdum_skyblock:expedition_fact';
 export const FACTS_REQUEST_ROUTE = 'gumdum_skyblock:facts_request';
 export const HUD_SEGMENT_ROUTE = 'gumdum_skyblock:hud_segment';
 export const BOOK_OPEN_ROUTE = 'gumdum_skyblock:book_open';
+export const GO_HOME_ROUTE = 'gumdum_skyblock:go_home';
 export const HUD_SEGMENT_MAX_AGE_TICKS = 60;
 export const HUD_SEGMENT_MAX_LENGTH = 120;
 

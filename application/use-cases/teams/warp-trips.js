@@ -20,10 +20,12 @@ export function createWarpTrips({ visits }) {
     }
   }
 
-  // Starts the warm-up; throws a readable DomainError when the warp is not allowed.
-  function request({ playerId, ownerId, position, now }) {
-    checkCooldown(playerId, now);
+  // Starts the warm-up; throws a readable DomainError when the warp is not allowed. Warps leave
+  // from an island; standing still through the warm-up keeps the player there.
+  function request({ playerId, ownerId, position, dimensionId, now }) {
     visits.warpTo({ playerId, ownerId });
+    visits.checkStart({ position, dimensionId });
+    checkCooldown(playerId, now);
     warmups.set(playerId, startWarmup({ ownerId, position, now }));
   }
 

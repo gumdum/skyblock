@@ -1,6 +1,6 @@
 // Composition root and pack entry point: builds the adapters, wires them into the use cases,
 // and starts the background loops once the world has loaded.
-import { world, system, BlockVolume, GameMode, ItemStack, ItemLockMode, CommandPermissionLevel, CustomCommandStatus } from '@minecraft/server';
+import { world, system, BlockPermutation, BlockVolume, GameMode, ItemStack, ItemLockMode, CommandPermissionLevel, CustomCommandStatus } from '@minecraft/server';
 import { ActionFormData, ModalFormData, MessageFormData } from '@minecraft/server-ui';
 
 import { ADDON_VERSION } from './version.js';
@@ -80,7 +80,7 @@ function createRuntime() {
     archipelagos,
     slots: createSlotCounter(store, archipelagos),
     areaLoader: createTickingAreaLoader({ dimension: overworld, log }),
-    blockWriter: createBlockWriter({ dimension: overworld, BlockVolume, log }),
+    blockWriter: createBlockWriter({ dimension: overworld, BlockVolume, BlockPermutation, log }),
     players: createPlayerGateway({ world, overworld, log }),
     clock: createWorldClock({ world, system }),
     reporter: createConsoleReporter(),
@@ -234,7 +234,6 @@ function createRuntime() {
     settings,
     registry,
     onModeChosen,
-    onGoHome: goHome,
     onHardcore,
     onStartOver,
     viewing,

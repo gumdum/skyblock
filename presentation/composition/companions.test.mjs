@@ -146,23 +146,23 @@ test('visitors warp to an open island, get kicked and banned, and teams chat', a
   // Lee's home island is built (and Lee moved onto it) before she warps anywhere.
   await until(() => lee.messages.some(text => plain(text).includes('Welcome home')), 6000);
 
-  // Pat stands on solid ground and sets the warp: book -> Visit Islands -> Your Island -> Set Warp Here.
+  // Pat stands on solid ground and sets the warp: book -> Visit Islands -> Manage Your Island -> Set Warp Here.
   const spot = standingBlocks(pat.location);
   fake.blocks.set(`${spot.floor.x},${spot.floor.y},${spot.floor.z}`, 'minecraft:stone');
   fake.blocks.set(`${spot.feet.x},${spot.feet.y},${spot.feet.z}`, 'minecraft:air');
   fake.blocks.set(`${spot.head.x},${spot.head.y},${spot.head.z}`, 'minecraft:air');
   const warpSpot = { ...pat.location };
   lee.isOnGround = true;
-  fake.formAnswers.push(hub('Visit Islands'), { selection: 0 }, { selection: 0 }, 'close');
+  fake.formAnswers.push(hub('Visit Islands'), { selection: 1 }, { selection: 0 }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes('Warp set')));
 
-  // Lee: book -> Visit Islands -> (Your Island, then) Pat's Island, and stands still.
-  fake.formAnswers.push(hub('Visit Islands'), { selection: 1 });
+  // Lee: book -> Visit Islands -> (My Island, Manage Your Island, then) Pat's Island, and stands still.
+  fake.formAnswers.push(hub('Visit Islands'), { selection: 2 });
   openBook(lee);
   await until(() => lee.messages.some(text => plain(text).includes("Warping to Pat's island")));
   const visitPage = fake.shownForms.findLast(form => form.player === 'Lee' && form.title.includes('Visit Islands'));
-  assert.deepEqual(visitPage.parts.filter(part => part.type === 'button').map(part => plain(part.args[0]).split('\n')[0]), ['Your Island', "Pat's Island", 'Back']);
+  assert.deepEqual(visitPage.parts.filter(part => part.type === 'button').map(part => plain(part.args[0]).split('\n')[0]), ['My Island', 'Manage Your Island', "Pat's Island", 'Back']);
   await until(() => lee.messages.some(text => plain(text).includes("Welcome to Pat's island")), 200);
   assert.ok(Math.abs(lee.location.x - warpSpot.x) < 0.01 && Math.abs(lee.location.z - warpSpot.z) < 0.01);
   assert.equal(lee.lastEffect.id, 'slow_falling');
@@ -172,14 +172,27 @@ test('visitors warp to an open island, get kicked and banned, and teams chat', a
   fake.world.beforeEvents.playerBreakBlock.fire(visiting);
   assert.equal(visiting.cancel, true, 'visitors cannot build');
 
-  // Pat: book -> Visit Islands -> Your Island -> Visitors -> Lee -> Kick.
-  fake.formAnswers.push(hub('Visit Islands'), { selection: 0 }, { selection: 3 }, { selection: 0 }, { selection: 1 }, 'close');
+  // Pat: book -> Visit Islands -> Manage Your Island -> Visitors -> Lee -> Kick.
+  fake.formAnswers.push(hub('Visit Islands'), { selection: 1 }, { selection: 3 }, { selection: 0 }, { selection: 1 }, 'close');
   openBook(pat);
   await until(() => plain(lee.messages.at(-1)).includes('sent you back to the lobby'));
   assert.deepEqual(lee.location, { x: 0.5, y: 64, z: 0.5 });
 
-  // Pat: book -> Visit Islands -> Your Island -> Ban a Player -> Lee; then Lee bridges back in.
-  fake.formAnswers.push(hub('Visit Islands'), { selection: 0 }, { selection: 4 }, { formValues: [undefined, 0] }, 'close');
+  // From the lobby Lee cannot warp (Gumdum, 2026-12-07: visit an island from an island), and
+  // My Island takes her home from anywhere: book -> Visit Islands -> (My Island, Return, Manage
+  // Your Island, then) Pat's Island; then book -> Visit Islands -> My Island.
+  fake.formAnswers.push(hub('Visit Islands'), { selection: 3 });
+  openBook(lee);
+  await until(() => lee.messages.some(text => plain(text).includes('Warps leave from an island')));
+  assert.deepEqual(lee.location, { x: 0.5, y: 64, z: 0.5 }, 'no warm-up started');
+  fake.formAnswers.push(hub('Visit Islands'), { selection: 0 });
+  openBook(lee);
+  await until(() => plain(lee.messages.at(-1) ?? '').includes('Home sweet home'));
+  assert.ok(Math.hypot(lee.location.x, lee.location.z) > 500, 'home on her own island');
+  lee.location = { x: 0.5, y: 64, z: 0.5 };
+
+  // Pat: book -> Visit Islands -> Manage Your Island -> Ban a Player -> Lee; then Lee bridges back in.
+  fake.formAnswers.push(hub('Visit Islands'), { selection: 1 }, { selection: 4 }, { formValues: [undefined, 0] }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes("Lee is banned from Pat's island")));
   lee.location = { ...warpSpot };
@@ -346,7 +359,11 @@ test('a player travels to Expedition Island, opens a gate with challenges, and r
   assert.ok(near(sam.location, ISLAND_ARRIVAL));
   const island = fake.world.getDimension().getBlock({ x: 0, y: 63, z: -48 });
   assert.equal(island?.typeId, 'minecraft:sea_lantern', 'the island was built at startup');
-  const signed = [...fake.signs.values()];
+  // Only Expedition Island's signs (within its walls); home islands carry welcome signs of their own.
+  const signed = [...fake.signs.entries()].filter(([at]) => {
+    const [x, , z] = at.split(',').map(Number);
+    return Math.abs(x) <= 30 && Math.abs(z + 48) <= 30;
+  }).map(([, sign]) => sign);
   assert.equal(signed.length, 16, 'a sign over every gate');
   assert.ok(signed.some(sign => plain(sign.text).startsWith('Dungeon')) && signed.every(sign => sign.waxed));
 

@@ -15,6 +15,7 @@ const ICON = Object.freeze({
   chat: 'textures/items/book_writable',
   warp: 'textures/items/ender_pearl',
   back: 'textures/items/ender_eye',
+  home: 'textures/items/bed_red',
   lock: 'textures/ui/lock',
   kick: 'textures/items/feather',
   ban: 'textures/blocks/barrier',
@@ -22,7 +23,7 @@ const ICON = Object.freeze({
 });
 const WARMUP_SECONDS = Math.round(WARMUP_TICKS / 20);
 
-// controls: { startWarp(player, ownerId), startReturn(player), hasReturn(player), kick(player, ownerId, target), ban(player, ownerId, target),
+// controls: { startWarp(player, ownerId), startReturn(player), goHome(player), hasReturn(player), kick(player, ownerId, target), ban(player, ownerId, target),
 //             sendChat(player, text), groundOf(player), presence() }
 export function createTeamsForms({ ui, forms, system, world, visits, controls, module }) {
   const { ActionFormData, ModalFormData, MessageFormData } = ui;
@@ -61,10 +62,12 @@ export function createTeamsForms({ ui, forms, system, world, visits, controls, m
     const isOnline = ownerId => world.getPlayers().some(other => other.id === ownerId);
     const list = visits.visitList(player.id, isOnline);
     const canReturn = Boolean(controls.hasReturn?.(player));
+    const canGoHome = visits.mayGoHome(player.id);
     const buttons = [
+      ...(canGoHome ? [{ label: '§lMy Island§r\n§8Go home', icon: ICON.home, run: () => controls.goHome(player) }] : []),
       ...(canReturn ? [{ label: '§lReturn§r\n§8Back to where you warped from', icon: ICON.back, run: () => controls.startReturn(player) }] : []),
       ...(managed ? [{
-        label: `§l${managed === player.id ? 'Your Island' : `${visits.ownerNameOf(managed)}'s Island`}§r\n§8Warp, visitors, bans`,
+        label: `§lManage ${managed === player.id ? 'Your Island' : `${visits.ownerNameOf(managed)}'s Island`}§r\n§8Warp, visitors, bans`,
         icon: ICON.manage,
         run: () => islandPage(player, managed),
       }] : []),
@@ -79,8 +82,11 @@ export function createTeamsForms({ ui, forms, system, world, visits, controls, m
     const body = [
       '§fVisit other islands.',
       `§7Pick an island, then stand still for ${WARMUP_SECONDS} seconds to warp there.`,
+      '§7Warps leave from an island, not from the lobby, Expedition Island, or an expedition.',
       '§7Visitors can look around but cannot build or open anything.',
-      canReturn ? '§7Press §fReturn§7 to go back to where you warped from, or §f/skyblock:home§7 to go home.' : '§7Survival players head back with §f/skyblock:home§7.',
+      canGoHome
+        ? (canReturn ? '§fMy Island§7 takes you home from anywhere; §fReturn§7 goes back to where you warped from.' : '§fMy Island§7 takes you home from anywhere.')
+        : (canReturn ? '§7Press §fReturn§7 to go back to where you warped from.' : '§7Hardcore islanders find their own way home.'),
       '',
       list.length ? `§7Open islands  §f${list.length}` : '§8No open islands have a warp yet.',
     ].join('\n');

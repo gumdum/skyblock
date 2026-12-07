@@ -12,7 +12,6 @@ const ICON = Object.freeze({
   settings: 'textures/ui/settings_glyph_color_2x',
   hardcore: 'textures/items/totem',
   survival: 'textures/blocks/sapling_oak',
-  home: 'textures/items/bed_red',
   milestones: 'textures/items/emerald',
   guide: 'textures/items/book_writable',
   help: 'textures/items/paper',
@@ -36,7 +35,7 @@ const SPEED_LABELS = { smooth: 'Smooth · 0.5 s', balanced: 'Balanced · 1 s', r
 const TOTAL_MILESTONES = BIOME_THEMES.length + 1 + ITEM_MILESTONES.length + HARDCORE_STREAKS.length;
 
 export function createRealmBookForms({
-  ui, forms, system, journey, modes, settings, registry, onModeChosen, onGoHome, onHardcore, onStartOver, viewing = null, onViewIslands = null, log,
+  ui, forms, system, journey, modes, settings, registry, onModeChosen, onHardcore, onStartOver, viewing = null, onViewIslands = null, log,
 }) {
   const { ActionFormData, ModalFormData, MessageFormData } = ui;
   const later = fn => system.run(fn);
@@ -147,7 +146,6 @@ export function createRealmBookForms({
       status.mode === PlayMode.HARDCORE
         ? { label: `§l§c${HARDCORE_MARK} Hardcore§r\n§8No way back. That's the point.`, icon: ICON.hardcore, run: () => openHardcoreInfo(player) }
         : { label: '§lGame Mode§r\n§8Survival · go Hardcore?', icon: ICON.hardcore, run: () => confirmHardcore(player, false) },
-      ...(status.mode === PlayMode.SURVIVAL ? [{ label: '§lGo Home§r\n§8Back to your home island', icon: ICON.home, run: () => onGoHome(player) }] : []),
       { label: '§lMilestones§r\n§8Islands reached & firsts', icon: ICON.milestones, run: () => openMilestones(player) },
       { label: '§lHow to Play§r\n§8Tips for surviving the sky', icon: ICON.guide, run: () => openGuide(player) },
       { label: '§lStart Over§r\n§8Retire these islands, begin again', icon: ICON.startOver, run: () => confirmStartOver(player) },
@@ -223,7 +221,7 @@ export function createRealmBookForms({
         '',
         '§f• §7One life. Die, and these islands are lost for good:',
         '§7  you start over on a brand-new one.',
-        '§f• §7No Go Home teleport.',
+        '§f• §7No teleport home (My Island in Visit Islands is Survival only).',
         `§f• §7Your name carries the §c${HARDCORE_MARK}§7 and your streak shows on screen.`,
         '',
         starting ? '§8You can always move up to Hardcore later.' : '§8There is no way back to Survival for this island.',
@@ -378,7 +376,7 @@ export function createRealmBookForms({
         `§7• Every biome island has its own blocks, trees and animals. Find all ${BIOME_THEMES.length}.`,
         '',
         '§6Commands',
-        '§7• §f/skyblock:home§7  back home (Survival)',
+        '§7• §f/skyblock:home§7  back home (Survival; also My Island in Visit Islands)',
         '§7• §f/skyblock:hardcore§7  go Hardcore',
         '§7• §f/skyblock:book§7  get a new Realm Book',
       ].join('\n'))

@@ -19,15 +19,16 @@
    there automatically, and it becomes your respawn point.
 3. Over the next few minutes, 21 biome islands appear around you, closest first.
 
-Your home island has one oak tree and nothing else. Everything you need is out
-there: bridge to it.
+Your home island has one oak tree and two welcome signs, and nothing else ("Welcome to
+Gumdum.com Skyblock!" and "For water and lava, bridge out to an island!"; islands built
+before main 0.1.16 have no signs). Everything you need is out there: bridge to it.
 
 ## Survival and Hardcore
 
 | | Survival | Hardcore ☠ |
 |---|---|---|
 | When you die | You respawn on your home island | Your islands are gone; you start on brand-new ones |
-| Go Home teleport | Yes (`/skyblock:home`) | No |
+| Go home teleport | Yes (Visit Islands → **My Island**, or `/skyblock:home`) | No |
 | Warps to other islands | Yes | No |
 | Marker | None | ☠ before your name, a ☠ day streak on screen, and hardcore hearts |
 | Can switch | Up to Hardcore, any time | Never back to Survival |
@@ -85,7 +86,6 @@ at Day 1. Hardcore days count the same way. From it you can open:
   day, and dimension, in one line or stacked, in three colours, at three refresh
   speeds. Coordinates and island day are on by default.
 - **Game Mode.** Go Hardcore, or see how long you have lasted.
-- **Go Home** (Survival only).
 - **Milestones.** Your progress list (below).
 - **How to Play.** A short in-game guide.
 - **Start Over.** Begin again on brand-new islands (above), whenever you like.
@@ -148,10 +148,16 @@ Open the Realm Book → **Island Team**.
 
 Open the Realm Book → **Visit Islands**.
 
+- **My Island.** The first button takes you home to your own island from anywhere,
+  at once (Survival only; it moved here from the Skyblock page in main 0.1.16).
+  `/skyblock:home` does the same.
 - **Warp to an island.** The list shows open islands that have a warp, owners who
   are online first. Pick one and stand still for 3 seconds (moving or getting hurt
   cancels it). You arrive with a few seconds of slow falling. Warps have a
-  10-second cooldown. Head home with `/skyblock:home`.
+  10-second cooldown.
+- **Warps leave from an island.** You must be standing on an island (yours or
+  anyone's still in play) to warp. From the lobby, Expedition Island, an
+  expedition, the Nether, or the End, go home with **My Island** first.
 - **Return.** After a warp, **Return** at the top of Visit Islands takes you back
   to the exact spot you warped from, after the same stand-still countdown and
   cooldown. It works once per warp, as long as that spot is the lobby or an
@@ -159,12 +165,12 @@ Open the Realm Book → **Visit Islands**.
   the spot has been built over, you are put back where you started. Warping again
   while you are on the island you warped to keeps the spot from before. The spot is
   forgotten when the server restarts.
-- **Hardcore players cannot use warps**, the same way they have no Go Home. They
+- **Hardcore players cannot use warps**, the same way they have no My Island. They
   can still be visited and invite friends onto their team.
 - **Visitors look, but do not touch.** They cannot build, break, or open anything.
 - **Your island's warp.** Stand where visitors should land (on solid ground, with
-  room above you, on your own current islands) and press **Your Island → Set Warp
-  Here**. The owner and co-owners can set or remove it. If the floor under a warp
+  room above you, on your own current islands) and press **Manage Your Island → Set
+  Warp Here**. The owner and co-owners can set or remove it. If the floor under a warp
   disappears or the spot gets blocked, a visitor arriving there is sent back and
   the warp is removed.
 - **Open or closed.** Islands are open by default. The owner can close theirs: it
@@ -177,7 +183,7 @@ Open the Realm Book → **Visit Islands**.
 - **Nobody gets a free ride.** Hardcore visitors are never sent to the lobby (they
   walk, like always), and nobody is moved while falling. Players in Creative or
   Spectator are left alone. None of them can build or open anything on your island.
-- The Your Island button manages the island you are standing on if you are its
+- The Manage Your Island button manages the island you are standing on if you are its
   owner or co-owner, and otherwise your own.
 
 ## Team chat
@@ -301,7 +307,7 @@ Hardcore players get normal hearts and the Realm Book shows without its picture.
 | Command | What it does |
 |---|---|
 | `/skyblock:book` | Gives you a new Realm Book and opens it |
-| `/skyblock:home` | Teleports you home (Survival only) |
+| `/skyblock:home` | Teleports you home (Survival only; the same as Visit Islands → My Island) |
 | `/skyblock:teamchat "message"` | Sends a message to your team (short form `/teamchat`) |
 | `/skyblock:hardcore` | Starts the switch to Hardcore (asks you to confirm) |
 

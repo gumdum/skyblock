@@ -18,6 +18,13 @@ export const HOME_THEME = Object.freeze({
   pools: [],
   mobs: [],
   provides: ['sapling:oak'],
+  // Gumdum, 2026-12-07: "Welcome to Gumdum.com Skyblock! To get water and lava bridge out to an
+  // island!" One sign holds four short lines, so the words go on two signs side by side, read
+  // left to right from the spawn.
+  signs: Object.freeze([
+    'Welcome to\nGumdum.com\nSkyblock!',
+    'For water\nand lava,\nbridge out to\nan island!',
+  ]),
 });
 
 // ring: 'inner' themes always sit in the inner ring because a bare start depends on them.

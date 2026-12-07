@@ -6,6 +6,8 @@
 //   { op: 'block', at: {x,y,z}, block }
 //   { op: 'feature', at: {x,y,z}, name, fallbackBlock }
 //   { op: 'entity', at: {x,y,z}, type, event? }   (event: the spawn event, e.g. a frog's colour)
+//   { op: 'standing_sign', at: {x,y,z}, block, direction, text }   (direction: ground_sign_direction,
+//                                           0 to 15, sixteenths of a turn from facing south)
 import { islandColumns } from './island-shape.js';
 import { treeBlocks, TREE_FOOTPRINT } from './tree-shapes.js';
 import { themeById } from './biome-themes.js';
@@ -24,6 +26,10 @@ export const FALLING_BLOCKS = Object.freeze(new Set([
 ]));
 const SUPPORT_FALLBACK = 'minecraft:stone';
 const SUBSURFACE_DEPTH = 3;
+// Spruce, like Expedition Island's signs; Bedrock's oak standing sign has an older id.
+const STANDING_SIGN = 'minecraft:spruce_standing_sign';
+// How far from the island's centre (where the player spawns) its signs stand.
+const SIGN_DISTANCE = [2, 3.3];
 
 const key = (x, z) => `${x},${z}`;
 const NEIGHBOURS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -233,6 +239,15 @@ export function buildIslandBlueprint({ archipelagoCenter, island }) {
 
   const freeSurface = () => random.shuffle(interior.filter(c => !occupied.has(key(c.x, c.z)) && !poolCells.has(key(c.x, c.z))));
 
+  // Signs (the home island's welcome): side by side, a few steps from the spawn, facing it.
+  if (theme.signs?.length) {
+    const placed = placeSigns({ signs: theme.signs, columns, occupied, poolCells, nearLiquid, filled: filledBlocks(steps), cx, cz, random });
+    for (const sign of placed) {
+      steps.push(sign);
+      occupied.add(key(sign.at.x, sign.at.z));
+    }
+  }
+
   // Single standing blocks (bee nest, melons).
   for (const item of theme.blocks ?? []) {
     const count = random.int(item.count[0], item.count[1]);
@@ -333,11 +348,47 @@ export function buildIslandBlueprint({ archipelagoCenter, island }) {
   });
 }
 
-// The open spot nearest the centre with solid ground below and two free blocks above.
-function findSpawn(steps, columns, cx, cy, cz) {
+// The standing-sign direction (0 to 15) for a sign whose front faces (fx, fz): 0 faces south (+z),
+// 4 west, 8 north, 12 east.
+export function signDirectionFacing(fx, fz) {
+  const sixteenths = Math.round((Math.atan2(-fx, fz) * 8) / Math.PI);
+  return ((sixteenths % 16) + 16) % 16;
+}
+
+// A row of signs, left to right as seen from the centre, on free level ground SIGN_DISTANCE from
+// it, each facing back towards it. Empty when the island has no room for the whole row.
+// filled: blocks already planned, so a sign never shares its block with a low branch or leaves.
+function placeSigns({ signs, columns, occupied, poolCells, nearLiquid, filled, cx, cz, random }) {
+  const usable = column => column && !column.pool && !occupied.has(key(column.x, column.z))
+    && !poolCells.has(key(column.x, column.z)) && !nearLiquid.has(key(column.x, column.z))
+    && !filled.has(`${column.x},${column.top + 1},${column.z}`);
+  const starts = random.shuffle([...columns.values()].filter(column => {
+    const distance = Math.hypot(column.x - cx, column.z - cz);
+    return usable(column) && distance >= SIGN_DISTANCE[0] && distance <= SIGN_DISTANCE[1];
+  }));
+  for (const first of starts) {
+    const dx = first.x - cx;
+    const dz = first.z - cz;
+    // Looking out from the centre along the nearer axis; the row runs to the viewer's right.
+    const out = Math.abs(dx) >= Math.abs(dz) ? { x: Math.sign(dx), z: 0 } : { x: 0, z: Math.sign(dz) };
+    const right = { x: -out.z, z: out.x };
+    const row = signs.map((_, index) => columns.get(key(first.x + right.x * index, first.z + right.z * index)));
+    if (!row.every(column => usable(column) && column.top === first.top && Math.hypot(column.x - cx, column.z - cz) >= SIGN_DISTANCE[0])) {
+      continue;
+    }
+    const direction = signDirectionFacing(-out.x, -out.z);
+    return row.map((column, index) => ({
+      op: 'standing_sign', at: { x: column.x, y: column.top + 1, z: column.z }, block: STANDING_SIGN, direction, text: signs[index],
+    }));
+  }
+  return [];
+}
+
+// "x,y,z" of every block the steps so far leave filled (single-column fills, as planned here).
+function filledBlocks(steps) {
   const filled = new Set();
   for (const step of steps) {
-    if (step.op === 'block' && step.block !== AIR) {
+    if (step.op === 'standing_sign' || (step.op === 'block' && step.block !== AIR)) {
       filled.add(`${step.at.x},${step.at.y},${step.at.z}`);
     } else if (step.op === 'fill' && step.block !== AIR) {
       for (let y = step.from.y; y <= step.to.y; y += 1) {
@@ -345,6 +396,12 @@ function findSpawn(steps, columns, cx, cy, cz) {
       }
     }
   }
+  return filled;
+}
+
+// The open spot nearest the centre with solid ground below and two free blocks above.
+function findSpawn(steps, columns, cx, cy, cz) {
+  const filled = filledBlocks(steps);
   const candidates = [...columns.values()]
     .filter(column => !column.pool)
     .sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz));

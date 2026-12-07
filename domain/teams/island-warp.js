@@ -88,8 +88,28 @@ export function checkMayWarp(player) {
   }
 }
 
+// Whether Visit Islands offers My Island (going home) to a player: Survival islanders only, the
+// same as main's home rule (Gumdum, 2026-12-07: Go Home moved from the Realm Book's Skyblock page
+// to Visit Islands -> My Island). Main still decides when the player presses it.
+export function mayGoHome(player) {
+  return Boolean(player?.active) && player.mode === 'survival';
+}
+
+// Warps leave from an island (Gumdum, 2026-12-07: "they have to visit an island from an island";
+// a warp from an expedition left Return pointing somewhere it could never go back to). The player
+// must stand in the overworld square of an archipelago still in play: not the lobby or Expedition
+// Island (both in the lobby's square), not an expedition copy, not another dimension. My Island
+// (going home) works from anywhere, so nobody is stranded.
+// claim: main's archipelago fact for the square under the player, or null.
+export function checkWarpStart({ position, dimensionId, claim }) {
+  const slot = claimSlotAt(position, dimensionId);
+  if (slot === null || !claim || claim.slot !== slot || !claim.ownerId || claim.retired) {
+    throw new DomainError('warp_not_from_island', 'Warps leave from an island. Go home with My Island first, then warp from there.');
+  }
+}
+
 // Whether a viewer may warp to an island: open (or the viewer is on its team), with an active warp,
-// and the viewer not banned. Your own island is reached with /skyblock:home instead.
+// and the viewer not banned. Your own island is reached with My Island (going home) instead.
 export function warpTarget({ viewerId, claim, roster, settings }) {
   if (!claim || claim.ownerId === viewerId) {
     return null;

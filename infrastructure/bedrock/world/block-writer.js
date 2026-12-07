@@ -7,7 +7,7 @@ function isUnloadedError(error) {
   return /unloaded/i.test(text);
 }
 
-export function createBlockWriter({ dimension, BlockVolume, log }) {
+export function createBlockWriter({ dimension, BlockVolume, BlockPermutation = null, log }) {
   const warned = new Set();
 
   function warnOnce(id, text) {
@@ -78,6 +78,21 @@ export function createBlockWriter({ dimension, BlockVolume, log }) {
       case 'entity':
         // Kept for good, so fish in a pool do not despawn while the owner is away.
         return guard(step.at, () => dimension.spawnEntity(step.type, step.at, { initialPersistence: true, ...(step.event ? { spawnEvent: step.event } : {}) }), step.type);
+      case 'standing_sign':
+        // A free-standing sign turned to step.direction, then its text, waxed so nobody edits it.
+        if (!BlockPermutation) {
+          warnOnce('standing_sign', 'No BlockPermutation given; signs are skipped.');
+          return WriteResult.SKIPPED;
+        }
+        return guard(step.at, () => {
+          dimension.setBlockPermutation(step.at, BlockPermutation.resolve(step.block, { ground_sign_direction: step.direction }));
+          const sign = dimension.getBlock(step.at)?.getComponent('minecraft:sign');
+          if (!sign) {
+            throw new Error(`no sign at ${step.at.x} ${step.at.y} ${step.at.z} to write on`);
+          }
+          sign.setText(step.text);
+          sign.setWaxed(true);
+        }, step.block);
       default:
         warnOnce(`op:${step.op}`, `Unknown build step ${step.op}`);
         return WriteResult.SKIPPED;

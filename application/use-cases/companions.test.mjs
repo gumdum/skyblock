@@ -148,6 +148,7 @@ test('visits: the team is told once when its owner\'s islands retire, never for 
 });
 
 const SAFE = { floor: 'solid', feet: 'air', head: 'air' };
+const OVERWORLD = 'minecraft:overworld';
 const at = (slot, extra = {}) => ({ ...slotCenter(slot), y: 66, ...extra });
 const standing = (playerId, slot, extra = {}) => ({ playerId, name: playerId, position: at(slot), dimensionId: 'minecraft:overworld', onGround: true, exempt: false, ...extra });
 
@@ -203,30 +204,53 @@ test('visits: closed islands and bans keep visitors out, and joining the team li
 test('warp trips: cooldown, warm-up, cancelling, and an unsafe arrival removes the warp', () => {
   const visits = visitsFixture();
   const trips = createWarpTrips({ visits });
-  const here = { x: 0, y: 64, z: 0 };
-  assert.throws(() => trips.request({ playerId: 'guest', ownerId: 'owner', position: here, now: 0 }), { code: 'warp_gone' }, 'no warp yet');
+  const here = at(7); // on Gus's own island: warps leave from an island
+  assert.throws(() => trips.request({ playerId: 'guest', ownerId: 'owner', position: here, dimensionId: OVERWORLD, now: 0 }), { code: 'warp_gone' }, 'no warp yet');
   visits.setWarp({ actorId: 'owner', ownerId: 'owner', position: at(4), yaw: 0, dimensionId: 'minecraft:overworld', ground: SAFE });
-  trips.request({ playerId: 'guest', ownerId: 'owner', position: here, now: 0 });
+  trips.request({ playerId: 'guest', ownerId: 'owner', position: here, dimensionId: OVERWORLD, now: 0 });
   assert.deepEqual(trips.advance(() => here, WARMUP_TICKS - 1), []);
   const [go] = trips.advance(() => here, WARMUP_TICKS);
   assert.equal(go.step, TripStep.GO);
   assert.equal(go.warp.slot, 4);
-  assert.throws(() => trips.request({ playerId: 'guest', ownerId: 'owner', position: here, now: WARMUP_TICKS + 1 }), { code: 'warp_cooldown' });
-  trips.request({ playerId: 'guest', ownerId: 'owner', position: here, now: WARMUP_TICKS + COOLDOWN_TICKS });
+  assert.throws(() => trips.request({ playerId: 'guest', ownerId: 'owner', position: here, dimensionId: OVERWORLD, now: WARMUP_TICKS + 1 }), { code: 'warp_cooldown' });
+  trips.request({ playerId: 'guest', ownerId: 'owner', position: here, dimensionId: OVERWORLD, now: WARMUP_TICKS + COOLDOWN_TICKS });
   assert.equal(trips.advance(() => ({ x: 3, y: 64, z: 0 }), WARMUP_TICKS + COOLDOWN_TICKS + 1)[0].step, TripStep.MOVED);
-  trips.request({ playerId: 'guest', ownerId: 'owner', position: here, now: 1000 });
+  trips.request({ playerId: 'guest', ownerId: 'owner', position: here, dimensionId: OVERWORLD, now: 1000 });
   assert.equal(trips.cancelTo('guest', 'owner'), true);
   assert.deepEqual(trips.advance(() => here, 2000), []);
-  trips.request({ playerId: 'guest', ownerId: 'owner', position: here, now: 3000 });
+  trips.request({ playerId: 'guest', ownerId: 'owner', position: here, dimensionId: OVERWORLD, now: 3000 });
   visits.setOpen({ actorId: 'owner', ownerId: 'owner', open: false });
   assert.equal(trips.advance(() => here, 3000 + WARMUP_TICKS)[0].step, TripStep.GONE, 'closed during the warm-up');
   visits.setOpen({ actorId: 'owner', ownerId: 'owner', open: true });
-  trips.request({ playerId: 'guest', ownerId: 'owner', position: here, now: 4000 });
+  trips.request({ playerId: 'guest', ownerId: 'owner', position: here, dimensionId: OVERWORLD, now: 4000 });
   assert.deepEqual(trips.advance(() => null, 4001), [], 'a player who left is forgotten');
   assert.equal(trips.arrived('owner', { floor: null, feet: 'air', head: 'air' }), Arrival.WAIT);
   assert.equal(trips.arrived('owner', SAFE), Arrival.SAFE);
   assert.equal(trips.arrived('owner', { ...SAFE, head: 'solid' }), Arrival.UNSAFE);
   assert.equal(visits.islandView('owner').warp, null, 'a blocked warp is removed');
+});
+
+test('warp trips: warps leave from an island, never from the lobby, Expedition Island, an expedition, or another dimension', () => {
+  // Gumdum, 2026-12-07: a warp to Drizzle's island from an expedition left no way back.
+  const visits = visitsFixture();
+  const trips = createWarpTrips({ visits });
+  visits.setWarp({ actorId: 'owner', ownerId: 'owner', position: at(4), yaw: 0, dimensionId: OVERWORLD, ground: SAFE });
+  visits.recordClaim({ slot: 9, ownerId: 'other', ownerName: 'Ola', retired: false });
+  visits.recordClaim({ slot: 11, ownerId: 'gone', ownerName: 'Gil', retired: true });
+  const refused = (position, dimensionId, why) => assert.throws(
+    () => trips.request({ playerId: 'guest', ownerId: 'owner', position, dimensionId, now: 0 }), { code: 'warp_not_from_island' }, why);
+  refused({ x: 0.5, y: 64, z: 0.5 }, OVERWORLD, 'the lobby');
+  refused({ x: 0, y: 64, z: -48 }, OVERWORLD, 'Expedition Island sits in the lobby square');
+  refused({ x: 72, y: 64, z: -199928 }, OVERWORLD, 'an expedition copy, in a square nobody holds');
+  refused(at(11), OVERWORLD, 'a retired archipelago');
+  refused(at(7), 'minecraft:nether', 'another dimension');
+  refused(at(7), undefined, 'an unknown dimension');
+  assert.doesNotThrow(() => trips.request({ playerId: 'guest', ownerId: 'owner', position: at(9), dimensionId: OVERWORLD, now: 0 }), 'from someone else\'s island');
+  trips.cancel('guest');
+  trips.request({ playerId: 'guest', ownerId: 'owner', position: at(7), dimensionId: OVERWORLD, now: 0 });
+  assert.equal(trips.advance(() => at(7), WARMUP_TICKS)[0].step, TripStep.GO, 'from your own island');
+  // A refused start never begins a warm-up.
+  assert.throws(() => trips.request({ playerId: 'hard', ownerId: 'owner', position: at(8), dimensionId: OVERWORLD, now: 0 }), { code: 'hardcore_no_warp' });
 });
 
 test('visits: Return takes a player back to where their last warp left from', () => {
@@ -236,7 +260,7 @@ test('visits: Return takes a player back to where their last warp left from', ()
   visits.setWarp({ actorId: 'owner', ownerId: 'owner', position: at(4), yaw: 0, dimensionId: 'minecraft:overworld', ground: SAFE });
   assert.equal(trips.hasReturn('guest'), false);
   assert.throws(() => trips.requestReturn({ playerId: 'guest', position: home, now: 0 }), { code: 'no_return' });
-  trips.request({ playerId: 'guest', ownerId: 'owner', position: home, now: 0 });
+  trips.request({ playerId: 'guest', ownerId: 'owner', position: home, dimensionId: OVERWORLD, now: 0 });
   const [go] = trips.advance(() => home, WARMUP_TICKS);
   assert.equal(go.step, TripStep.GO);
   trips.left('guest', { position: home, dimensionId: 'minecraft:overworld', yaw: 90 });

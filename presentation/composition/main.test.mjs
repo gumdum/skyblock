@@ -7,6 +7,7 @@ import { register } from 'node:module';
 register('./test-support/fake-loader.mjs', import.meta.url);
 
 const fake = await import('@minecraft/server');
+const { GO_HOME_ROUTE } = await import('../../application/ports/skyblock-companion-contract.js');
 const reportLines = [];
 const realLog = console.log;
 const realWarn = console.warn;
@@ -86,6 +87,28 @@ test('the Realm Book opens Skyblock and saves display settings', async () => {
   assert.ok(plain.includes('Island Day 1') && plain.includes('World Overworld'), plain);
   assert.ok(plain.includes('\n'), 'stacked layout');
   assert.ok(player.actionBar.startsWith('§b'), 'aqua colour theme');
+});
+
+test('Go Home lives in Visit Islands now: the Skyblock page has none, and My Island sends a Survival player home', async () => {
+  const player = fake.players[0];
+  const skyblockPage = fake.shownForms.find(form => form.title.includes('Gumdum Skyblock') && !form.title.includes('Welcome'));
+  assert.ok(skyblockPage, 'the Skyblock page was shown');
+  assert.ok(!JSON.stringify(skyblockPage.parts).includes('Go Home'), 'no Go Home button on the Skyblock page (Gumdum, 2026-12-07)');
+
+  // The new home island got its welcome signs, written and waxed.
+  const texts = [...fake.signs.values()].filter(sign => sign.waxed).map(sign => sign.text);
+  assert.ok(texts.some(text => text.includes('Gumdum.com')), texts.join(' | '));
+  assert.ok(texts.some(text => text.includes('bridge out to')), texts.join(' | '));
+
+  player.location = { x: 0.5, y: 64, z: 0.5 };
+  // Only the player themself can ask; a script or console event without a player does nothing.
+  fake.system.afterEvents.scriptEventReceive.fire({ id: GO_HOME_ROUTE, message: 'home', sourceType: 'Server' });
+  await fake.advanceTicks(2);
+  assert.ok(distanceFromLobby(player) < 2, 'not moved without a player');
+  fake.system.afterEvents.scriptEventReceive.fire({ id: GO_HOME_ROUTE, message: 'home', sourceType: 'Entity', sourceEntity: player });
+  await fake.advanceTicks(2);
+  assert.ok(distanceFromLobby(player) > 500, 'home again');
+  assert.ok(player.messages.at(-1).includes('Home sweet home'));
 });
 
 test('going Hardcore is one-way, marked, and a Hardcore death sends the player to a new run', async () => {

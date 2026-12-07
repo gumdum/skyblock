@@ -20,7 +20,7 @@ const bus = () => {
 };
 
 test('contract 1.5.0: milestone, generator, and expedition facts parse back, and malformed ones are refused', () => {
-  assert.equal(COMPANION_CONTRACT_REVISION, '1.5.0');
+  assert.equal(COMPANION_CONTRACT_REVISION, '1.6.0', '1.6.0 added GO_HOME; the 1.5.0 facts are unchanged');
   assert.deepEqual({ ...parseMilestoneFact(JSON.stringify({ playerId: 'p', run: 2, milestones: ['visit:desert', 'visit:desert', 'BAD ID', 7] })) },
     { playerId: 'p', run: 2, milestones: ['visit:desert'] });
   assert.equal(parseMilestoneFact(JSON.stringify({ playerId: 'p' })), null);

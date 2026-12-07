@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { layoutArchipelago, minimumGap, MIN_EDGE_GAP, ESSENTIAL_DISTANCE, SCATTER_DISTANCE } from './archipelago-layout.js';
-import { buildIslandBlueprint, FALLING_BLOCKS } from './island-blueprint.js';
+import { buildIslandBlueprint, FALLING_BLOCKS, signDirectionFacing } from './island-blueprint.js';
 import { BIOME_THEMES, HOME_THEME } from './biome-themes.js';
 import { missingResources, EARLY_RESOURCES } from './resource-guarantees.js';
 import { maxExtent } from './island-shape.js';
@@ -100,6 +100,46 @@ test('home spawn stands on ground, in open air, beside exactly one oak', () => {
     const logs = [...world.values()].filter(block => block === 'minecraft:oak_log').length;
     assert.ok(logs >= 4, `seed ${seed}: oak trunk missing`);
     assert.equal(blueprint.steps.filter(step => step.op === 'entity').length, 0);
+  }
+});
+
+test('a new home island has its welcome signs side by side near the spawn, facing it; biome islands have none', () => {
+  // Gumdum, 2026-12-07: "Welcome to Gumdum.com Skyblock! To get water and lava bridge out to an island!"
+  assert.deepEqual([0, 4, 8, 12].map(d => d), [signDirectionFacing(0, 1), signDirectionFacing(-1, 0), signDirectionFacing(0, -1), signDirectionFacing(1, 0)]);
+  for (let seed = 1; seed <= 200; seed += 1) {
+    const home = layoutArchipelago(seed)[0];
+    const blueprint = buildIslandBlueprint({ archipelagoCenter: CENTRE, island: home });
+    const signs = blueprint.steps.filter(step => step.op === 'standing_sign');
+    assert.equal(signs.length, 2, `seed ${seed}: two welcome signs`);
+    assert.deepEqual(signs.map(sign => sign.text), [...HOME_THEME.signs]);
+    assert.ok(signs[0].text.includes('Gumdum.com') && signs[1].text.includes('bridge out'));
+    const [left, right] = signs.map(sign => sign.at);
+    assert.equal(Math.abs(left.x - right.x) + Math.abs(left.z - right.z), 1, `seed ${seed}: side by side`);
+    assert.equal(left.y, right.y);
+    assert.equal(signs[0].direction, signs[1].direction);
+    const world = voxels(blueprint);
+    const centre = blueprint.centre;
+    for (const sign of signs) {
+      assert.equal(sign.block, 'minecraft:spruce_standing_sign');
+      assert.ok(Number.isInteger(sign.direction) && sign.direction >= 0 && sign.direction < 16);
+      assert.ok(Math.hypot(sign.at.x - centre.x, sign.at.z - centre.z) >= 2, `seed ${seed}: not on the spawn`);
+      assert.ok(world.get(`${sign.at.x},${sign.at.y - 1},${sign.at.z}`), `seed ${seed}: stands on ground`);
+      assert.equal(world.get(`${sign.at.x},${sign.at.y},${sign.at.z}`), undefined, `seed ${seed}: nothing else in its block`);
+      // Its front faces the spawn: the facing vector points back towards the centre.
+      const angle = (sign.direction * Math.PI) / 8;
+      const facing = { x: -Math.sin(angle), z: Math.cos(angle) };
+      const toSpawn = { x: blueprint.spawn.x - (sign.at.x + 0.5), z: blueprint.spawn.z - (sign.at.z + 0.5) };
+      assert.ok(facing.x * toSpawn.x + facing.z * toSpawn.z > 0, `seed ${seed}: faces the spawn`);
+      assert.ok(!(Math.floor(blueprint.spawn.x) === sign.at.x && Math.floor(blueprint.spawn.z) === sign.at.z), `seed ${seed}: spawn is not on a sign`);
+    }
+    // Read left to right from the centre: the first sign is on the viewer's left.
+    const out = { x: -Math.round(-Math.sin((signs[0].direction * Math.PI) / 8)), z: -Math.round(Math.cos((signs[0].direction * Math.PI) / 8)) };
+    const rightOfViewer = { x: -out.z + 0, z: out.x + 0 }; // + 0 turns -0 into 0
+    assert.deepEqual({ x: right.x - left.x, z: right.z - left.z }, rightOfViewer, `seed ${seed}: left to right`);
+  }
+  for (const island of layoutArchipelago(99).slice(1)) {
+    const blueprint = buildIslandBlueprint({ archipelagoCenter: CENTRE, island });
+    assert.equal(blueprint.steps.filter(step => step.op === 'standing_sign').length, 0, island.id);
   }
 });
 

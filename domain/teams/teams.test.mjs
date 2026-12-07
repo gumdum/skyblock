@@ -5,11 +5,14 @@ import {
   EntryDecision, MAX_BANS, ban, emptyIslandSettings, entryDecision, liftBansForTeam, mayBeMoved, normalizeIslandSettings, unban,
 } from './island-visits.js';
 import {
-  Arrival, COOLDOWN_TICKS, MOVE_LIMIT, WARMUP_TICKS, WarmupState, activeWarp, arrivalOutcome, checkMayWarp, cooldownLeft, isSafeStandingSpot, standingBlocks, startWarmup,
-  visitList, warmupState,
+  Arrival, COOLDOWN_TICKS, MOVE_LIMIT, WARMUP_TICKS, WarmupState, activeWarp, arrivalOutcome, checkMayWarp, checkWarpStart, cooldownLeft, isSafeStandingSpot, mayGoHome,
+  standingBlocks, startWarmup, visitList, warmupState,
 } from './island-warp.js';
 import { MAX_CHAT_LENGTH, chatTeam, cleanChatText } from './team-chat.js';
 import { TeamRole, addMember, emptyRoster } from '../protection/team-roster.js';
+import { slotCenter } from '../island-grid/archipelago-slots.js';
+
+const claimCentre = slotCenter(3);
 
 const roster = addMember(emptyRoster('owner', 'Olive'), { playerId: 'co', name: 'Cole', role: TeamRole.CO_OWNER });
 const claim = { slot: 3, ownerId: 'owner', ownerName: 'Olive', retired: false };
@@ -106,4 +109,23 @@ test('team chat strips formatting and line breaks and keeps messages short', () 
   assert.throws(() => chatTeam([roster], 'stranger', null), { code: 'no_team' });
   assert.equal(chatTeam([roster], 'owner', null).ownerId, 'owner');
   assert.equal(chatTeam([roster], 'co', 'missing').ownerId, 'owner', 'a stale choice falls back');
+});
+
+test('My Island is for Survival islanders, and warps leave only from an archipelago still in play', () => {
+  assert.equal(mayGoHome({ active: true, mode: 'survival' }), true);
+  assert.equal(mayGoHome({ active: true, mode: 'hardcore' }), false);
+  assert.equal(mayGoHome({ active: false, mode: 'survival' }), false);
+  assert.equal(mayGoHome(null), false);
+  const onIsland = { x: claimCentre.x + 3, y: 70, z: claimCentre.z - 2 };
+  assert.doesNotThrow(() => checkWarpStart({ position: onIsland, dimensionId: 'minecraft:overworld', claim }));
+  for (const [why, input] of [
+    ['lobby', { position: { x: 0.5, y: 64, z: 0.5 }, dimensionId: 'minecraft:overworld', claim: null }],
+    ['Expedition Island', { position: { x: 0, y: 64, z: -48 }, dimensionId: 'minecraft:overworld', claim: null }],
+    ['unclaimed square', { position: onIsland, dimensionId: 'minecraft:overworld', claim: null }],
+    ['retired', { position: onIsland, dimensionId: 'minecraft:overworld', claim: { ...claim, retired: true } }],
+    ['claim of another square', { position: onIsland, dimensionId: 'minecraft:overworld', claim: { ...claim, slot: 4 } }],
+    ['nether', { position: onIsland, dimensionId: 'minecraft:nether', claim }],
+  ]) {
+    assert.throws(() => checkWarpStart(input), { code: 'warp_not_from_island' }, why);
+  }
 });

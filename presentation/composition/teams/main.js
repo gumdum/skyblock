@@ -88,7 +88,7 @@ function start() {
   const trips = createWarpTrips({ visits });
 
   function startWarp(player, ownerId) {
-    if (attempt(player, () => trips.request({ playerId: player.id, ownerId, position: player.location, now: system.currentTick }))) {
+    if (attempt(player, () => trips.request({ playerId: player.id, ownerId, position: player.location, dimensionId: player.dimension.id, now: system.currentTick }))) {
       player.sendMessage(say(`§fWarping to ${visits.ownerNameOf(ownerId)}'s island in ${Math.round(WARMUP_TICKS / 20)} seconds. Stand still…`));
     }
   }
@@ -276,6 +276,7 @@ function start() {
     controls: {
       startWarp,
       startReturn,
+      goHome: player => module.goHome(player),
       hasReturn: player => trips.hasReturn(player.id),
       kick,
       ban,

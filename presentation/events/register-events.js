@@ -1,7 +1,7 @@
 // Bedrock events -> use cases. Handlers stay thin: they translate the event and defer the work.
 import { isProtectedLobbyBlock } from '../../domain/protection/lobby.js';
 import { SKYBLOCK_OPEN_ROUTE } from '../../application/ports/gumdum-shell-contract.js';
-import { BOOK_OPEN_ROUTE, FACTS_REQUEST_ROUTE, HUD_SEGMENT_ROUTE, isFromScript, parseHudSegment } from '../../application/ports/skyblock-companion-contract.js';
+import { BOOK_OPEN_ROUTE, FACTS_REQUEST_ROUTE, GO_HOME_ROUTE, HUD_SEGMENT_ROUTE, isFromScript, parseHudSegment } from '../../application/ports/skyblock-companion-contract.js';
 import { say } from '../messages/texts.js';
 
 export function registerEvents({ world, system, runtime }) {
@@ -87,6 +87,12 @@ export function registerEvents({ world, system, runtime }) {
     }
     if (event.id === BOOK_OPEN_ROUTE && event.sourceEntity?.typeId === 'minecraft:player') {
       system.run(() => forms.openBook(event.sourceEntity));
+      return;
+    }
+    // Visit Islands' My Island button. Only the player themself can ask, and main's own rule
+    // decides, exactly as /skyblock:home, which any player may already run.
+    if (event.id === GO_HOME_ROUTE && event.sourceEntity?.typeId === 'minecraft:player') {
+      system.run(() => runtime.goHome(event.sourceEntity));
       return;
     }
     if (event.id === HUD_SEGMENT_ROUTE) {
