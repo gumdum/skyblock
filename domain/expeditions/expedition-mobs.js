@@ -8,12 +8,36 @@
 
 export const MOB_CHECK_TICKS = 200;
 
+// The game's rules for a monster appearing on its own: in complete darkness (no light from torches,
+// lanterns, or anything else at the spot where it would stand) and at least 24 blocks from every
+// player. A rule keeps to a light limit with `maxLight` and to a distance with `playerClearance`.
+export const MONSTER_DARKNESS = 0;
+export const MONSTER_PLAYER_CLEARANCE = 24;
+
 export const MOB_RULES = Object.freeze({
-  stronghold: Object.freeze({ types: Object.freeze(['minecraft:silverfish']), cap: 3, radius: 16 }),
-  pillager_outpost: Object.freeze({ types: Object.freeze(['minecraft:pillager']), cap: 5, radius: 32 }),
+  // A real stronghold's silverfish come from the spawner in its portal room: one every 10 to 40
+  // seconds while a player is near. These come at that pace now, about one every 20 seconds, not
+  // one every 10 (Gumdum, 2026-12-07: "check the other expedition spawns too"). No light rule:
+  // the stronghold is lit with glowstone and lava, and a spawner's silverfish come in the light.
+  stronghold: Object.freeze({ types: Object.freeze(['minecraft:silverfish']), cap: 3, radius: 16, chance: 1 / 2 }),
+  // Pillagers keep coming round the tower as they do at a real outpost, but not as a constant
+  // fight (Gumdum, 2026-12-07: "spawning way too much/too fast it was a constant fight for me"):
+  // about one a minute, up to three with the captain, and none within 10 blocks of a player. The
+  // game's own 24 blocks would stop them altogether: the whole hill is within 24 blocks of the
+  // tower. No light rule: the light read here includes daylight, and an outpost's pillagers
+  // spawn by day.
+  pillager_outpost: Object.freeze({
+    types: Object.freeze(['minecraft:pillager']),
+    cap: 3,
+    radius: 32,
+    chance: 1 / 6,
+    playerClearance: 10,
+  }),
   // Guardians keep coming in the monument's water, as they do round a real one; its three elder
-  // guardians are its own mobs and never come back.
-  monument: Object.freeze({ types: Object.freeze(['minecraft:guardian']), cap: 6, radius: 48 }),
+  // guardians are its own mobs and never come back. As in the game, never within 24 blocks of a
+  // player (the monument is big enough that the far water still fills), and about one every 20
+  // seconds, not one every 10 (Gumdum, 2026-12-07). Any light, as at a real monument.
+  monument: Object.freeze({ types: Object.freeze(['minecraft:guardian']), cap: 6, radius: 48, chance: 1 / 2, playerClearance: MONSTER_PLAYER_CLEARANCE }),
   // The monsters of any dark cave; the cave spiders are the spawner's. They follow the game's own
   // rules for monsters in a cave (Gumdum, 2026-12-07: "monsters appearing too much, also they
   // shouldn't appear if there is light source nearby like normal"): only where it is completely
@@ -23,15 +47,11 @@ export const MOB_RULES = Object.freeze({
     cap: 4,
     radius: 48,
     chance: 1 / 3,
-    likeTheWild: true,
+    maxLight: MONSTER_DARKNESS,
+    playerClearance: MONSTER_PLAYER_CLEARANCE,
   }),
 });
 
-// The game's rules for a monster appearing on its own: in complete darkness (no light from torches,
-// lanterns, or anything else at the spot where it would stand) and at least 24 blocks from every
-// player. A rule marked `likeTheWild` keeps to them.
-export const MONSTER_DARKNESS = 0;
-export const MONSTER_PLAYER_CLEARANCE = 24;
 
 export function mobRuleFor(expeditionId) {
   return MOB_RULES[expeditionId] ?? null;
@@ -57,16 +77,19 @@ export function mobRulesFor(expeditionId) {
   return [mobRuleFor(expeditionId), ...(SEA_LIFE_RULES[expeditionId] ?? [])].filter(Boolean);
 }
 
-// The spots a rule may use now. For a rule marked `likeTheWild`, only the dark ones far from every
-// player; `lightAt(spot)` gives the light there, or null where it cannot be read (then not there).
+// The spots a rule may use now: with `maxLight`, only those no brighter; with `playerClearance`,
+// only those at least that far from every player. `lightAt(spot)` gives the light there, or null
+// where it cannot be read (then not there).
 export function openSpots(rule, anchors, { players = [], lightAt = () => null } = {}) {
-  if (!rule?.likeTheWild) {
-    return anchors ?? [];
-  }
+  const clearance = rule?.playerClearance ?? 0;
   return (anchors ?? []).filter(at => {
-    const light = lightAt(at);
-    return light !== null && light <= MONSTER_DARKNESS
-      && players.every(player => Math.hypot(player.x - (at.x + 0.5), player.y - at.y, player.z - (at.z + 0.5)) >= MONSTER_PLAYER_CLEARANCE);
+    if (rule?.maxLight !== undefined) {
+      const light = lightAt(at);
+      if (light === null || light > rule.maxLight) {
+        return false;
+      }
+    }
+    return players.every(player => Math.hypot(player.x - (at.x + 0.5), player.y - at.y, player.z - (at.z + 0.5)) >= clearance);
   });
 }
 

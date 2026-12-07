@@ -267,7 +267,7 @@ test('mineshaft monsters are told where everyone inside stands, so they keep the
   const outside = { x: 0, y: 64, z: 0 };
   const targets = expeditions.mobTargets([...inside, outside].map((position, n) => here(`p${n}`, position)));
   assert.equal(targets.length, 1);
-  assert.equal(targets[0].rule.likeTheWild, true);
+  assert.equal(targets[0].rule.playerClearance, 24);
   assert.deepEqual(targets[0].players, inside, 'both players inside, not the one elsewhere');
 });
 

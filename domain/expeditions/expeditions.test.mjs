@@ -227,7 +227,8 @@ test('mineshaft monsters keep the game\'s rules: dark spots only, never near a p
   const far = { x: dark.x + 0.5 + MONSTER_PLAYER_CLEARANCE, y: 40, z: 0.5 };
   assert.deepEqual(openSpots(rule, [dark], { lightAt: light, players: [near] }), [], 'none within 24 blocks of a player');
   assert.deepEqual(openSpots(rule, [dark], { lightAt: light, players: [far] }), [dark]);
-  assert.deepEqual(openSpots(MOB_RULES.monument, [torchlit], { lightAt: light, players: [torchlit] }), [torchlit], 'only the mineshaft keeps these rules');
+  assert.deepEqual(openSpots(MOB_RULES.monument, [torchlit], { lightAt: light, players: [{ x: 0, y: 40, z: 0 }] }), [torchlit], 'the monument has no light rule');
+  assert.deepEqual(openSpots(MOB_RULES.stronghold, [torchlit], { lightAt: light, players: [{ x: -40, y: 40, z: 0 }] }), [torchlit], 'nor the stronghold, nor any distance there');
   assert.ok(rule.cap <= 4);
   const random = createRandom(11);
   let added = 0;
@@ -236,6 +237,40 @@ test('mineshaft monsters keep the game\'s rules: dark spots only, never near a p
   }
   assert.ok(added > 60 && added < 140, `about one check in three adds a monster (added ${added} of 300)`);
   assert.equal(nextMob(rule, [], 0, random), null, 'no open spot, no monster');
+});
+
+test('monument guardians keep 24 blocks from players; stronghold silverfish come at a spawner\'s pace', async () => {
+  const { monument } = await import('./blueprints/monument.js');
+  const spots = monument.layout({ x: 0, y: 64, z: 0 }).anchors;
+  const inHall = { x: 0.5, y: 46, z: -4.5 };
+  const open = openSpots(MOB_RULES.monument, spots, { players: [inHall] });
+  assert.ok(open.length > 0 && open.length < spots.length, `the far water still fills (${open.length} of ${spots.length})`);
+  assert.equal(MOB_RULES.monument.chance, 1 / 2);
+  assert.equal(MOB_RULES.stronghold.chance, 1 / 2);
+  assert.equal(MOB_RULES.stronghold.cap, 3);
+});
+
+test('outpost pillagers come about once a minute, up to three, never right beside a player', async () => {
+  const rule = MOB_RULES.pillager_outpost;
+  const { pillagerOutpost } = await import('./blueprints/outpost.js');
+  const centre = { x: 0, y: 64, z: 0 };
+  const spots = pillagerOutpost.layout(centre).anchors;
+  assert.equal(rule.cap, 3, 'the captain counts as one of the three');
+  assert.equal(rule.maxLight, undefined, 'daylight does not stop them');
+  assert.deepEqual(openSpots(rule, spots, { lightAt: () => 15 }), spots, 'no one near: every spot, day or night');
+  const atSpot = { x: spots[0].x + 0.5, y: spots[0].y, z: spots[0].z + 0.5 };
+  const open = openSpots(rule, spots, { players: [atSpot] });
+  assert.ok(!open.includes(spots[0]), 'not where a player stands');
+  assert.ok(open.every(spot => Math.hypot(spot.x + 0.5 - atSpot.x, spot.y - atSpot.y, spot.z + 0.5 - atSpot.z) >= 10));
+  const onDeck = { x: 0.5, y: 75, z: 0.5 };
+  assert.ok(openSpots(rule, spots, { players: [onDeck] }).length > 0, 'they still come round the tower while you hold the deck');
+  const random = createRandom(5);
+  let added = 0;
+  for (let check = 0; check < 600; check += 1) {
+    added += nextMob(rule, spots, 0, random) ? 1 : 0;
+  }
+  assert.ok(added > 60 && added < 140, `about one check in six, one a minute (added ${added} of 600)`);
+  assert.equal(nextMob(rule, spots, rule.cap, random), null);
 });
 
 test('monsters stop at the cap; trips need solid ground and an open gate', () => {

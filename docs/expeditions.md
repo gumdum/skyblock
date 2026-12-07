@@ -49,7 +49,7 @@ coloured pad to see what it leads to and whether it is open for you.
 | 🏜️ Desert Temple | you rank up Builder | a sandstone temple on a patch of desert, with two towers and a pillared hall. A blue terracotta block in the middle of the floor hides a shaft to a secret chamber with four chests, but the shaft drops you straight onto a pressure plate over nine TNT. Find a safer way down |
 | 🌴 Jungle Temple | you rank up Builder | a mossy temple in a jungle clearing. Stairs in the hall lead down to two secrets: a tripwire across the corridor fires a dispenser of arrows at whoever walks into it, with a chest past it, and in the room beyond, three levers stand on the wall. Only one of them opens the iron door to the second chest, and it is a different one in every copy |
 | ⚔️ Trial Chamber | you rank up Builder | a real trial chamber deep down, with trial spawners and vaults: take the long stairway |
-| 🔱 Ocean Monument | you rank up Master | a prismarine monument on the floor of a deep lagoon, walled in bedrock, with a beach to arrive on. Round it the sea floor is a **coral reef**: all five corals as blocks, coral and fans, sea pickles, kelp, and seagrass, with tropical fish, pufferfish, and two dolphins (fish and dolphins come back while you are there), and two **turtles** nest on the beach. Three **elder guardians** keep it (one in each wing and one in the penthouse on the roof; they give mining fatigue, as in the overworld), guardians keep coming while you are there, the west wing is a sponge room of wet sponges, and eight **gold blocks** sit in the dark prismarine core in the middle of the hall. Bring water breathing |
+| 🔱 Ocean Monument | you rank up Master | a prismarine monument on the floor of a deep lagoon, walled in bedrock, with a beach to arrive on. Round it the sea floor is a **coral reef**: all five corals as blocks, coral and fans, sea pickles, kelp, and seagrass, with tropical fish, pufferfish, and two dolphins (fish and dolphins come back while you are there), and two **turtles** nest on the beach. Three **elder guardians** keep it (one in each wing and one in the penthouse on the roof; they give mining fatigue, as in the overworld), guardians keep coming while you are there (about one every 20 seconds, never within 24 blocks of you, up to 6), the west wing is a sponge room of wet sponges, and eight **gold blocks** sit in the dark prismarine core in the middle of the hall. Bring water breathing |
 | 👁️ Stronghold | you rank up Master | the End portal room and a library, sealed in bedrock: bring Eyes of Ender to open the End |
 
 - A gate opens when you **Rank Up** its tier on the Challenges page: finish every
@@ -157,7 +157,8 @@ The Village's villagers can come home with you, two at a time:
     and bats still don't; its pen's animals are its own);
   - the **Dungeon**'s monsters from its spawner, and the **Trial Chamber**'s from its
     trial spawners;
-  - the **Stronghold**'s silverfish (up to 3), added while someone is inside;
+  - the **Stronghold**'s silverfish (up to 3), added while someone is inside, about one
+    every 20 seconds, like a spawner (since expeditions 0.12.2);
   - the **Mineshaft**'s zombies, skeletons, spiders, and creepers (up to 4), coming
     from the ends of tunnels away from where you arrive while someone is inside, about
     one every half minute. Like monsters anywhere, they only appear where it is
@@ -165,9 +166,9 @@ The Village's villagers can come home with you, two at a time:
     end stops them there (since expeditions 0.12.1). Its cave spider spawner works as
     any spawner does;
   - the **Pillager Outpost**'s captain, there once (a copy is never reset, so a fallen
-    captain stays fallen), its caged allay, and its pillagers: up to 5 round the tower
-    while someone is inside, the captain counting as one while it lives, one more
-    every 10 seconds;
+    captain stays fallen), its caged allay, and its pillagers: up to 3 round the tower
+    while someone is inside, the captain counting as one while it lives, about one a
+    minute, and never within 10 blocks of a player (since expeditions 0.12.2);
   - animals you breed there.
 - A monster from a **spawn egg** used inside counts as wild and is removed.
 - Items, arrows, and armour stands are never touched.
