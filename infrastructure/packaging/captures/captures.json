@@ -1,0 +1,8 @@
+{
+  "pillager_outpost": {
+    "grid": "outpost_plains",
+    "source": "BDS 1.26.66.1 throwaway, default world, plains outpost at -1016 -4696, read 2026-12-07",
+    "crop": { "from": [-1036, 67, -4730], "to": [-991, 111, -4685] },
+    "ominous_banners": true
+  }
+}

@@ -539,7 +539,7 @@ test('the village: two villagers on the exit pad go to Sam\'s spawn point, paid 
   sam.isOnGround = false;
 });
 
-test('an operator test copy of the pillager outpost brings its captain, its allay, and its loot', async () => {
+test('an operator test copy of the pillager outpost brings the real outpost, its captain, allay, golem, and loot', async () => {
   const persistent = type => fake.entities.find(entity => entity.type === type && entity.options?.initialPersistence === true);
   fake.system.sendScriptEvent('skyblock_expeditions:test', 'pillager_outpost');
   await until(() => persistent('minecraft:pillager'), 6000);
@@ -549,11 +549,11 @@ test('an operator test copy of the pillager outpost brings its captain, its alla
   assert.ok(captain.tags.has('gsb_expedition_mob') && allay?.tags.has('gsb_expedition_mob'), 'its own mobs are tagged, so the no-wild-mobs check keeps them');
   const square = instanceIndexAt(captain.location, 'minecraft:overworld');
   const centre = instanceCentre(square);
-  assert.equal(captain.location.y, 63 + 11, 'the captain waits on the lookout deck');
+  assert.equal(captain.location.y, 64 + 32, 'the captain waits on the top floor');
+  assert.ok(persistent('minecraft:iron_golem')?.tags.has('gsb_expedition_mob'), 'the iron golem in its cage');
   assert.ok(fake.commands.some(command => command.includes('loot "chests/pillager_outpost"')));
-  assert.equal(fake.world.getDimension().getBlock({ x: centre.x, y: 64, z: centre.z - 2 })?.typeId, 'minecraft:ladder');
-  assert.deepEqual(fake.blockStates.get(`${centre.x},64,${centre.z - 2}`), { facing_direction: 3 }, 'the ladder faces away from its wall');
-  assert.equal(fake.world.getDimension().getBlock({ x: centre.x, y: 63, z: centre.z })?.typeId, 'minecraft:cobblestone');
+  const placed = fake.world.structureManager.placed.find(entry => entry.id === 'gumdum_expeditions:capture_pillager_outpost');
+  assert.deepEqual(placed?.location, { x: centre.x - 20, y: 59, z: centre.z - 19 }, 'the real outpost, read from the game');
   fake.system.sendScriptEvent('skyblock_expeditions:end', '');
   await fake.advanceTicks(2);
 });

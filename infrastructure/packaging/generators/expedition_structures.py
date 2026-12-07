@@ -179,7 +179,8 @@ def main(argv: list[str] | None = None) -> int:
     wanted = files()
     if args.check:
         stale = [name for name, data in wanted.items() if not (OUT_DIR / name).is_file() or (OUT_DIR / name).read_bytes() != data]
-        extra = sorted(path.name for path in OUT_DIR.glob("*.mcstructure") if path.name not in wanted) if OUT_DIR.is_dir() else []
+        # capture_*.mcstructure files are captured_structures.py's, checked there.
+        extra = sorted(path.name for path in OUT_DIR.glob("*.mcstructure") if path.name not in wanted and not path.name.startswith("capture_")) if OUT_DIR.is_dir() else []
         if stale or extra:
             print(f"expedition structures out of date: {', '.join(stale + extra)}", file=sys.stderr)
             return 1

@@ -3,6 +3,8 @@
 // demand as a private instance for one party. GATE_ORDER fixes every gate's place on the island,
 // including gates for later releases, so a new release never moves an existing gate.
 
+import { NATURAL_GROUND } from './expedition-ground.js';
+
 export const ExpeditionKind = Object.freeze({
   JIGSAW: 'jigsaw', // Bedrock's own structure, placed with placeJigsawStructure
   FEATURE: 'feature', // Bedrock's own feature, placed with placeFeature
@@ -111,8 +113,11 @@ export const EXPEDITIONS = Object.freeze([
     lockedBlocks: Object.freeze(['minecraft:stone']),
   }),
   expedition('pillager_outpost', 'Pillager Outpost', BUILT, tierRank('builder'), {
-    blurb: 'A pillager watchtower on a grassy hill: its captain waits on the lookout deck with the loot, an allay sits caged in the yard, and pillagers keep coming while you are there.',
+    blurb: 'A real plains pillager outpost, copied from the game: the watchtower on its hillside, a tent, an allay and an iron golem in their cages, and the captain on the top floor with the loot. Pillagers keep coming while you are there.',
     gateBlock: 'minecraft:dark_oak_log', veil: 'minecraft:black_stained_glass',
+    // A copy of the game's own outpost on its real ground (see blueprints/outpost.js): the stone
+    // and ore under the grass are locked like the grass.
+    lockedBlocks: NATURAL_GROUND,
   }),
   expedition('shipwreck', 'Shipwreck', BUILT, tierRank('builder'), {
     blurb: 'A wrecked ship beached on a sandy island: supplies in the bow, treasure in the hold, and a treasure map in the captain\'s cabin. The map leads to a chest buried in the sand.',

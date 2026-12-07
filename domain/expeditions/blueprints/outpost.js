@@ -1,112 +1,60 @@
-// The pillager outpost: our own build, since Bedrock will not place its outpost structure from a
-// script (see PHASE-2). A watchtower of dark oak and birch on grassy ground, after the vanilla
-// outposts: a ground floor with a door facing the arrival, a first floor with fence windows, and
-// a lookout deck under a roof, joined by a ladder. The deck holds the outpost's loot chest and
-// its captain. An allay waits in a fenced cage beside the tower. Pillagers keep coming round the
-// tower while the party is inside (MOB_RULES in expedition-mobs.js). Like every expedition, it
-// stands on one block of locked grass over bedrock.
-import { createRandom, deriveSeed } from '../../shared/value-objects/seeded-random.js';
-import { block, exitSteps, fill, loot, mob, offset, platform, surfaceLayout } from './blueprint-kit.js';
+// The pillager outpost: a copy of one Minecraft generated itself (Gumdum, 2026-12-07: "they copy the
+// game image exactly"; "go with a plains biome one for the pillager outpost"). Bedrock will not
+// place its outpost from a script (see PHASE-2), so a real one was generated in a normal world on a
+// throwaway server, in a plains biome, and read block by block with every block's states
+// (infrastructure/packaging/captures/outpost_plains.grid). The add-on places that reading as one
+// structure file, real ground and all: the dark oak and birch watchtower on its hillside, the tent,
+// the allay's cage and the iron golem's cage on the grass below. The captain waits on the top floor
+// with the outpost's chest; an allay and an iron golem wait in their cages, as in the real one.
+// Pillagers keep coming round the tower while the party is inside (MOB_RULES in expedition-mobs.js).
+// Players arrive on the grass south of it, where the exit arch stands.
+import { BEDROCK, exitSteps, fill, loot, mob, structure, surfaceLayout } from './blueprint-kit.js';
 
-const GROUND = 63;
-const HILL = Object.freeze({ half: 20, top: GROUND });
-export const TOWER_HALF = 3;
-export const FIRST_FLOOR = 5;
-export const DECK_FLOOR = 10;
-export const ROOF = 15;
-export const CAGE = Object.freeze({ dx: 8, dz: 0 });
-export const CHEST = Object.freeze({ dx: -2, dz: 2 });
-export const CAPTAIN = Object.freeze({ dx: 1, dz: 1 });
+export const OUTPOST_STRUCTURE = 'gumdum_expeditions:capture_pillager_outpost';
+// Where the reading sits in the copy: the tower's middle, (-1016, -4711) where it was generated,
+// over the copy's centre, and the grass at y 71 there one block under the copy's centre (y 63).
+export const CAPTURE = Object.freeze({ x: -1016, y: 72, z: -4711 });
+export const CROP = Object.freeze({ from: Object.freeze([-1036, 67, -4730]), to: Object.freeze([-991, 111, -4685]) });
+// Where things were in the reading (generated-world coordinates).
+export const CHEST = Object.freeze([-1014, 104, -4713]);
+export const CAPTAIN = Object.freeze([-1015.5, 104, -4710.5]);
+export const ALLAY = Object.freeze([-1030.5, 74, -4694.5]);
+export const GOLEM = Object.freeze([-996.5, 76, -4689.5]);
+// Open grass round the tower, on the hillside and below it, where pillagers appear.
+export const PILLAGER_SPOTS = Object.freeze([
+  [-1008, 72, -4703], [-1016, 72, -4701], [-1025, 73, -4702], [-1007, 79, -4719],
+  [-1028, 85, -4711], [-1003, 90, -4711], [-1023, 92, -4719],
+].map(Object.freeze));
 // Bedrock 1.26 refuses 'type<event>' in spawnEntity; the event goes in the spawn options.
 export const CAPTAIN_EVENT = 'minecraft:spawn_as_illager_captain';
-// Open ground round the tower where pillagers appear.
-export const PILLAGER_SPOTS = Object.freeze([[-6, 0], [0, -6], [-5, -5], [5, -4], [-5, 5]]);
+export const GROUND = 63;
 
-const LOG = 'minecraft:dark_oak_log';
-const PLANKS = 'minecraft:dark_oak_planks';
-const WALL = 'minecraft:birch_planks';
-const FENCE = 'minecraft:dark_oak_fence';
-// facing_direction 3 faces south, so the ladder hangs on the north wall just behind it.
-const LADDER = Object.freeze({ facing_direction: 3 });
-
-// The tower's four walls between its corner pillars, from dy0 to dy1.
-function walls(base, dy0, dy1, id) {
-  const h = TOWER_HALF;
-  return [
-    fill(offset(base, -h + 1, dy0, -h), offset(base, h - 1, dy1, -h), id),
-    fill(offset(base, -h + 1, dy0, h), offset(base, h - 1, dy1, h), id),
-    fill(offset(base, -h, dy0, -h + 1), offset(base, -h, dy1, h - 1), id),
-    fill(offset(base, h, dy0, -h + 1), offset(base, h, dy1, h - 1), id),
-  ];
-}
-
-function tower(base) {
-  const h = TOWER_HALF;
-  const steps = [fill(offset(base, -h, 0, -h), offset(base, h, 0, h), 'minecraft:cobblestone')];
-  steps.push(...walls(base, 1, FIRST_FLOOR - 1, WALL));
-  steps.push(fill(offset(base, 0, 1, h), offset(base, 0, 2, h), 'minecraft:air'));
-  steps.push(fill(offset(base, -h, FIRST_FLOOR, -h), offset(base, h, FIRST_FLOOR, h), PLANKS));
-  steps.push(...walls(base, FIRST_FLOOR + 1, DECK_FLOOR - 1, WALL));
-  // Fence windows on three sides; the north wall stays solid for the ladder.
-  for (const [dx, dz] of [[0, h], [-h, 0], [h, 0]]) {
-    steps.push(fill(offset(base, dx, FIRST_FLOOR + 2, dz), offset(base, dx, FIRST_FLOOR + 3, dz), FENCE));
-  }
-  steps.push(fill(offset(base, -h, DECK_FLOOR, -h), offset(base, h, DECK_FLOOR, h), PLANKS));
-  steps.push(...walls(base, DECK_FLOOR + 1, DECK_FLOOR + 1, FENCE));
-  // Corner pillars after the floors, so they run unbroken from the ground to the roof.
-  for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
-    steps.push(fill(offset(base, sx * h, 1, sz * h), offset(base, sx * h, ROOF - 1, sz * h), LOG));
-  }
-  steps.push(fill(offset(base, -h - 1, ROOF, -h - 1), offset(base, h + 1, ROOF, h + 1), PLANKS));
-  steps.push(block(offset(base, 0, DECK_FLOOR + 3, 0), 'minecraft:lantern'));
-  // A ladder from the ground floor up through both floors to the deck.
-  for (let dy = 1; dy <= DECK_FLOOR; dy += 1) {
-    steps.push(block(offset(base, 0, dy, -(h - 1)), 'minecraft:ladder', LADDER));
-  }
-  const chest = offset(base, CHEST.dx, DECK_FLOOR + 1, CHEST.dz);
-  steps.push(block(chest, 'minecraft:chest'));
-  steps.push(loot(chest, 'chests/pillager_outpost'));
-  return steps;
-}
-
-// A 3 x 3 fence cage two blocks high with a plank lid.
-function cage(base) {
-  const steps = [];
-  for (let x = -1; x <= 1; x += 1) {
-    for (let z = -1; z <= 1; z += 1) {
-      if (x || z) {
-        steps.push(fill(offset(base, CAGE.dx + x, 1, CAGE.dz + z), offset(base, CAGE.dx + x, 2, CAGE.dz + z), FENCE));
-      }
-    }
-  }
-  steps.push(fill(offset(base, CAGE.dx - 1, 3, CAGE.dz - 1), offset(base, CAGE.dx + 1, 3, CAGE.dz + 1), PLANKS));
-  return steps;
+// A spot of the reading, in the copy round `centre`.
+export function fromCapture(centre, [x, y, z]) {
+  return { x: centre.x + x - CAPTURE.x, y: centre.y + y - CAPTURE.y, z: centre.z + z - CAPTURE.z };
 }
 
 export const pillagerOutpost = Object.freeze({
   layout: centre => surfaceLayout(centre, GROUND, {
-    anchors: Object.freeze(PILLAGER_SPOTS.map(([dx, dz]) => Object.freeze(offset({ ...centre, y: GROUND }, dx, 1, dz)))),
-  }),
-  steps(centre, expedition, seed) {
-    const random = createRandom(deriveSeed(seed, 'pillager_outpost'));
+    anchors: Object.freeze(PILLAGER_SPOTS.map(spot => Object.freeze(fromCapture(centre, spot)))),
+  }, { arrivalDz: 23, exitDz: 25 }),
+  steps(centre) {
     const layout = this.layout(centre);
-    const base = { ...centre, y: GROUND };
-    const steps = [...platform(centre, HILL)];
-    steps.push(...tower(base));
-    steps.push(...cage(base));
-    // Pumpkins and hay round the yard, a few more or fewer for each copy.
-    for (const [dx, dz] of [[-7, 5], [-6, 7], [-8, 3]]) {
-      if (random.chance(0.7)) {
-        steps.push(block(offset(base, dx, 1, dz), 'minecraft:pumpkin'));
-      }
-    }
-    steps.push(block(offset(base, 6, 1, -7), 'minecraft:hay_block'));
-    steps.push(block(offset(base, 7, 1, -6), 'minecraft:hay_block'));
-    steps.push(block(offset(base, 6, 2, -7), 'minecraft:hay_block'));
-    steps.push(...exitSteps(layout));
-    // Its own mobs last, once there is ground and a cage to hold them: the allay and the captain.
-    steps.push(mob({ x: base.x + CAGE.dx + 0.5, y: GROUND + 1, z: base.z + CAGE.dz + 0.5 }, 'minecraft:allay'));
-    steps.push(mob({ x: base.x + CAPTAIN.dx + 0.5, y: GROUND + DECK_FLOOR + 1, z: base.z + CAPTAIN.dz + 0.5 }, 'minecraft:pillager', CAPTAIN_EVENT));
-    return steps;
+    const from = fromCapture(centre, CROP.from);
+    const to = fromCapture(centre, CROP.to);
+    return [
+      // A floor of bedrock under the reading, then the reading itself.
+      fill({ ...from, y: from.y - 1 }, { ...to, y: from.y - 1 }, BEDROCK),
+      structure(from, OUTPOST_STRUCTURE),
+      loot(fromCapture(centre, CHEST), 'chests/pillager_outpost'),
+      ...exitSteps(layout),
+      // Its own mobs last, once there is ground and cages to hold them.
+      mob(fromCapture(centre, ALLAY), 'minecraft:allay'),
+      mob(fromCapture(centre, GOLEM), 'minecraft:iron_golem'),
+      mob(fromCapture(centre, CAPTAIN), 'minecraft:pillager', CAPTAIN_EVENT),
+    ];
   },
 });
+
+// The box the reading fills in the copy round `centre`.
+export const cropBox = centre => ({ min: fromCapture(centre, CROP.from), max: fromCapture(centre, CROP.to) });

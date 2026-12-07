@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -22,6 +23,9 @@ import { MOB_RULES, MONSTER_PLAYER_CLEARANCE, nextMob, openSpots } from './exped
 import { checkMayEnter, checkMayTrip, normalizeReturnPoint } from './expedition-trips.js';
 import { challengesIn } from '../challenges/challenge-catalog.js';
 import { createRandom } from '../shared/value-objects/seeded-random.js';
+
+// The expeditions copied from the game's own structures, from captures.json.
+const CAPTURED = JSON.parse(readFileSync(new URL('../../infrastructure/packaging/captures/captures.json', import.meta.url), 'utf8'));
 
 const ids = tier => challengesIn(tier).map(entry => entry.id);
 const volume = step => ['x', 'y', 'z'].reduce((total, axis) => total * (Math.abs(step.to[axis] - step.from[axis]) + 1), 1);
@@ -352,6 +356,9 @@ test('every expedition stands on one block of locked ground over bedrock', () =>
     if (expedition.id === 'trial_chamber' || expedition.id === 'trail_ruins') {
       continue; // the same helpers as the others, but too big to play out here; checked below
     }
+    if (CAPTURED[expedition.id]) {
+      continue; // real ground, many blocks deep; checked below from the capture
+    }
     const centre = instanceCentre(1);
     const layout = BLUEPRINTS[expedition.id].layout(centre, 42);
     const world = play(BLUEPRINTS[expedition.id].steps(centre, expedition, 42));
@@ -377,6 +384,26 @@ test('every expedition stands on one block of locked ground over bedrock', () =>
     }
     assert.ok(expedition.id === 'dungeon' || ground > 0, `${expedition.id} has ground to walk on`);
     assert.ok([...world.values()].includes(BEDROCK), `${expedition.id} stands on bedrock`);
+  }
+  // The copies of the game's own structures: every kind of natural ground in the reading is locked.
+  const natural = /^minecraft:(stone|granite|diorite|andesite|tuff|deepslate|gravel|clay|calcite|dripstone_block|dirt|coarse_dirt|grass_block|podzol|sand|red_sand|.*_ore)$/;
+  for (const [id, { grid, crop }] of Object.entries(CAPTURED)) {
+    const read = readCapture(grid);
+    const kinds = new Set();
+    for (let x = crop.from[0]; x <= crop.to[0]; x += 1) {
+      for (let y = crop.from[1]; y <= crop.to[1]; y += 1) {
+        for (let z = crop.from[2]; z <= crop.to[2]; z += 1) {
+          kinds.add(read([x, y, z]));
+        }
+      }
+    }
+    const ground = [...kinds].filter(kind => natural.test(kind));
+    assert.ok(ground.length > 0, `${id} has real ground`);
+    for (const kind of ground) {
+      assert.equal(isLockedGround(findExpedition(id), {}, { x: 0, y: 0, z: 0 }, kind), true, `${id}: ${kind} is locked`);
+    }
+    const steps = BLUEPRINTS[id].steps(instanceCentre(1), findExpedition(id), 42);
+    assert.ok(steps.some(step => step.op === 'fill' && step.block === BEDROCK), `${id} stands on bedrock`);
   }
   for (const id of ['trial_chamber', 'trail_ruins']) {
     const steps = BLUEPRINTS[id].steps(instanceCentre(1), findExpedition(id), 42);
@@ -997,31 +1024,67 @@ test('the camp holds two wool at most', () => {
   }
 });
 
-test('the pillager outpost: a tower with a ladder, the loot chest and captain on its deck, a caged allay', async () => {
-  const { pillagerOutpost, CAPTAIN_EVENT, CAGE, DECK_FLOOR } = await import('./blueprints/outpost.js');
+// Reads a capture (infrastructure/packaging/captures/<name>.grid): the block at a generated-world
+// spot, as 'minecraft:<type>'.
+function readCapture(name) {
+  const lines = readFileSync(new URL(`../../infrastructure/packaging/captures/${name}.grid`, import.meta.url), 'utf8').split('\n');
+  let head;
+  const palette = [];
+  const runs = [];
+  for (const line of lines) {
+    const [tag, , ...rest] = line.split(' ');
+    if (tag === 'GRID-HEAD') {
+      head = JSON.parse(rest.join(' '));
+    } else if (tag === 'GRID-PALETTE') {
+      palette.push(...JSON.parse(rest.slice(1).join(' ')));
+    } else if (tag === 'GRID-RUNS') {
+      runs.push(...JSON.parse(rest.slice(1).join(' ')));
+    }
+  }
+  const indices = [];
+  for (let i = 0; i < runs.length; i += 2) {
+    for (let n = 0; n < runs[i + 1]; n += 1) {
+      indices.push(runs[i]);
+    }
+  }
+  const [x1, y1, z1] = head.from;
+  const [x2, y2, z2] = head.to;
+  const sy = y2 - y1 + 1;
+  const sz = z2 - z1 + 1;
+  return ([x, y, z]) => palette[indices[((Math.floor(x) - x1) * sy + (Math.floor(y) - y1)) * sz + (Math.floor(z) - z1)]].split('|')[0];
+}
+
+test('the pillager outpost is a real plains outpost, read from the game, with its captain, allay, and golem', async () => {
+  const outpost = await import('./blueprints/outpost.js');
+  const { pillagerOutpost, CAPTAIN_EVENT, OUTPOST_STRUCTURE, CHEST, CAPTAIN, ALLAY, GOLEM, PILLAGER_SPOTS, CROP, fromCapture, cropBox } = outpost;
   const centre = instanceCentre(2);
   const steps = pillagerOutpost.steps(centre, findExpedition('pillager_outpost'), 42);
-  const world = play(steps);
-  const at = (dx, y, dz) => world.get(`${centre.x + dx},${y},${centre.z + dz}`);
-  const ladders = steps.filter(step => step.block === 'minecraft:ladder');
-  assert.equal(ladders.length, DECK_FLOOR);
-  for (const rung of ladders) {
-    assert.equal(rung.states.facing_direction, 3);
-    assert.ok(/planks/.test(at(rung.at.x - centre.x, rung.at.y, rung.at.z - 1 - centre.z)), `the rung at y ${rung.at.y} hangs on a wall`);
-  }
-  assert.equal(at(0, 64, 3) ?? 'minecraft:air', 'minecraft:air', 'the door is open');
-  const chest = steps.find(step => step.block === 'minecraft:chest');
-  assert.equal(chest.at.y, 63 + DECK_FLOOR + 1);
-  assert.deepEqual(steps[steps.indexOf(chest) + 1], { op: 'loot', at: chest.at, table: 'chests/pillager_outpost' });
+  const placed = steps.filter(step => step.op === 'structure');
+  assert.deepEqual(placed, [{ op: 'structure', at: fromCapture(centre, CROP.from), name: OUTPOST_STRUCTURE }]);
+  assert.equal(steps[0].block, BEDROCK, 'bedrock under the reading first');
+  assert.equal(steps[0].from.y, cropBox(centre).min.y - 1);
+  const box = cropBox(centre);
+  assert.ok(box.max.x - box.min.x < 144 && box.max.y <= 127 && box.min.y >= 1, 'inside the copy\'s square');
+  assert.deepEqual(steps.find(step => step.op === 'loot'), { op: 'loot', at: fromCapture(centre, CHEST), table: 'chests/pillager_outpost' });
   const mobs = steps.filter(step => step.op === 'mob');
-  assert.deepEqual(mobs.map(step => [step.type, step.event]), [['minecraft:allay', undefined], ['minecraft:pillager', CAPTAIN_EVENT]]);
-  assert.ok(mobs.every(step => !step.type.includes('<')), 'Bedrock 1.26 refuses type<event>');
-  assert.equal(Math.floor(mobs[0].at.x) - centre.x, CAGE.dx);
-  assert.equal(mobs[1].at.y, 63 + DECK_FLOOR + 1, 'the captain waits on the deck');
-  assert.ok(steps.indexOf(mobs[0]) > steps.findLastIndex(step => step.op !== 'mob'), 'mobs come after their ground and cage');
-  for (const anchor of pillagerOutpost.layout(centre).anchors) {
-    assert.equal(world.get(`${anchor.x},${anchor.y},${anchor.z}`), undefined, 'pillagers appear in the open');
-    assert.ok(world.get(`${anchor.x},${anchor.y - 1},${anchor.z}`), 'on solid ground');
+  assert.deepEqual(mobs.map(step => [step.type, step.event]), [['minecraft:allay', undefined], ['minecraft:iron_golem', undefined], ['minecraft:pillager', CAPTAIN_EVENT]]);
+  assert.ok(steps.indexOf(mobs[0]) > steps.findLastIndex(step => step.op !== 'mob'), 'mobs come after their ground and cages');
+  const read = readCapture('outpost_plains');
+  assert.equal(read(CHEST), 'minecraft:chest');
+  for (const spot of [CAPTAIN, ALLAY, GOLEM]) {
+    assert.equal(read(spot), 'minecraft:air', `room to stand at ${spot}`);
+    assert.notEqual(read([spot[0], spot[1] - 1, spot[2]]), 'minecraft:air', `a floor under ${spot}`);
+  }
+  const plants = /air|grass$|_grass|tulip|dandelion|poppy|daisy|bluet|cornflower|bush|fern/;
+  for (const spot of PILLAGER_SPOTS) {
+    assert.match(read(spot), plants, `pillagers appear in the open at ${spot}`);
+    assert.equal(read([spot[0], spot[1] - 1, spot[2]]), 'minecraft:grass_block', 'on the grass');
+  }
+  const layout = pillagerOutpost.layout(centre);
+  const toCapture = at => [at.x - centre.x + outpost.CAPTURE.x, at.y - centre.y + outpost.CAPTURE.y, at.z - centre.z + outpost.CAPTURE.z];
+  assert.equal(read(toCapture({ ...layout.arrival, y: layout.arrival.y - 1 })), 'minecraft:grass_block', 'players arrive on the grass');
+  for (const cell of layout.exitPad) {
+    assert.equal(read(toCapture(cell)), 'minecraft:grass_block', 'the exit arch stands on the grass');
   }
   assert.equal(MOB_RULES.pillager_outpost.types[0], 'minecraft:pillager');
   assert.equal(findExpedition('pillager_outpost').unlock.tier, 'builder');

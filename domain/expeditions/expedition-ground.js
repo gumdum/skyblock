@@ -11,6 +11,19 @@ export const LOCKED_GROUND = Object.freeze([
   'minecraft:mycelium', 'minecraft:mud', 'minecraft:sand', 'minecraft:red_sand',
 ]);
 
+// The rock and ore under real ground. The copies of Minecraft's own structures (Gumdum, 2026-12-07:
+// "they copy the game image exactly") stand on the real ground they were generated on, stone, ore,
+// and all; each locks these with `lockedBlocks`, so they are no quarry or ore mine either.
+export const NATURAL_GROUND = Object.freeze([
+  'minecraft:stone', 'minecraft:granite', 'minecraft:diorite', 'minecraft:andesite', 'minecraft:tuff',
+  'minecraft:deepslate', 'minecraft:gravel', 'minecraft:clay', 'minecraft:calcite', 'minecraft:dripstone_block',
+  'minecraft:coal_ore', 'minecraft:iron_ore', 'minecraft:copper_ore', 'minecraft:gold_ore', 'minecraft:lapis_ore',
+  'minecraft:redstone_ore', 'minecraft:lit_redstone_ore', 'minecraft:diamond_ore', 'minecraft:emerald_ore',
+  'minecraft:deepslate_coal_ore', 'minecraft:deepslate_iron_ore', 'minecraft:deepslate_copper_ore',
+  'minecraft:deepslate_gold_ore', 'minecraft:deepslate_lapis_ore', 'minecraft:deepslate_redstone_ore',
+  'minecraft:lit_deepslate_redstone_ore', 'minecraft:deepslate_diamond_ore', 'minecraft:deepslate_emerald_ore',
+]);
+
 const sameBlock = (a, b) => ['x', 'y', 'z'].every(axis => Math.floor(a[axis]) === Math.floor(b[axis]));
 
 // Whether nobody may break (or blow up) a block of this type at this spot in a copy of `expedition`
