@@ -156,9 +156,11 @@ Open the Realm Book → **Visit Islands**.
   are online first. Pick one and stand still for 3 seconds (moving or getting hurt
   cancels it). You arrive with a few seconds of slow falling. Warps have a
   10-second cooldown.
-- **Warps leave from an island.** You must be standing on an island (yours or
-  anyone's still in play) to warp. From the lobby, Expedition Island, an
-  expedition, the Nether, or the End, go home with **My Island** first.
+- **Warps leave from an island or Expedition Island.** You must be standing on an
+  island (yours or anyone's still in play) or on Expedition Island to warp, so after
+  leaving an expedition you can warp off and **Return** brings you back to Expedition
+  Island (teams 0.1.5). From the lobby, inside an expedition, the Nether, or the End,
+  go home with **My Island** first.
 - **Return.** After a warp, **Return** at the top of Visit Islands takes you back
   to the exact spot you warped from, after the same stand-still countdown and
   cooldown. It works once per warp, as long as that spot is the lobby or an

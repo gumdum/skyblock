@@ -82,7 +82,7 @@ export function createTeamsForms({ ui, forms, system, world, visits, controls, m
     const body = [
       '§fVisit other islands.',
       `§7Pick an island, then stand still for ${WARMUP_SECONDS} seconds to warp there.`,
-      '§7Warps leave from an island, not from the lobby, Expedition Island, or an expedition.',
+      '§7Warps leave from an island or Expedition Island, not from the lobby or an expedition.',
       '§7Visitors can look around but cannot build or open anything.',
       canGoHome
         ? (canReturn ? '§fMy Island§7 takes you home from anywhere; §fReturn§7 goes back to where you warped from.' : '§fMy Island§7 takes you home from anywhere.')

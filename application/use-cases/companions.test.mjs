@@ -230,7 +230,7 @@ test('warp trips: cooldown, warm-up, cancelling, and an unsafe arrival removes t
   assert.equal(visits.islandView('owner').warp, null, 'a blocked warp is removed');
 });
 
-test('warp trips: warps leave from an island, never from the lobby, Expedition Island, an expedition, or another dimension', () => {
+test('warp trips: warps leave from an island or Expedition Island, never from the lobby, an expedition, or another dimension', () => {
   // Gumdum, 2026-12-07: a warp to Drizzle's island from an expedition left no way back.
   const visits = visitsFixture();
   const trips = createWarpTrips({ visits });
@@ -240,7 +240,14 @@ test('warp trips: warps leave from an island, never from the lobby, Expedition I
   const refused = (position, dimensionId, why) => assert.throws(
     () => trips.request({ playerId: 'guest', ownerId: 'owner', position, dimensionId, now: 0 }), { code: 'warp_not_from_island' }, why);
   refused({ x: 0.5, y: 64, z: 0.5 }, OVERWORLD, 'the lobby');
-  refused({ x: 0, y: 64, z: -48 }, OVERWORLD, 'Expedition Island sits in the lobby square');
+  // Gumdum, 2026-12-07 (choice A): Expedition Island again, so Return comes back to it.
+  const expeditionIsland = { x: 0.5, y: 64, z: -48.5 };
+  assert.doesNotThrow(() => trips.request({ playerId: 'guest', ownerId: 'owner', position: expeditionIsland, dimensionId: OVERWORLD, now: 0 }), 'Expedition Island');
+  trips.cancel('guest');
+  trips.left('guest', { position: expeditionIsland, dimensionId: OVERWORLD, yaw: 0, destinationSlot: 4 });
+  assert.equal(trips.hasReturn('guest'), true);
+  assert.doesNotThrow(() => trips.requestReturn({ playerId: 'guest', position: at(4), now: 10000 }), 'Return to Expedition Island is allowed');
+  trips.cancel('guest');
   refused({ x: 72, y: 64, z: -199928 }, OVERWORLD, 'an expedition copy, in a square nobody holds');
   refused(at(11), OVERWORLD, 'a retired archipelago');
   refused(at(7), 'minecraft:nether', 'another dimension');

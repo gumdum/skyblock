@@ -8,6 +8,7 @@ import { DomainError } from '../shared/errors/domain-error.js';
 import { mayManage, roleOf, isOnTeam } from '../protection/team-roster.js';
 import { CLAIMED_DIMENSION, claimSlotAt } from '../protection/island-claims.js';
 import { isBanned, normalizeIslandSettings } from './island-visits.js';
+import { isOnIsland as isOnExpeditionIsland } from '../expeditions/expedition-island.js';
 
 export const WARMUP_TICKS = 60;
 export const COOLDOWN_TICKS = 200;
@@ -100,11 +101,18 @@ export function mayGoHome(player) {
 // must stand in the overworld square of an archipelago still in play: not the lobby or Expedition
 // Island (both in the lobby's square), not an expedition copy, not another dimension. My Island
 // (going home) works from anywhere, so nobody is stranded.
+//
+// Expedition Island again (Gumdum, 2026-12-07, choice A): after leaving an expedition a player may
+// warp from Expedition Island, and Return brings them back to it (it sits in the lobby's square,
+// which Return always accepts). Warps from inside an expedition copy stay refused.
 // claim: main's archipelago fact for the square under the player, or null.
 export function checkWarpStart({ position, dimensionId, claim }) {
+  if (isOnExpeditionIsland(position, dimensionId)) {
+    return;
+  }
   const slot = claimSlotAt(position, dimensionId);
   if (slot === null || !claim || claim.slot !== slot || !claim.ownerId || claim.retired) {
-    throw new DomainError('warp_not_from_island', 'Warps leave from an island. Go home with My Island first, then warp from there.');
+    throw new DomainError('warp_not_from_island', 'Warps leave from an island or Expedition Island. Go home with My Island first, then warp from there.');
   }
 }
 

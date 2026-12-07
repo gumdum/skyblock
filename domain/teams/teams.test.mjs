@@ -118,9 +118,11 @@ test('My Island is for Survival islanders, and warps leave only from an archipel
   assert.equal(mayGoHome(null), false);
   const onIsland = { x: claimCentre.x + 3, y: 70, z: claimCentre.z - 2 };
   assert.doesNotThrow(() => checkWarpStart({ position: onIsland, dimensionId: 'minecraft:overworld', claim }));
+  assert.doesNotThrow(() => checkWarpStart({ position: { x: 0, y: 64, z: -48 }, dimensionId: 'minecraft:overworld', claim: null }), 'Expedition Island');
   for (const [why, input] of [
     ['lobby', { position: { x: 0.5, y: 64, z: 0.5 }, dimensionId: 'minecraft:overworld', claim: null }],
-    ['Expedition Island', { position: { x: 0, y: 64, z: -48 }, dimensionId: 'minecraft:overworld', claim: null }],
+    ['the bridge to Expedition Island', { position: { x: 0, y: 64, z: -20 }, dimensionId: 'minecraft:overworld', claim: null }],
+    ['an expedition copy', { position: { x: 1608, y: 64, z: -199928 }, dimensionId: 'minecraft:overworld', claim: null }],
     ['unclaimed square', { position: onIsland, dimensionId: 'minecraft:overworld', claim: null }],
     ['retired', { position: onIsland, dimensionId: 'minecraft:overworld', claim: { ...claim, retired: true } }],
     ['claim of another square', { position: onIsland, dimensionId: 'minecraft:overworld', claim: { ...claim, slot: 4 } }],
