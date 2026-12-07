@@ -248,7 +248,7 @@ closes them again):
 | Amethyst Geode | you rank up Sprout | a hollow geode deep down, with budding amethyst and full clusters: take the stairs and walk in |
 | Camp | you rank up Sprout | an abandoned camp in the spruce woods, with a chest and a barrel |
 | Village | you rank up Settler | a random village round a fountain: nine villagers with jobs, a library, a smithy, houses, fields with water trenches, an animal pen, and an iron golem; monsters come out in its dark corners: trade for emeralds, then take villagers home from the exit pad, two at a time, each for 64 emeralds, 1 diamond, and 10 levels; they land at your spawn point |
-| Mineshaft | you rank up Settler | an abandoned mine cut through stone: branching tunnels with rails, chest minecarts of loot, ore in the walls, zombies, skeletons, spiders, and creepers in the tunnels, and a cave spider spawner in cobwebs |
+| Mineshaft | you rank up Settler | an abandoned mine cut through stone: branching tunnels with rails, chest minecarts of loot, ore in the walls, zombies, skeletons, spiders, and creepers in the dark tunnels (a torch keeps them away), and a cave spider spawner in cobwebs |
 | Trail Ruins | you rank up Settler | real trail ruins under a hill: bring a brush for the suspicious gravel |
 | Pillager Outpost | you rank up Builder | a watchtower with its captain and loot chest on the lookout deck, a caged allay, and pillagers that keep coming while you are there |
 | Shipwreck | you rank up Builder | a wrecked ship on a sandy island, with supply, treasure, and map chests: the Treasure Map in the captain's cabin leads to a chest buried in the sand |

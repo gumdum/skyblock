@@ -158,9 +158,12 @@ The Village's villagers can come home with you, two at a time:
   - the **Dungeon**'s monsters from its spawner, and the **Trial Chamber**'s from its
     trial spawners;
   - the **Stronghold**'s silverfish (up to 3), added while someone is inside;
-  - the **Mineshaft**'s zombies, skeletons, spiders, and creepers (up to 6), coming
-    from the ends of tunnels away from where you arrive while someone is inside, and
-    its cave spider spawner;
+  - the **Mineshaft**'s zombies, skeletons, spiders, and creepers (up to 4), coming
+    from the ends of tunnels away from where you arrive while someone is inside, about
+    one every half minute. Like monsters anywhere, they only appear where it is
+    completely dark and at least 24 blocks from every player, so a torch at a tunnel's
+    end stops them there (since expeditions 0.12.1). Its cave spider spawner works as
+    any spawner does;
   - the **Pillager Outpost**'s captain, there once (a copy is never reset, so a fallen
     captain stays fallen), its caged allay, and its pillagers: up to 5 round the tower
     while someone is inside, the captain counting as one while it lives, one more

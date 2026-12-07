@@ -419,7 +419,8 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
   }
 
   // Who is inside which open instance right now: one target per mob rule of that expedition
-  // (its monsters, then any sea life), each with the layout's spots for that rule.
+  // (its monsters, then any sea life), each with the layout's spots for that rule and where the
+  // players inside stand (monsters keep their distance from them, see expedition-mobs.js).
   function mobTargets(presence) {
     const targets = [];
     const seen = new Set();
@@ -431,10 +432,13 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
       }
       seen.add(index);
       const layout = layoutOf(instance);
+      const players = presence
+        .filter(other => instanceIndexAt(other.position, other.dimensionId) === index)
+        .map(other => other.position);
       for (const rule of mobRulesFor(instance.expeditionId)) {
         const anchors = layout[rule.anchors ?? 'anchors'] ?? [];
         if (anchors.length) {
-          targets.push({ index, rule, anchors });
+          targets.push({ index, rule, anchors, players });
         }
       }
     }

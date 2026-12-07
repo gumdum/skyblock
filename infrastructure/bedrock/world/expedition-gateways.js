@@ -1,6 +1,6 @@
-// Bedrock adapter for the expeditions add-on: counting and adding an expedition's monsters,
-// reading which End portal frames hold an eye, taking Nether portals out of an expedition, and
-// moving villagers home from the Village's exit pad.
+// Bedrock adapter for the expeditions add-on: counting and adding an expedition's monsters, the
+// light where one would appear, reading which End portal frames hold an eye, taking Nether portals
+// out of an expedition, and moving villagers home from the Village's exit pad.
 import { isVillager } from '../../../domain/expeditions/villager-trips.js';
 
 export function countMobsNear(dimension, location, radius, types) {
@@ -8,6 +8,15 @@ export function countMobsNear(dimension, location, radius, types) {
     return dimension.getEntities({ location, maxDistance: radius }).filter(entity => types.includes(entity.typeId)).length;
   } catch {
     return Infinity; // unloaded: add nothing
+  }
+}
+
+// The light at a spot (torches, lanterns, and the sky together), or null where it cannot be read.
+export function lightAt(dimension, location) {
+  try {
+    return dimension.getLightLevel(location);
+  } catch {
+    return null;
   }
 }
 

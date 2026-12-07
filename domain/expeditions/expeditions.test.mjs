@@ -18,7 +18,7 @@ import { LOCKED_GROUND, isLockedGround } from './expedition-ground.js';
 import { TREASURE_MAP_ITEM, bearingTo } from './treasure-map.js';
 import { portalRing } from './blueprints/stronghold.js';
 import { isRingComplete, isRingFrame } from './end-portal.js';
-import { MOB_RULES, nextMob } from './expedition-mobs.js';
+import { MOB_RULES, MONSTER_PLAYER_CLEARANCE, nextMob, openSpots } from './expedition-mobs.js';
 import { checkMayEnter, checkMayTrip, normalizeReturnPoint } from './expedition-trips.js';
 import { challengesIn } from '../challenges/challenge-catalog.js';
 import { createRandom } from '../shared/value-objects/seeded-random.js';
@@ -214,6 +214,28 @@ test('the portal ring lights only with all twelve eyes', () => {
   assert.equal(isRingComplete([...Array(11).fill(true), null]), false);
   assert.equal(isRingFrame(ring, ring.frames[3].at), true);
   assert.equal(isRingFrame(ring, ring.inner.min), false);
+});
+
+test('mineshaft monsters keep the game\'s rules: dark spots only, never near a player, and slowly', () => {
+  const rule = MOB_RULES.mineshaft;
+  const dark = { x: 40, y: 40, z: 0 };
+  const torchlit = { x: -40, y: 40, z: 0 };
+  const light = spot => (spot === torchlit ? 7 : 0);
+  assert.deepEqual(openSpots(rule, [dark, torchlit], { lightAt: light }), [dark], 'a torch nearby stops monsters there');
+  assert.deepEqual(openSpots(rule, [dark], { lightAt: () => null }), [], 'unknown light: none');
+  const near = { x: dark.x + 0.5 + MONSTER_PLAYER_CLEARANCE - 1, y: 41, z: 0.5 };
+  const far = { x: dark.x + 0.5 + MONSTER_PLAYER_CLEARANCE, y: 40, z: 0.5 };
+  assert.deepEqual(openSpots(rule, [dark], { lightAt: light, players: [near] }), [], 'none within 24 blocks of a player');
+  assert.deepEqual(openSpots(rule, [dark], { lightAt: light, players: [far] }), [dark]);
+  assert.deepEqual(openSpots(MOB_RULES.monument, [torchlit], { lightAt: light, players: [torchlit] }), [torchlit], 'only the mineshaft keeps these rules');
+  assert.ok(rule.cap <= 4);
+  const random = createRandom(11);
+  let added = 0;
+  for (let check = 0; check < 300; check += 1) {
+    added += nextMob(rule, [dark], 0, random) ? 1 : 0;
+  }
+  assert.ok(added > 60 && added < 140, `about one check in three adds a monster (added ${added} of 300)`);
+  assert.equal(nextMob(rule, [], 0, random), null, 'no open spot, no monster');
 });
 
 test('monsters stop at the cap; trips need solid ground and an open gate', () => {

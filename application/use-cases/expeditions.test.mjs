@@ -258,6 +258,19 @@ test('a restart clears half-built copies, and a lost one can be started again', 
   assert.ok(restarted.expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' }));
 });
 
+test('mineshaft monsters are told where everyone inside stands, so they keep their distance', () => {
+  const { expeditions, runBuilder } = setup();
+  const mine = expeditions.startForOperator('mineshaft');
+  runBuilder();
+  const centre = instanceCentre(mine.index);
+  const inside = [{ ...centre, y: 41 }, { ...centre, x: centre.x + 20, y: 41 }];
+  const outside = { x: 0, y: 64, z: 0 };
+  const targets = expeditions.mobTargets([...inside, outside].map((position, n) => here(`p${n}`, position)));
+  assert.equal(targets.length, 1);
+  assert.equal(targets[0].rule.likeTheWild, true);
+  assert.deepEqual(targets[0].players, inside, 'both players inside, not the one elsewhere');
+});
+
 test('the server console can build and clear a test expedition with nobody online', () => {
   const { expeditions, state, runBuilder } = setup();
   assert.throws(() => expeditions.startForOperator('nowhere'), { code: 'no_expedition' });

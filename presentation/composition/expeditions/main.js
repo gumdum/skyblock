@@ -14,7 +14,7 @@ import {
 import { createCompanionBus } from '../../../infrastructure/bedrock/script-events/companion-bus.js';
 import { createMover, presenceOf } from '../../../infrastructure/bedrock/players/teams-gateways.js';
 import {
-  EXPEDITION_MOB_TAG, clearNetherPortals, countMobsNear, frameEyes, sendVillager, spawnMob, villagersIn,
+  EXPEDITION_MOB_TAG, clearNetherPortals, countMobsNear, frameEyes, lightAt, sendVillager, spawnMob, villagersIn,
 } from '../../../infrastructure/bedrock/world/expedition-gateways.js';
 import { createCarried } from '../../../infrastructure/bedrock/players/generator-gateways.js';
 import { createExperience } from '../../../infrastructure/bedrock/players/challenge-gateways.js';
@@ -32,7 +32,7 @@ import { createExpeditionFacts } from '../../../application/use-cases/expedition
 import { UNINVITED_VISITORS, findExpedition } from '../../../domain/expeditions/expedition-catalog.js';
 import { isExpeditionGround, isOnIsland } from '../../../domain/expeditions/expedition-island.js';
 import { isRingComplete, isRingFrame, portalSteps } from '../../../domain/expeditions/end-portal.js';
-import { MOB_CHECK_TICKS, nextMob } from '../../../domain/expeditions/expedition-mobs.js';
+import { MOB_CHECK_TICKS, nextMob, openSpots } from '../../../domain/expeditions/expedition-mobs.js';
 import { instanceIndexAt } from '../../../domain/expeditions/instance-pool.js';
 import { isIgnitionItem } from '../../../domain/expeditions/expedition-trips.js';
 import { TREASURE_MAP_ITEM, bearingTo } from '../../../domain/expeditions/treasure-map.js';
@@ -334,7 +334,8 @@ function start() {
   system.runInterval(() => {
     for (const target of expeditions.mobTargets(presenceOf(world))) {
       const centre = target.anchors.reduce((sum, at) => ({ x: sum.x + at.x / target.anchors.length, y: sum.y + at.y / target.anchors.length, z: sum.z + at.z / target.anchors.length }), { x: 0, y: 0, z: 0 });
-      const mob = nextMob(target.rule, target.anchors, countMobsNear(overworld, centre, target.rule.radius, target.rule.types), random);
+      const spots = openSpots(target.rule, target.anchors, { players: target.players, lightAt: spot => lightAt(overworld, spot) });
+      const mob = nextMob(target.rule, spots, countMobsNear(overworld, centre, target.rule.radius, target.rule.types), random);
       if (mob) {
         spawnMob(overworld, mob.type, mob.at, log);
       }
