@@ -5,7 +5,7 @@
 // player finished or ranked up on their run change, a CHALLENGE_FACT goes out to the other companion add-ons.
 import {
   emptyChallengeRecord, forRun, isDone, isTierOpen, doneIn, progressOf, completeChallenge, takeStarterKit,
-  rankStatus, rankUp, titleOf,
+  rankStatus, rankUp, titleOf, withEverythingDone,
 } from '../../../domain/challenges/challenge-record.js';
 import { ChallengeKind, TIERS, challengesIn, findChallenge, itemIdsToCount, blockIdsToCount } from '../../../domain/challenges/challenge-catalog.js';
 import { dailyStatus, claimDaily } from '../../../domain/challenges/daily-reward.js';
@@ -80,6 +80,19 @@ export function createChallenges(ports) {
     hasIsland: playerId => Boolean(activeFact(playerId)),
 
     // Every stored record's fact, for companions that ask (and at startup).
+    // Operator, server console only: finishes every challenge and ranks up every tier on the
+    // current run of the islander with this name. No items, levels, or other rewards are given.
+    completeEverything(name) {
+      const wanted = String(name ?? '').trim().toLowerCase();
+      const facts = (playerFacts.all?.() ?? []).filter(fact => fact.active && String(fact.name ?? '').toLowerCase() === wanted);
+      if (facts.length !== 1) {
+        throw new DomainError('unknown_player', `No single active islander named ${name}.`);
+      }
+      const record = withEverythingDone(recordOf(facts[0].playerId));
+      save(record);
+      return { name: facts[0].name, completed: record.completed.length, ranks: [...record.ranks] };
+    },
+
     publishAll() {
       for (const record of challengeRecords.all?.() ?? []) {
         publish(record);

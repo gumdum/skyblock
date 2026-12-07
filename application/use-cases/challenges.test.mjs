@@ -198,3 +198,19 @@ test('Rank Up spends levels only when it succeeds, and goes out in the challenge
   challenges.recordPlayer({ ...fact(2, 11), mode: 'hardcore' });
   assert.equal(challenges.overview('p').title, null, 'a new run ranks up again');
 });
+
+test('the operator can finish every challenge and rank on an islander\'s run, with no rewards', async () => {
+  const { CHALLENGES, TIERS } = await import('../../domain/challenges/challenge-catalog.js');
+  const { challenges, state } = setup();
+  assert.throws(() => challenges.completeEverything('Pat'), { code: 'unknown_player' }, 'no island yet');
+  challenges.recordPlayer(fact(1, 4));
+  state.published.length = 0;
+  const done = challenges.completeEverything(' pat ');
+  assert.deepEqual(done, { name: 'Pat', completed: CHALLENGES.length, ranks: TIERS.map(tier => tier.id) });
+  assert.equal(challenges.overview('p').hasIsland, true);
+  assert.deepEqual(state.given, [], 'no items');
+  assert.deepEqual(state.spent, [], 'no levels spent');
+  const last = state.published.at(-1).payload;
+  assert.equal(last.completed.length, CHALLENGES.length);
+  assert.deepEqual(last.ranks, TIERS.map(tier => tier.id));
+});

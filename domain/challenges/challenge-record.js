@@ -189,6 +189,12 @@ export function takeStarterKit(record, { run }) {
   return { record: normalizeChallengeRecord({ ...record, kitRun: run }), items: STARTER_KIT };
 }
 
+// An operator marking a run as finished (Gumdum, 2026-12-07, for his test player): every challenge
+// done and every tier ranked up, so every expedition gate opens. No rewards come with it.
+export function withEverythingDone(record) {
+  return normalizeChallengeRecord({ ...record, completed: CHALLENGES.map(entry => entry.id), ranks: TIERS.map(tier => tier.id) });
+}
+
 export const totalDone = record => record.completed.length;
 export const TOTAL_CHALLENGES = CHALLENGES.length;
 export { TIERS, RANK_LEVELS };

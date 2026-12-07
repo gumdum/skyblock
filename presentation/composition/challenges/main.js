@@ -92,6 +92,20 @@ function start() {
       challenges.publishAll();
       return;
     }
+    // Operator tool, server console only: scriptevent skyblock_challenges:complete-all <name>
+    if (event.id === 'skyblock_challenges:complete-all') {
+      if (event.sourceType === 'Server') {
+        system.run(() => {
+          try {
+            const done = challenges.completeEverything(event.message);
+            log.info(`complete-all: ${done.name} has ${done.completed} challenges done and ranked up ${done.ranks.join(', ')}.`);
+          } catch (error) {
+            log.warn(`complete-all: ${error?.message ?? error}`);
+          }
+        });
+      }
+      return;
+    }
     const player = module.openRequestFrom(event);
     if (player) {
       system.run(() => forms.open(player));
