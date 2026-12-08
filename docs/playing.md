@@ -342,7 +342,7 @@ out, 70 to 190 blocks away. Every gap is at least 25 blocks: you have to bridge 
 | Cherry Grove, Mushroom Fields | Cherry trees and petals; mycelium, huge mushrooms, mooshrooms |
 | Beach, Stony Peaks | Sand, water, sugar cane, clay, turtles, cod and salmon; iron, coal, copper, lapis, emerald, a diamond, goats |
 | Lush Caves, Dripstone Caves | Moss, azalea, dripleaf, axolotls; dripstone, copper, iron, lava |
-| Sulfur Caves | Sulfur and cinnabar ground, sulfur spikes, a spring with a geyser that erupts now and then and throws you up into the air, sulfur cubes kept in by a cinnabar wall round the edge (break a gap to bridge out) |
+| Sulfur Caves | Sulfur and cinnabar ground, sulfur spikes, a spring with a geyser that erupts now and then and throws you up into the air, sulfur cubes kept in by a tall cinnabar wall round the edge (break a gap to bridge out) |
 
 Every sapling type, water, lava, ice, sand, iron, and sugar cane is guaranteed
 somewhere in every player's islands. Sulfur Caves is the newest island (main 0.1.22): runs begun

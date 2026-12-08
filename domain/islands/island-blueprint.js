@@ -226,15 +226,17 @@ export function buildIslandBlueprint({ archipelagoCenter, island }) {
   // A wall round the edge (Sulfur Caves; Gumdum, 2026-12-08: "A, wall"). Sulfur cubes bounce
   // about without minding ledges, and without it they hop off into the void within a minute.
   // Every edge column (one missing any neighbour, diagonals too, so the ring has no diagonal
-  // gaps) gets a wall reaching a block above its highest neighbour: a wall stands 1.5 blocks
-  // above the ground beside it, too high for a mob to jump. Walls join their ring neighbours.
+  // gaps) gets a wall reaching `rim.height` blocks above its highest neighbour; the top wall
+  // block stands half a block taller again. Walls join their ring neighbours. Sulfur cubes
+  // bounce up to about 3.5 blocks: on the throwaway server (2026-12-08) they cleared a 1-high
+  // wall within 30 s and a 2-high one now and then, but stayed inside a 3-high one.
   if (theme.rim) {
     const rim = [...columns.values()].filter(column => ALL_NEIGHBOURS.some(([dx, dz]) => !columns.has(key(column.x + dx, column.z + dz))));
     const wallTop = new Map();
     for (const column of rim) {
       const tops = ALL_NEIGHBOURS.map(([dx, dz]) => columns.get(key(column.x + dx, column.z + dz))).filter(Boolean)
         .map(neighbour => (neighbour.pool ? neighbour.pool.level : neighbour.top));
-      wallTop.set(key(column.x, column.z), Math.max(column.top, ...tops) + 1);
+      wallTop.set(key(column.x, column.z), Math.max(column.top, ...tops) + (theme.rim.height ?? 1));
       occupied.add(key(column.x, column.z));
     }
     const wallAt = (x, y, z) => wallTop.has(key(x, z)) && y > columns.get(key(x, z)).top && y <= wallTop.get(key(x, z));

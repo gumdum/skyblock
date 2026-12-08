@@ -251,7 +251,8 @@ export const BIOME_THEMES = Object.freeze([
     trees: [],
     scatter: [{ blocks: [M('sulfur_spike')], density: 0.08, states: { hanging: false } }],
     // Sulfur cubes hop off a bare edge; a cinnabar wall round the island keeps them on it.
-    rim: { block: M('cinnabar_wall') },
+    // They bounce over anything lower than three blocks (throwaway server, 2026-12-08).
+    rim: { block: M('cinnabar_wall'), height: 3 },
     mobs: [{ type: M('sulfur_cube'), count: [2, 3] }],
     provides: ['sulfur', 'cinnabar', 'potent_sulfur', 'water'],
   },

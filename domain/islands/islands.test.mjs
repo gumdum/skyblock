@@ -307,7 +307,7 @@ test('the Sulfur Caves island: sulfur and cinnabar ground, a geyser under its sp
   assert.ok(geysers >= 50, `most springs get a geyser (${geysers} of 60)`);
 });
 
-test('the Sulfur Caves wall closes the whole edge, stands 1.5 blocks over the ground beside it, and joins up', () => {
+test('the Sulfur Caves wall closes the whole edge, stands 3.5 blocks over the ground beside it, and joins up', () => {
   for (let seed = 1; seed <= 60; seed += 1) {
     const island = layoutArchipelago(seed * 11, 2).find(candidate => candidate.id === 'sulfur_caves');
     const blueprint = buildIslandBlueprint({ archipelagoCenter: CENTRE, island });
@@ -338,13 +338,13 @@ test('the Sulfur Caves wall closes the whole edge, stands 1.5 blocks over the gr
         assert.ok(highestWall.has(cell), `seed ${seed}: edge column ${cell} has no wall`);
       }
     }
-    // No ground next to a wall column is within 1 block of the wall's top (a wall stands 1.5).
+    // The wall's top block is at least 3 above any ground beside it (so it stands 3.5 blocks).
     for (const [cell, wallTop] of highestWall) {
       const [x, z] = cell.split(',').map(Number);
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
         const beside = ground(x + dx, z + dz);
         if (beside !== undefined && !highestWall.has(`${x + dx},${z + dz}`)) {
-          assert.ok(wallTop >= beside + 1, `seed ${seed}: wall at ${cell} top ${wallTop}, ground beside ${beside}`);
+          assert.ok(wallTop >= beside + 3, `seed ${seed}: wall at ${cell} top ${wallTop}, ground beside ${beside}`);
         }
       }
     }
