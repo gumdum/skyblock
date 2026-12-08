@@ -1,12 +1,13 @@
 // The Archipelago aggregate: one player's run in one slot, and how far each island is built.
-// Island geometry is not stored; it is recomputed from the seed whenever it is needed.
+// Island geometry is not stored; it is recomputed from the seed and the archipelago's layout
+// version whenever it is needed, so a new island type never moves islands already built.
 //
 // Lifecycle: active -> retired (a Hardcore death or Start Over; locked for everyone) -> cleared
 // as soon as the clearing worker reaches it (Gumdum, 2026-12-06: "just wipe them when a player
 // ends their run. there's no way to get the island back", replacing a 7-day archive), when every
 // block and creature in the slot's purge area is removed.
 // The slot itself is never reused.
-import { layoutArchipelago } from '../islands/archipelago-layout.js';
+import { layoutArchipelago, LAYOUT_VERSION } from '../islands/archipelago-layout.js';
 import { DomainError } from '../shared/errors/domain-error.js';
 
 export const IslandStatus = Object.freeze({ PENDING: 'pending', BUILDING: 'building', BUILT: 'built' });
@@ -25,8 +26,8 @@ function normalizePurge(source, retired) {
 }
 
 export function createArchipelago({ slot, ownerId, ownerName, seed, createdDay }) {
-  const islands = layoutArchipelago(seed).map(island => ({ id: island.id, status: IslandStatus.PENDING, progress: 0 }));
-  return normalizeArchipelago({ slot, ownerId, ownerName, seed, createdDay, retired: false, islands });
+  const islands = layoutArchipelago(seed, LAYOUT_VERSION).map(island => ({ id: island.id, status: IslandStatus.PENDING, progress: 0 }));
+  return normalizeArchipelago({ slot, ownerId, ownerName, seed, layout: LAYOUT_VERSION, createdDay, retired: false, islands });
 }
 
 export function normalizeArchipelago(source) {
@@ -40,6 +41,8 @@ export function normalizeArchipelago(source) {
     ownerId: String(input.ownerId ?? ''),
     ownerName: String(input.ownerName ?? ''),
     seed: Number(input.seed) >>> 0,
+    // The layout version it was laid out with; archipelagos made before versions were kept are 1.
+    layout: Number.isInteger(input.layout) && input.layout >= 1 ? input.layout : 1,
     createdDay: Number.isFinite(input.createdDay) ? input.createdDay : 0,
     retired,
     // Real time (ms) the islands were retired; null for islands retired before this was kept.
@@ -132,6 +135,11 @@ export function markCleared(archipelago) {
     throw new DomainError('not_retired', `Slot ${archipelago.slot} is still in use; it cannot be cleared.`);
   }
   return normalizeArchipelago({ ...archipelago, purge: { state: PurgeState.CLEARED, index: 0 } });
+}
+
+// The biome islands (not home) this run has: 21 in layout 1, 22 since layout 2.
+export function biomeIslandIds(archipelago) {
+  return archipelago.islands.map(island => island.id).filter(id => id !== 'home');
 }
 
 export function isHomeBuilt(archipelago) {

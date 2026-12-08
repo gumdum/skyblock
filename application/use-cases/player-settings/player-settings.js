@@ -2,6 +2,7 @@
 import { withSettings, withMilestone, ProfileState, hardcoreDaysOf } from '../../../domain/players/player-profile.js';
 import { earnedMilestones, islandAt, milestoneTitle } from '../../../domain/players/milestones.js';
 import { DomainError } from '../../../domain/shared/errors/domain-error.js';
+import { biomeIslandIds } from '../../../domain/ownership/archipelago.js';
 import { islandsOf, centreOf } from '../../services/archipelago-geometry.js';
 import { requirePorts } from '../../ports/ports.js';
 import { MILESTONE_FACT_ROUTE, milestoneFactOf } from '../../ports/skyblock-companion-contract.js';
@@ -38,7 +39,13 @@ export function createMilestoneTracker(ports) {
     const archipelago = archipelagos.get(profile.slot);
     const island = archipelago && position ? islandAt(position, centreOf(archipelago), islandsOf(archipelago)) : null;
     const hardcoreDays = hardcoreDaysOf(profile);
-    const earned = earnedMilestones({ held: profile.milestones, standingOnThemeId: island?.themeId ?? null, itemIds, hardcoreDays });
+    const earned = earnedMilestones({
+      held: profile.milestones,
+      standingOnThemeId: island?.themeId ?? null,
+      itemIds,
+      hardcoreDays,
+      ...(archipelago ? { islandThemeIds: biomeIslandIds(archipelago) } : {}),
+    });
     if (!earned.length) {
       return [];
     }

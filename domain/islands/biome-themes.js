@@ -233,6 +233,21 @@ export const BIOME_THEMES = Object.freeze([
     mobs: [],
     provides: ['lava', 'copper', 'iron', 'dripstone'],
   },
+  // Gumdum, 2026-12-08: "A, full island" (Chaos Cubed, part of Bedrock since 1.26.30). The ground
+  // is the biome's own: sulfur and cinnabar, as Mojang's surface builder lays them, over stone.
+  // A spring sits over a geyser (magma under potent sulfur under the water, which erupts now and
+  // then), with sulfur spikes around it and sulfur cubes. It is part of layout 2, so archipelagos
+  // laid out before it keep their 21 islands exactly where they are.
+  {
+    id: 'sulfur_caves', name: 'Sulfur Caves', ring: 'any', radius: [8, 11], depth: 1.0, layout: 2,
+    surface: M('sulfur'), subsurface: M('cinnabar'), core: M('stone'),
+    surfaceMix: [{ block: M('sulfur'), weight: 4 }, { block: M('cinnabar'), weight: 3 }, { block: M('stone'), weight: 1 }],
+    pools: [{ liquid: M('water'), size: [3, 5], rim: M('cinnabar'), geyser: true }],
+    trees: [],
+    scatter: [{ blocks: [M('sulfur_spike')], density: 0.08 }],
+    mobs: [{ type: M('sulfur_cube'), count: [2, 3] }],
+    provides: ['sulfur', 'cinnabar', 'potent_sulfur', 'water'],
+  },
 ]);
 
 export function themeById(id) {

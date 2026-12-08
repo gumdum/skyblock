@@ -12,6 +12,8 @@
 // there: a dug-out island built back up is still that island. The blocks only decide whether an
 // animal can stand there, as in vanilla (cows on grass, turtles on sand).
 //
+// Sulfur cubes (Gumdum, 2026-12-08): the Sulfur Caves island's own, by the game's sulfur cube rule.
+//
 // Slimes (Gumdum, 2026-12-06): Bedrock spawns them in swamps and mangrove swamps on the surface,
 // in the dark, between y 51 and 69 (hard-coded in the game, beyond the spawn rule's biome list).
 // They are monsters, so they come only at night or in dark spots, have their own cap, and are not
@@ -94,6 +96,10 @@ export const WILDLIFE_BY_THEME = Object.freeze({
   stony_peaks: Object.freeze([]),
   lush_caves: Object.freeze([]),
   dripstone_caves: Object.freeze([]),
+  // Sulfur cubes (Mojang bedrock-samples 1.26.60.5, spawn_rules/sulfur_cube.json): weight 150,
+  // herds of 2 to 4, any light, on the surface or underground, only where the biome is sulfur
+  // caves. They are animals (their family is animal), so like the other animals they are kept.
+  sulfur_caves: Object.freeze([animal('sulfur_cube', 150, [2, 4], null, null)]),
 });
 
 // The home island is a Plains island.

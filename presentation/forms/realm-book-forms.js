@@ -32,7 +32,9 @@ const ICON = Object.freeze({
 const STYLE_LABELS = { condensed: 'Condensed · one line', stacked: 'Stacked · one per line' };
 const COLOR_LABELS = { gold: 'Gumdum Gold', aqua: 'Aqua', white: 'Plain White' };
 const SPEED_LABELS = { smooth: 'Smooth · 0.5 s', balanced: 'Balanced · 1 s', relaxed: 'Relaxed · 2 s' };
-const TOTAL_MILESTONES = BIOME_THEMES.length + 1 + ITEM_MILESTONES.length + HARDCORE_STREAKS.length;
+// A run's milestones: one per biome island it has (21 or 22, by when it began), then the rest.
+const OTHER_MILESTONES = 1 + ITEM_MILESTONES.length + HARDCORE_STREAKS.length;
+const islandsOfRun = status => (status?.biomeIslands?.length ? status.biomeIslands : BIOME_THEMES.map(theme => theme.id));
 
 export function createRealmBookForms({
   ui, forms, system, journey, modes, settings, registry, onModeChosen, onHardcore, onStartOver, viewing = null, onViewIslands = null, log,
@@ -48,7 +50,7 @@ export function createRealmBookForms({
       `§7Mode  ${modeLabel(status.mode)}${status.mode === PlayMode.HARDCORE ? ` §8· §f${status.hardcoreDays} day${status.hardcoreDays === 1 ? '' : 's'} strong` : ''}`,
       `§7Island Day  §f${status.islandDay}`,
       `§7Islands built  §f${status.built}§8/§f${status.total}`,
-      `§7Milestones  §f${status.milestones}§8/§f${TOTAL_MILESTONES}`,
+      `§7Milestones  §f${status.milestones}§8/§f${islandsOfRun(status).length + OTHER_MILESTONES}`,
     ];
     return lines.join('\n');
   }
@@ -337,9 +339,10 @@ export function createRealmBookForms({
 
   // ---- Milestones and guide --------------------------------------------------------------
   async function openMilestones(player) {
-    const held = new Set(journey.status(player.id).profile?.milestones ?? []);
+    const status = journey.status(player.id);
+    const held = new Set(status.profile?.milestones ?? []);
     const line = id => (held.has(id) ? `§a✔ §f${milestoneTitle(id)}` : '§8• ???');
-    const visits = BIOME_THEMES.map(theme => visitMilestoneId(theme.id));
+    const visits = islandsOfRun(status).map(visitMilestoneId);
     const reached = visits.filter(id => held.has(id)).length;
     const body = [
       `§6Islands reached  §f${reached}§8/§f${visits.length}`,
@@ -373,7 +376,7 @@ export function createRealmBookForms({
         '',
         '§6Finding your way',
         '§7• Coordinates show above your hotbar (turn them off in Display Settings).',
-        `§7• Every biome island has its own blocks, trees and animals. Find all ${BIOME_THEMES.length}.`,
+        `§7• Every biome island has its own blocks, trees and animals. Find all ${islandsOfRun(journey.status(player.id)).length}.`,
         '',
         '§6Commands',
         '§7• §f/skyblock:home§7  back home (Survival; also My Island in Visit Islands)',

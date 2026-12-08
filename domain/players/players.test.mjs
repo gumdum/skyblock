@@ -85,6 +85,16 @@ test('milestones: island visits, all islands, items, hardcore streaks, no repeat
   assert.equal(withMilestone(profile, 'item:diamond').isNew, false);
 });
 
+test('every biome island means the run\'s own: 21 for a run laid out before Sulfur Caves', () => {
+  const older = BIOME_THEMES.filter(theme => theme.id !== 'sulfur_caves').map(theme => theme.id);
+  const held = older.slice(0, -1).map(visitMilestoneId);
+  const earned = earnedMilestones({ held, standingOnThemeId: older[older.length - 1], itemIds: [], hardcoreDays: null, islandThemeIds: older });
+  assert.deepEqual(earned, [visitMilestoneId(older[older.length - 1]), ALL_ISLANDS_MILESTONE]);
+  assert.deepEqual(earnedMilestones({ held: older.map(visitMilestoneId), standingOnThemeId: null, itemIds: [], hardcoreDays: null }), [], 'a new run needs Sulfur Caves too');
+  assert.equal(milestoneTitle(ALL_ISLANDS_MILESTONE), 'Set foot on every biome island');
+  assert.equal(milestoneTitle('visit:sulfur_caves'), 'Reached the Sulfur Caves island');
+});
+
 test('islandAt finds the biome island under a position and ignores home', () => {
   const centre = { x: 1024, y: 64, z: 0 };
   const islands = layoutArchipelago(5);

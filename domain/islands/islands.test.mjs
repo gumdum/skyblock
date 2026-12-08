@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { layoutArchipelago, minimumGap, MIN_EDGE_GAP, ESSENTIAL_DISTANCE, SCATTER_DISTANCE } from './archipelago-layout.js';
+import { createHash } from 'node:crypto';
+
+import { layoutArchipelago, minimumGap, themesForLayout, LAYOUT_VERSION, MIN_EDGE_GAP, ESSENTIAL_DISTANCE, SCATTER_DISTANCE } from './archipelago-layout.js';
 import { buildIslandBlueprint, FALLING_BLOCKS, signDirectionFacing } from './island-blueprint.js';
 import { BIOME_THEMES, HOME_THEME } from './biome-themes.js';
 import { missingResources, EARLY_RESOURCES } from './resource-guarantees.js';
@@ -233,4 +235,65 @@ test('frogs, fish, and pool animals: placed frogs carry their colour and water a
     }
   }
   assert.deepEqual([...seen].sort(), [...aquatic].sort(), 'every water animal turns up');
+});
+
+// Fingerprints of layout 1 archipelagos taken before Sulfur Caves (layout 2) was added. Island
+// geometry is never stored, so if these ever change, islands already built in the world would
+// be cleared, built, and protected in the wrong places.
+const LAYOUT_1_FINGERPRINTS = Object.freeze({
+  1: '2176d750b463b378', 2: 'e5eb1898d101a762', 3: '133fba53a72356b9', 42: '2022d14fe6f5b1b7', 777: 'dfc401f970e60184',
+  31337: '397062b043878780', 99991: '550eafb942d3cc86', 123456789: '5ffadc61f816dc90', 2654435761: '65ed79375e128e50',
+  4294967295: '9e33b5311cb61e14',
+});
+
+test('layout 1 archipelagos never move: the 21 islands made before Sulfur Caves', () => {
+  for (const [seed, fingerprint] of Object.entries(LAYOUT_1_FINGERPRINTS)) {
+    const islands = layoutArchipelago(Number(seed), 1);
+    assert.equal(createHash('sha256').update(JSON.stringify(islands)).digest('hex').slice(0, 16), fingerprint, `seed ${seed}`);
+    assert.equal(islands.length, 22);
+    assert.ok(!islands.some(island => island.id === 'sulfur_caves'));
+  }
+  assert.equal(themesForLayout(1).length, 21);
+});
+
+test('layout 2 adds Sulfur Caves around layout 1 without moving an island, keeping every gap', () => {
+  assert.equal(LAYOUT_VERSION, 2);
+  assert.equal(themesForLayout(2).length, BIOME_THEMES.length);
+  for (let seed = 1; seed <= 400; seed += 1) {
+    const before = new Map(layoutArchipelago(seed * 6007, 1).map(island => [island.id, island]));
+    const after = layoutArchipelago(seed * 6007, 2);
+    assert.equal(after.length, before.size + 1);
+    for (const island of after) {
+      if (island.id !== 'sulfur_caves') {
+        assert.deepEqual(island, before.get(island.id), `seed ${seed} ${island.id} moved`);
+      }
+    }
+    const sulfur = after.find(island => island.id === 'sulfur_caves');
+    assert.ok(sulfur && !sulfur.essential);
+    assert.ok(minimumGap(after) >= MIN_EDGE_GAP, `seed ${seed} gap ${minimumGap(after)}`);
+    assert.ok(Math.hypot(sulfur.offset.dx, sulfur.offset.dz) <= 320, 'well inside the slot');
+  }
+});
+
+test('the Sulfur Caves island: sulfur and cinnabar ground, a geyser under its spring, spikes, sulfur cubes', () => {
+  let geysers = 0;
+  for (let seed = 1; seed <= 60; seed += 1) {
+    const island = layoutArchipelago(seed * 7, 2).find(candidate => candidate.id === 'sulfur_caves');
+    const blueprint = buildIslandBlueprint({ archipelagoCenter: CENTRE, island });
+    const world = voxels(blueprint);
+    const blocks = new Set(world.values());
+    assert.ok(blocks.has('minecraft:sulfur') && blocks.has('minecraft:cinnabar'), `seed ${seed}`);
+    assert.ok(blocks.has('minecraft:water'), `seed ${seed} spring`);
+    const vents = [...world.entries()].filter(([, block]) => block === 'minecraft:potent_sulfur');
+    for (const [at] of vents) {
+      const [x, y, z] = at.split(',').map(Number);
+      assert.equal(world.get(`${x},${y + 1},${z}`), 'minecraft:water', 'water over the potent sulfur');
+      assert.equal(world.get(`${x},${y - 1},${z}`), 'minecraft:magma', 'magma under it');
+    }
+    assert.ok(vents.length <= 1);
+    geysers += vents.length;
+    const cubes = blueprint.steps.filter(step => step.op === 'entity' && step.type === 'minecraft:sulfur_cube');
+    assert.ok(cubes.length >= 2, `seed ${seed} cubes`);
+  }
+  assert.ok(geysers >= 50, `most springs get a geyser (${geysers} of 60)`);
 });

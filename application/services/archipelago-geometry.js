@@ -1,4 +1,5 @@
-// Recomputes island geometry from an archipelago's seed (geometry is never stored).
+// Recomputes island geometry from an archipelago's seed and layout version (geometry is never
+// stored).
 import { layoutArchipelago } from '../../domain/islands/archipelago-layout.js';
 import { buildIslandBlueprint } from '../../domain/islands/island-blueprint.js';
 import { slotCenter } from '../../domain/island-grid/archipelago-slots.js';
@@ -6,12 +7,13 @@ import { slotCenter } from '../../domain/island-grid/archipelago-slots.js';
 const layoutCache = new Map();
 
 export function islandsOf(archipelago) {
-  const cacheKey = `${archipelago.slot}:${archipelago.seed}`;
+  const layout = archipelago.layout ?? 1;
+  const cacheKey = `${archipelago.slot}:${archipelago.seed}:${layout}`;
   if (!layoutCache.has(cacheKey)) {
     if (layoutCache.size > 64) {
       layoutCache.clear();
     }
-    layoutCache.set(cacheKey, layoutArchipelago(archipelago.seed));
+    layoutCache.set(cacheKey, layoutArchipelago(archipelago.seed, layout));
   }
   return layoutCache.get(cacheKey);
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { builtCount, createArchipelago, isComplete, isHomeBuilt, IslandStatus, markBuilt, nextIslandToBuild, normalizeArchipelago, recordProgress, retire } from './archipelago.js';
+import { biomeIslandIds, builtCount, createArchipelago, isComplete, isHomeBuilt, IslandStatus, markBuilt, nextIslandToBuild, normalizeArchipelago, recordProgress, retire } from './archipelago.js';
 import { allocateSlot, slotCenter, spiralCoordinate, SLOT_SPACING } from '../island-grid/archipelago-slots.js';
 import { resolveDeath } from '../island-reset/retire-and-restart.js';
 import { newProfile, startRun } from '../players/player-profile.js';
@@ -62,4 +62,15 @@ test('a hardcore death retires the matching archipelago; a survival death leaves
   const ended = resolveDeath(hardcore, archipelago);
   assert.equal(ended.outcome, DeathOutcome.RETIRE_AND_RESTART);
   assert.equal(ended.archipelago.retired, true);
+});
+
+test('new archipelagos keep their layout version; older ones without one are layout 1', () => {
+  const made = createArchipelago({ slot: 3, ownerId: 'p', ownerName: 'P', seed: 99, createdDay: 1 });
+  assert.equal(made.layout, 2);
+  assert.equal(biomeIslandIds(made).length, 22);
+  assert.ok(biomeIslandIds(made).includes('sulfur_caves'));
+  assert.deepEqual(normalizeArchipelago(JSON.parse(JSON.stringify(made))), made);
+  const { layout, ...older } = made;
+  assert.equal(layout, 2);
+  assert.equal(normalizeArchipelago(older).layout, 1);
 });

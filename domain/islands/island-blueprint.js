@@ -20,6 +20,8 @@ const AIR = 'minecraft:air';
 // Bedrock still names the sugar cane *block* reeds; only the item is minecraft:sugar_cane.
 export const SUGAR_CANE_BLOCK = 'minecraft:reeds';
 const WATER = 'minecraft:water';
+const MAGMA = 'minecraft:magma';
+const POTENT_SULFUR = 'minecraft:potent_sulfur';
 const PLANTABLE_FOR_CANE = new Set(['minecraft:sand', 'minecraft:red_sand', 'minecraft:dirt', 'minecraft:grass_block', 'minecraft:mud']);
 // Blocks that fall when nothing holds them up. An island floats over the void, so every column
 // that would start with one of these stands on a solid block instead.
@@ -125,6 +127,16 @@ export function buildIslandBlueprint({ archipelagoCenter, island }) {
             nearLiquid.add(key(cell.x + dx, cell.z + dz));
           }
         }
+      }
+    }
+    // A geyser (Sulfur Caves): magma under potent sulfur right under the water, as the game
+    // builds them; it erupts now and then and throws whatever stands over it up into the air.
+    if (pool.geyser) {
+      const deep = cells.filter(cell => cell.bottom <= level - 2);
+      if (deep.length) {
+        const vent = random.pick(deep);
+        replacements.push({ op: 'block', at: { x: vent.x, y: level - 2, z: vent.z }, block: MAGMA });
+        replacements.push({ op: 'block', at: { x: vent.x, y: level - 1, z: vent.z }, block: POTENT_SULFUR });
       }
     }
     if (pool.lily) {

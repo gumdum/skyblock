@@ -155,14 +155,15 @@ another player's or a pet's actions), or they cannot happen in a sky world with 
 oceans, ruins, dolphins, or sculk: The Haggler; Buy Low, Sell High; Master Trader; Star trader; Treasure Hunter; Atlantis?; Sail the 7 Seas; Let It Go!; Echolocation; Sneak 100; Caves and Cliffs; Map Room; Freight Station; Smelt Everything!; Crafters Crafting Crafters; Disenchanted; Diamonds to you!; Where have you been?; So I Got That Going for Me; Birthday Song; Super Sonic. Minecraft's Adventuring Time is in the
 Skyblock list, adapted to the biome islands.
 
-## 🏆 Milestones (29 per run)
+## 🏆 Milestones (30 per run)
 
-There are **29**, earned again on every run. A new run, after Start Over or a Hardcore
+There are **30**, earned again on every run. A new run, after Start Over or a Hardcore
 death, starts from zero.
 
-### 🗺️ Explorer: reach every biome island (22)
+### 🗺️ Explorer: reach every biome island (23)
 
-Set foot on an island to earn it. Every run has all 21.
+Set foot on an island to earn it. A new run has all 22. A run begun before the Sulfur Caves
+island arrived keeps its 21 islands, and its last milestone needs only those 21.
 
 | # | Milestone |
 |---|---|
@@ -187,7 +188,8 @@ Set foot on an island to earn it. Every run has all 21.
 | 19 | ⛰️ Reached the Stony Peaks island |
 | 20 | 🌿 Reached the Lush Caves island |
 | 21 | 🪨 Reached the Dripstone Caves island |
-| 22 | 🏆 **Set foot on all 21 biome islands** |
+| 22 | 🧪 Reached the Sulfur Caves island |
+| 23 | 🏆 **Set foot on every biome island** |
 
 ### ⭐ Firsts (4)
 

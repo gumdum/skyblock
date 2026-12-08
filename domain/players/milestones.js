@@ -22,7 +22,8 @@ export function visitMilestoneId(themeId) {
 
 export function milestoneTitle(id) {
   if (id === ALL_ISLANDS_MILESTONE) {
-    return `Set foot on all ${BIOME_THEMES.length} biome islands`;
+    // A run has 21 or 22 biome islands, by when it began (layout 1 or 2).
+    return 'Set foot on every biome island';
   }
   if (id.startsWith(VISIT_PREFIX)) {
     const theme = BIOME_THEMES.find(candidate => visitMilestoneId(candidate.id) === id);
@@ -52,7 +53,8 @@ export function islandAt(position, archipelagoCenter, islands) {
 }
 
 // New milestones earned by standing at `position` and carrying `itemIds`, given those already held.
-export function earnedMilestones({ held, standingOnThemeId, itemIds, hardcoreDays }) {
+// `islandThemeIds` are the run's own biome islands (every theme when not given).
+export function earnedMilestones({ held, standingOnThemeId, itemIds, hardcoreDays, islandThemeIds = BIOME_THEMES.map(theme => theme.id) }) {
   const owned = new Set(held);
   const earned = [];
   const award = id => {
@@ -65,7 +67,7 @@ export function earnedMilestones({ held, standingOnThemeId, itemIds, hardcoreDay
   if (standingOnThemeId) {
     award(visitMilestoneId(standingOnThemeId));
   }
-  if (BIOME_THEMES.every(theme => owned.has(visitMilestoneId(theme.id)))) {
+  if (islandThemeIds.length && islandThemeIds.every(themeId => owned.has(visitMilestoneId(themeId)))) {
     award(ALL_ISLANDS_MILESTONE);
   }
   const items = new Set(itemIds ?? []);

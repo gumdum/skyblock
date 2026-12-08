@@ -87,3 +87,19 @@ test('slimes come to swamps in the dark, between y 51 and 69, and are not kept',
   assert.ok(!wildlifeOf('plains').some(entry => entry.type === M('slime')), 'only swamps');
   assert.equal(wildlifeOf('swamp').find(entry => entry.type === M('cow')).persistent, true, 'animals are kept');
 });
+
+test('Sulfur Caves brings back sulfur cubes in herds of 2 to 4, in any light, and keeps them', () => {
+  const entry = wildlifeOf('sulfur_caves')[0];
+  assert.equal(entry.type, M('sulfur_cube'));
+  assert.equal(entry.weight, 150);
+  assert.deepEqual(entry.herd, [2, 4]);
+  for (const light of [{ daytime: true, light: 15 }, { daytime: false, light: 0 }]) {
+    const herd = herdFor({ themeId: 'sulfur_caves', groundTypeId: M('sulfur'), ...light, present: none, random: fixed() });
+    assert.equal(herd.type, M('sulfur_cube'));
+    assert.equal(herd.medium, Medium.LAND);
+    assert.equal(herd.persistent, true);
+    assert.equal(herd.count, 2);
+  }
+  assert.equal(herdFor({ themeId: 'sulfur_caves', groundTypeId: M('water'), ...day, present: none, random: fixed() }), null);
+  assert.ok(wildlifeTypes().includes(M('sulfur_cube')));
+});

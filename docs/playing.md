@@ -17,7 +17,7 @@
    you want to play: **Survival** or **Hardcore**.
 2. While you choose, your home island is built. When it is ready you are carried
    there automatically, and it becomes your respawn point.
-3. Over the next few minutes, 21 biome islands appear around you, closest first.
+3. Over the next few minutes, 22 biome islands appear around you, closest first.
 
 Your home island has one oak tree, a welcome sign ("Welcome to Gumdum.com Skyblock!"), and a
 chest beside it with a bucket of lava and a block of ice: break the ice on the ground for water,
@@ -341,9 +341,11 @@ out, 70 to 190 blocks away. Every gap is at least 25 blocks: you have to bridge 
 | Cherry Grove, Mushroom Fields | Cherry trees and petals; mycelium, huge mushrooms, mooshrooms |
 | Beach, Stony Peaks | Sand, water, sugar cane, clay, turtles, cod and salmon; iron, coal, copper, lapis, emerald, a diamond, goats |
 | Lush Caves, Dripstone Caves | Moss, azalea, dripleaf, axolotls; dripstone, copper, iron, lava |
+| Sulfur Caves | Sulfur and cinnabar ground, sulfur spikes, a spring with a geyser that erupts now and then and throws you up into the air, sulfur cubes |
 
 Every sapling type, water, lava, ice, sand, iron, and sugar cane is guaranteed
-somewhere in every player's islands.
+somewhere in every player's islands. Sulfur Caves is the newest island (main 0.1.22): runs begun
+before it arrived keep their 21 islands as they are.
 
 **Frogs come in three colours**, as in the overworld: orange on most islands, white
 on warm ones (Desert, Badlands, Jungle, Bamboo Jungle, Savanna, Mangrove Swamp), and
@@ -379,7 +381,7 @@ Milestones are Skyblock's achievements. They are earned automatically, and every
 fresh start brings a fresh set (every one is listed in
 [🎖️ Achievements](achievements.md)):
 
-- **Reaching each biome island**, plus one for reaching all 21.
+- **Reaching each biome island**, plus one for reaching every one of them.
 - **Firsts:** your first iron ingot, lava bucket, diamond, and ender pearl.
 - **Hardcore streaks:** surviving 7, 30, and 100 days in Hardcore (days you play).
 
