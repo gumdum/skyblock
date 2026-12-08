@@ -1,12 +1,13 @@
-"""Checks the main resource pack's replacements for the vanilla sleeping lines."""
+"""Checks the main resource pack's replacements for the vanilla sleeping lines and bed caption."""
 
 import json
 import re
 import unittest
 from pathlib import Path
 
-TEXTS = Path(__file__).resolve().parent / "addons" / "gumdum_skyblock_main" / "resource-pack" / "texts"
-REPLACED = ("chat.type.sleeping", "multiplayer.playersSleeping")
+PACK = Path(__file__).resolve().parent / "addons" / "gumdum_skyblock_main" / "resource-pack"
+TEXTS = PACK / "texts"
+REPLACED = ("chat.type.sleeping", "multiplayer.playersSleeping", "gumdum.bed.sleeping")
 
 
 def entries(path: Path) -> dict:
@@ -30,6 +31,14 @@ class MainTextsTests(unittest.TestCase):
         for path in TEXTS.glob("*.lang"):
             for key, value in entries(path).items():
                 self.assertNotRegex(value, re.compile(r"same time|more players|players sleeping", re.I), f"{path.name} {key}")
+
+    def test_the_bed_caption_shows_our_line_not_the_game_count(self):
+        # The vanilla caption is the game's live #wake_up_label_panel text ("waiting for N other
+        # players"); the override points it at our own line and drops that binding.
+        screen = json.loads((PACK / "ui" / "in_bed_screen.json").read_text(encoding="utf-8"))
+        self.assertEqual(screen["namespace"], "bed")
+        label = screen["in_bed_screen_content/wake_up_label_panel"]
+        self.assertEqual(label, {"text": "gumdum.bed.sleeping", "bindings": []})
 
     def test_the_chat_line_names_only_the_sleeper(self):
         # The game passes the sleeper's name and a count; the replacement uses the name alone.

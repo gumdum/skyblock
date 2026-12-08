@@ -1,0 +1,7 @@
+{
+  "namespace": "bed",
+  "in_bed_screen_content/wake_up_label_panel": {
+    "text": "gumdum.bed.sleeping",
+    "bindings": []
+  }
+}

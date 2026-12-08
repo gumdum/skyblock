@@ -2,3 +2,6 @@
 ## lines that ask everyone to sleep at once are replaced.
 chat.type.sleeping=%1$s went to bed. Everyone sleeps for themselves here: no need to wait for the others.
 multiplayer.playersSleeping=Sleeping: you'll wake to a new day of your own
+## The bed screen's caption is filled in by the game, not from a text line; ui/in_bed_screen.json
+## points it at this line instead.
+gumdum.bed.sleeping=Sleeping: you'll wake to a new day of your own

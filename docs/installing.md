@@ -129,7 +129,9 @@ The main add-on sets `playerssleepingpercentage` to 100 at every start, so each
 player sleeps for themselves (see [Sleeping](playing.md#sleeping)). Changing the rule
 from the console lasts only until the next start. The main resource pack replaces the
 vanilla `chat.type.sleeping` and `multiplayer.playersSleeping` lines (`texts/`, English
-only) so they no longer ask everyone to sleep at once.
+only) so they no longer ask everyone to sleep at once. The bed screen's caption is the
+game's live `#wake_up_label_panel` text, not a text line, so `ui/in_bed_screen.json`
+points it at the pack's own `gumdum.bed.sleeping` line (main 0.1.21).
 
 ### Manual install (no Python)
 
