@@ -1609,3 +1609,16 @@ main 0.1.10 in the Pack Stack, no warning or error, and Expedition Island rebuil
   island has the welcome sign and, beside it on the right as seen from the spawn, a chest
   facing the spawn with one lava bucket and one block of ice (broken over ground, the ice
   leaves a water source). Islands built before keep what they have.
+- Sleeping for yourself (Gumdum, 2026-12-07: "how hard is it to give everyone their own day
+  cycle? so if a person sleeps just their instance cycles", then option A: "let the player
+  know when they are waking up that it is still night on the server, give them the night
+  vision that will last as long as its dark out. let them know what reset but that monsters
+  still roam the night"; main 0.1.19). Bedrock has one clock per world, so no player can
+  have their own sky. Main sets `playerssleepingpercentage` to 100. A player in bed at
+  night with an island run, while someone online is awake, is woken after 160 ticks (longer
+  than the game's own wait before a skip): a camera fade, a teleport to a free spot beside
+  the bed (or onto it), night vision until the next morning, and the wake message in chat
+  plus a HUD line. Their run moves to the day after the one they went to bed on, once per
+  night (`restedUntil`), and the rest of that night does not count again. A night the whole
+  server sleeps through moves every sleeper on the same way. Phantoms are not mentioned:
+  whether lying in bed without the night passing resets the phantom timer is unchecked.

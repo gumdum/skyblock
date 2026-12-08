@@ -233,6 +233,37 @@ test('Start Over takes two confirmations, empties the player, starts a new run, 
   assert.ok(page().parts.some(part => part.type === 'button' && part.args[0].includes('Retire these islands, begin again')));
 });
 
+test('a player who sleeps while others are awake wakes beside the bed with their night counted', async () => {
+  assert.equal(fake.world.gameRules.playersSleepingPercentage, 100, 'the game skips a night only when everyone sleeps');
+  const player = fake.players[0];
+  const friend = fake.createPlayer('-222', 'Sam');
+  fake.players.push(friend);
+  fake.world.day = 5;
+  fake.world.timeOfDay = 18000; // midnight
+  const bed = { x: Math.floor(player.location.x), y: Math.floor(player.location.y), z: Math.floor(player.location.z) };
+  const setBlock = (dx, dy, dz, type) => fake.world.getDimension().setBlockPermutation({ x: bed.x + dx, y: bed.y + dy, z: bed.z + dz }, fake.BlockPermutation.resolve(type));
+  setBlock(0, 0, 0, 'minecraft:bed');
+  setBlock(1, -1, 0, 'minecraft:stone');
+  setBlock(1, 0, 0, 'minecraft:air');
+  setBlock(1, 1, 0, 'minecraft:air');
+  const messagesBefore = player.messages.length;
+  player.isSleeping = true;
+  await until(() => player.fades.length === 1);
+  player.isSleeping = false; // teleporting gets a sleeper out of bed
+  await until(() => player.messages.slice(messagesBefore).some(text => text.includes('You slept')));
+  const message = player.messages.slice(messagesBefore).find(text => text.includes('You slept'));
+  assert.match(message, /You slept\. Day \d+ has begun for you\./);
+  assert.match(message, /still night on the server/);
+  assert.match(message, /spawn point is set at this bed/);
+  assert.match(message, /Monsters still roam the night/);
+  assert.deepEqual({ x: player.location.x, y: player.location.y, z: player.location.z }, { x: bed.x + 1.5, y: bed.y, z: bed.z + 0.5 }, 'standing beside the bed');
+  assert.ok(player.effects.has('night_vision'));
+  assert.ok(player.lastEffect.duration > 0 && player.lastEffect.duration <= 6000, 'night vision until sunrise');
+  assert.ok(!friend.messages.some(text => text.includes('You slept')), 'the friend who stayed up is not woken');
+  friend.isValid = false;
+  fake.world.timeOfDay = 0;
+});
+
 test('the lobby pad cannot be broken and operator events ignore players', async () => {
   const player = fake.players[0];
   const event = { block: { dimension: { id: 'minecraft:overworld' }, location: { x: 1, y: 63, z: -1 } }, player, cancel: false };

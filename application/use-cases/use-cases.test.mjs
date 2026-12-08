@@ -313,3 +313,69 @@ test('a frog that grows up takes the colour of the island it grew up on', async 
   assert.equal(climate.eventForGrownFrog(slotCenter(9), 'minecraft:overworld'), null, 'no archipelago there');
   assert.equal(climate.eventForGrownFrog(centre, 'minecraft:nether'), null, 'not the overworld');
 });
+
+test('sleeping alone wakes the sleeper with their night counted; a night everyone sleeps counts too', async () => {
+  const { createPersonalSleep } = await import('./personal-sleep/personal-sleep.js');
+  const { SLEEP_WAKE_AFTER_TICKS } = await import('../../domain/players/personal-sleep.js');
+  const env = fakePorts();
+  const journey = createPlayerJourney(env.ports);
+  const playTime = createPlayTime(env.ports);
+  const sleep = createPersonalSleep(env.ports);
+  journey.start({ playerId: 'p1', name: 'Pat', mode: PlayMode.SURVIVAL });
+  journey.start({ playerId: 'p2', name: 'Sam', mode: PlayMode.SURVIVAL });
+  const status = id => journey.status(id);
+  // Night falls on day 5 of the world; both have played 0.3 of a day.
+  env.setDay(4.5);
+  playTime.tick(['p1', 'p2']);
+  env.setDay(4.8);
+  playTime.tick(['p1', 'p2']);
+  assert.equal(status('p1').islandDay, 1);
+  // Pat gets into bed; Sam stays up.
+  assert.deepEqual(sleep.tick([{ playerId: 'p1', sleeping: true }, { playerId: 'p2', sleeping: false }]), []);
+  env.advance(SLEEP_WAKE_AFTER_TICKS - 10);
+  assert.deepEqual(sleep.tick([{ playerId: 'p1', sleeping: true }, { playerId: 'p2', sleeping: false }]), []);
+  env.advance(10);
+  const [woken, ...others] = sleep.tick([{ playerId: 'p1', sleeping: true }, { playerId: 'p2', sleeping: false }]);
+  assert.equal(others.length, 0);
+  assert.deepEqual({ ...woken }, { playerId: 'p1', islandDay: 2, counted: true, nightTicks: 4800 });
+  assert.equal(status('p1').islandDay, 2);
+  assert.equal(status('p2').islandDay, 1);
+  // The rest of the night counts for Sam, not for Pat; the morning counts for both.
+  env.setDay(5.0);
+  playTime.tick(['p1', 'p2']);
+  assert.equal(status('p1').profile.playedDays.toFixed(2), '1.00');
+  assert.equal(status('p2').profile.playedDays.toFixed(2), '0.50');
+  env.setDay(5.25);
+  playTime.tick(['p1', 'p2']);
+  assert.equal(status('p1').profile.playedDays.toFixed(2), '1.25');
+  // Pat back in bed the same night (the next night here is a new one): one night, one new day.
+  env.setDay(5.6);
+  playTime.tick(['p1', 'p2']);
+  sleep.tick([{ playerId: 'p1', sleeping: false }, { playerId: 'p2', sleeping: false }]);
+  sleep.tick([{ playerId: 'p1', sleeping: true }, { playerId: 'p2', sleeping: false }]);
+  env.advance(SLEEP_WAKE_AFTER_TICKS);
+  assert.equal(sleep.tick([{ playerId: 'p1', sleeping: true }, { playerId: 'p2', sleeping: false }])[0].counted, true);
+  assert.equal(status('p1').islandDay, 3);
+  sleep.tick([{ playerId: 'p1', sleeping: false }, { playerId: 'p2', sleeping: false }]);
+  sleep.tick([{ playerId: 'p1', sleeping: true }, { playerId: 'p2', sleeping: false }]);
+  env.advance(SLEEP_WAKE_AFTER_TICKS);
+  const again = sleep.tick([{ playerId: 'p1', sleeping: true }, { playerId: 'p2', sleeping: false }])[0];
+  assert.equal(again.counted, false);
+  assert.equal(status('p1').islandDay, 3, 'a second sleep the same night adds nothing');
+  // Everyone in bed: nobody is woken alone; the game skips the night and both move on a day.
+  env.setDay(6.7);
+  playTime.tick(['p1', 'p2']);
+  sleep.tick([{ playerId: 'p1', sleeping: false }, { playerId: 'p2', sleeping: false }]);
+  const samBefore = status('p2').islandDay;
+  sleep.tick([{ playerId: 'p1', sleeping: true }, { playerId: 'p2', sleeping: true }]);
+  env.advance(SLEEP_WAKE_AFTER_TICKS * 2);
+  assert.deepEqual(sleep.tick([{ playerId: 'p1', sleeping: true }, { playerId: 'p2', sleeping: true }]), []);
+  env.setDay(7.0);
+  playTime.tick(['p1', 'p2']);
+  sleep.tick([{ playerId: 'p1', sleeping: false }, { playerId: 'p2', sleeping: false }]);
+  assert.equal(status('p2').islandDay, samBefore + 1);
+  // Nobody without islands is put to bed or woken.
+  sleep.tick([{ playerId: 'stranger', sleeping: true }]);
+  env.advance(SLEEP_WAKE_AFTER_TICKS);
+  assert.deepEqual(sleep.tick([{ playerId: 'stranger', sleeping: true }, { playerId: 'p1', sleeping: false }]), []);
+});

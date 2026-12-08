@@ -225,6 +225,9 @@ export function createPlayer(id, name) {
     actionBar: '',
     gameMode: 'Survival',
     isSneaking: false,
+    isSleeping: false,
+    fades: [],
+    camera: { fade: options => player.fades.push(options) },
     setGameMode(mode) {
       this.gameMode = mode;
     },
@@ -338,7 +341,16 @@ export const world = {
     },
   },
   defaultSpawn: null,
-  gameRules: { spawnRadius: 10 },
+  gameRules: { spawnRadius: 10, playersSleepingPercentage: 1 },
+  // The day cycle: tests set these to put the world at night.
+  day: 0,
+  timeOfDay: 0,
+  getDay() {
+    return this.day;
+  },
+  getTimeOfDay() {
+    return this.timeOfDay;
+  },
   setDefaultSpawnLocation(location) {
     this.defaultSpawn = location;
   },

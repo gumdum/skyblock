@@ -117,3 +117,36 @@ test('a run counts the days it was played, and Hardcore the days since it began'
   assert.equal(hardcoreDaysOf(old), 1);
   assert.equal(islandDayOf(normalizeProfile({ playerId: 'r' })), null);
 });
+
+test('a night slept moves the run to its next day, once, and is not counted again', async () => {
+  const { newProfile, startRun, withNightSlept, countedPlay, islandDayOf, normalizeProfile } = await import('./player-profile.js');
+  const { nightMorning, ticksUntil, shouldWakeAlone, SLEEP_WAKE_AFTER_TICKS } = await import('./personal-sleep.js');
+  let profile = startRun(newProfile({ playerId: 'p1', name: 'Pat' }), { slot: 1, mode: 'survival', day: 3 });
+  profile = normalizeProfile({ ...profile, playedDays: 14.3 });
+  assert.equal(islandDayOf(profile), 15);
+  // The night: from sunset (half a day) until the next whole world day.
+  assert.equal(nightMorning(20.75), 21);
+  assert.equal(nightMorning(20.5), 21);
+  assert.equal(nightMorning(20.4), null, 'sleeping through a daytime storm is no night');
+  assert.equal(ticksUntil(21, 20.75), 6000);
+  const slept = withNightSlept(profile, { bedtimePlayed: 14.3, morningDay: 21 });
+  assert.equal(slept.playedDays, 15);
+  assert.equal(islandDayOf(slept), 16);
+  assert.equal(slept.restedUntil, 21);
+  assert.equal(withNightSlept(slept, { bedtimePlayed: 15, morningDay: 21 }), slept, 'a second sleep the same night adds nothing');
+  // The rest of that night is not counted again; the next day is.
+  assert.equal(countedPlay(slept, 20.8, 20.95), 0);
+  assert.equal(countedPlay(slept, 20.95, 21.25).toFixed(2), '0.25');
+  assert.equal(countedPlay(profile, 20.8, 20.95).toFixed(2), '0.15', 'a player who did not sleep counts the night');
+  // The whole server slept: the jump already counted is kept, and the day moves on only to the next.
+  assert.equal(withNightSlept(normalizeProfile({ ...profile, playedDays: 15.1 }), { bedtimePlayed: 14.8, morningDay: 21 }).playedDays, 15.1);
+  assert.equal(withNightSlept(normalizeProfile({ ...profile, playedDays: 14.6 }), { bedtimePlayed: 14.3, morningDay: 21 }).playedDays, 15);
+  // A new run forgets the old rest.
+  assert.equal(normalizeProfile({ ...slept, state: 'needs_start', slot: null }).restedUntil, null);
+  // Woken alone: after resting long enough, at night, with someone awake.
+  const wake = over => shouldWakeAlone({ sinceTick: 0, nowTick: SLEEP_WAKE_AFTER_TICKS, morningDay: 21, worldDay: 20.8, everyoneAsleep: false, ...over });
+  assert.equal(wake({}), true);
+  assert.equal(wake({ nowTick: SLEEP_WAKE_AFTER_TICKS - 1 }), false);
+  assert.equal(wake({ everyoneAsleep: true }), false, 'everyone asleep: the game skips the night');
+  assert.equal(wake({ worldDay: 21 }), false);
+});

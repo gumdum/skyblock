@@ -21,6 +21,9 @@ import { createBuildWorker } from '../../application/use-cases/island-build/buil
 import { createLobbyKeeper } from '../../application/use-cases/lobby/lobby-keeper.js';
 import { createPlayerMode } from '../../application/use-cases/player-mode/player-mode.js';
 import { createPlayTime } from '../../application/use-cases/play-time/play-time.js';
+import { createPersonalSleep } from '../../application/use-cases/personal-sleep/personal-sleep.js';
+import { createSleepGateway } from '../../infrastructure/bedrock/players/sleep-gateway.js';
+import { EVERYONE_SLEEPS_PERCENT } from '../../domain/players/personal-sleep.js';
 import { createPlayerSettings, createMilestoneTracker } from '../../application/use-cases/player-settings/player-settings.js';
 import { killerOf } from '../messages/killer-label.js';
 import { createFrogClimate } from '../../application/use-cases/frog-climate/frog-climate.js';
@@ -44,7 +47,7 @@ import { createModuleRegistry } from '../realm-book/module-registry.js';
 import { createHudSegments } from '../hud/hud-segments.js';
 import { registerEvents } from '../events/register-events.js';
 import { registerCommands } from '../commands/register-commands.js';
-import { say, hudText, nameTagFor, deathAnnouncement, HARDCORE_MARK } from '../messages/texts.js';
+import { say, hudText, nameTagFor, deathAnnouncement, HARDCORE_MARK, wakeMessage, WAKE_HUD_TEXT } from '../messages/texts.js';
 
 const log = createConsoleLog();
 const PURGE_AREA_NAME = 'skyblock_purge';
@@ -52,6 +55,9 @@ const PURGE_AREA_NAME = 'skyblock_purge';
 const PURGE_EVERY_TICKS = 4;
 const PLAY_TIME_TICKS = 1200; // one look a minute
 const DOUBLE_CROUCH_TICKS = 12; // two crouches within 0.6 s
+const SLEEP_CHECK_TICKS = 10; // who is in bed, twice a second
+const SLEEP_WAKE_DELAY_TICKS = 12; // out of bed while the screen is black
+const SLEEP_MESSAGE_DELAY_TICKS = 40; // the message once the screen is clear
 let runtime = null;
 
 registerCommands({ system, CommandPermissionLevel, CustomCommandStatus, getRuntime: () => runtime });
@@ -110,6 +116,15 @@ function createRuntime() {
   } catch (error) {
     log.warn(`Could not set the world spawn: ${error}`);
   }
+  // Each player sleeps for themselves: the game skips a night only when everyone is asleep.
+  try {
+    if (world.gameRules.playersSleepingPercentage !== EVERYONE_SLEEPS_PERCENT) {
+      world.gameRules.playersSleepingPercentage = EVERYONE_SLEEPS_PERCENT;
+      log.info(`Set the playerssleepingpercentage game rule to ${EVERYONE_SLEEPS_PERCENT}: a player who sleeps alone is woken with their own night counted.`);
+    }
+  } catch (error) {
+    log.warn(`Could not set the playerssleepingpercentage game rule: ${error}`);
+  }
 
   const gateway = ports.players;
   const book = createRealmBookInventory({ ItemStack, ItemLockMode });
@@ -126,6 +141,8 @@ function createRuntime() {
   const viewing = createHardcoreViewing({ ...ports, viewers: createViewerRepository(store, log) });
   const wildlife = createIslandWildlife({ ...ports, wildlifeWorld: createWildlifeWorld({ world, log }), random: createRandom(Date.now() >>> 0) });
   const playTime = createPlayTime(ports);
+  const personalSleep = createPersonalSleep(ports);
+  const sleeper = createSleepGateway({ log });
   const touches = createTouchTracker(ports);
   const freshStart = createFreshStart({ log });
   const { min: minY, max: heightLimit } = overworld.heightRange;
@@ -410,6 +427,8 @@ function createRuntime() {
   return {
     book, registry, forms, arrival, deaths, operator, journey, milestones, worker, purger, touches, gateway, log, lobby,
     playTime,
+    personalSleep,
+    sleeper,
     frogClimate,
     wildlife,
     viewing,
@@ -428,7 +447,7 @@ function createRuntime() {
 }
 
 function startLoops(runtime) {
-  const { worker, purger, touches, journey, milestones, gateway, registry, hudState, hudSegments, log, lobby, playTime, wildlife, viewing, forms } = runtime;
+  const { worker, purger, touches, journey, milestones, gateway, registry, hudState, hudSegments, log, lobby, playTime, personalSleep, sleeper, wildlife, viewing, forms } = runtime;
 
   runtime.publishAllFacts();
   registry.requestDiscovery();
@@ -474,6 +493,39 @@ function startLoops(runtime) {
       log.warn(`Play time: ${error}`);
     }
   }, PLAY_TIME_TICKS);
+
+  // Sleeping for yourself: a player who rests while others are awake fades out and wakes beside the
+  // bed with their night counted, night vision until sunrise, and word that it is still night.
+  system.runInterval(() => {
+    try {
+      const online = world.getPlayers();
+      const woken = personalSleep.tick(online.map(player => ({ playerId: player.id, sleeping: sleeper.isSleeping(player) })));
+      for (const rest of woken) {
+        const player = online.find(candidate => candidate.id === rest.playerId);
+        if (!player) {
+          continue;
+        }
+        sleeper.fade(player);
+        system.runTimeout(() => {
+          if (!player.isValid) {
+            return;
+          }
+          sleeper.wake(player);
+          sleeper.nightVision(player, rest.nightTicks);
+        }, SLEEP_WAKE_DELAY_TICKS);
+        system.runTimeout(() => {
+          if (!player.isValid) {
+            return;
+          }
+          player.sendMessage(wakeMessage(rest));
+          hudSegments.accept({ playerId: player.id, source: 'sleep', text: WAKE_HUD_TEXT }, system.currentTick);
+        }, SLEEP_MESSAGE_DELAY_TICKS);
+        log.info(`Sleep: ${player.name} woke alone on island day ${rest.islandDay}${rest.counted ? '' : ' (night already counted)'}.`);
+      }
+    } catch (error) {
+      log.warn(`Sleep: ${error?.stack ?? error}`);
+    }
+  }, SLEEP_CHECK_TICKS);
 
   // View-only: crouching twice quickly opens the Realm Book; flying out of the old square comes back.
   const crouches = new Map();

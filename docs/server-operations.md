@@ -76,8 +76,10 @@
 
 ## World settings
 
-Gumdum's server sets `playerssleepingpercentage` to 1 (one sleeping player skips the
-night), from the console on 2026-12-04. The world keeps it; the add-ons do not set it.
+Main 0.1.19 sets `playerssleepingpercentage` to 100 at every start: the night is
+skipped only when everyone online is asleep, and a player who sleeps alone is woken with
+their own night counted. It logs a line when it changes the rule. (From 2026-12-04 until
+then Gumdum's server had it at 1, set from the console: one sleeper skipped the night.)
 
 ## Ticking areas
 

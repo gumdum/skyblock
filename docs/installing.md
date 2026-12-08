@@ -123,17 +123,11 @@ To see lines like `Gumdum Skyblock 0.1.13 ready.` in the server console, set
 `content-log-console-output-enabled=true` in `server.properties`. The game works
 without it.
 
-### One sleeper skips the night (optional)
+### Sleeping
 
-Gumdum's server lets one sleeping player skip the night. The installers leave
-Minecraft's default (everyone must sleep). To match, run this once from the server
-console; the world keeps it:
-
-```text
-gamerule playerssleepingpercentage 1
-```
-
-With up to 100 players, 1% always rounds to one sleeper.
+The main add-on sets `playerssleepingpercentage` to 100 at every start, so each
+player sleeps for themselves (see [Sleeping](playing.md#sleeping)). Changing the rule
+from the console lasts only until the next start.
 
 ### Manual install (no Python)
 

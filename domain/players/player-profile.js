@@ -2,7 +2,8 @@
 // A run's days are the in-game days its player has been online for (Gumdum, 2026-12-06: the island
 // day kept counting while nobody played): `playedDays` grows only while they are on the server,
 // and `hardcoreSincePlayed` is where it stood when Hardcore began. `runStartedDay` and
-// `hardcoreSinceDay` keep the world day each began, for the record.
+// `hardcoreSinceDay` keep the world day each began, for the record. `restedUntil` is the world day
+// (a morning) up to which a night the player slept is already counted (see withNightSlept).
 import { changeMode, deathOutcome, DeathOutcome, isPlayMode, PlayMode } from './play-mode.js';
 import { normalizeSettings } from './player-settings.js';
 import { DomainError } from '../shared/errors/domain-error.js';
@@ -30,6 +31,7 @@ export function normalizeProfile(source) {
     hardcoreSinceDay: active && Number.isFinite(input.hardcoreSinceDay) ? input.hardcoreSinceDay : null,
     playedDays: active && Number.isFinite(input.playedDays) && input.playedDays >= 0 ? input.playedDays : (active ? 0 : null),
     hardcoreSincePlayed: active && Number.isFinite(input.hardcoreSincePlayed) && input.hardcoreSincePlayed >= 0 ? input.hardcoreSincePlayed : null,
+    restedUntil: active && Number.isFinite(input.restedUntil) ? input.restedUntil : null,
     runs: Number.isInteger(input.runs) && input.runs >= 0 ? input.runs : 0,
     hardcoreDeaths: Number.isInteger(input.hardcoreDeaths) && input.hardcoreDeaths >= 0 ? input.hardcoreDeaths : 0,
     startOvers: Number.isInteger(input.startOvers) && input.startOvers >= 0 ? input.startOvers : 0,
@@ -55,6 +57,7 @@ export function startRun(profile, { slot, mode, day }) {
     hardcoreSinceDay: mode === PlayMode.HARDCORE ? day : null,
     playedDays: 0,
     hardcoreSincePlayed: mode === PlayMode.HARDCORE ? 0 : null,
+    restedUntil: null,
     runs: profile.runs + 1,
     // Milestones belong to the run; a fresh archipelago starts a fresh set.
     milestones: [],
@@ -130,6 +133,33 @@ export function playedBetween(fromDay, toDay) {
     return 0;
   }
   return Math.min(MAX_PLAY_STEP_DAYS, Math.max(0, toDay - fromDay));
+}
+
+// The world time between two looks that counts as played for this player: none of the night they
+// have already slept through (up to `restedUntil`), so a slept night is never counted twice.
+export function countedPlay(profile, fromDay, toDay) {
+  const rested = Number.isFinite(profile?.restedUntil) ? profile.restedUntil : -Infinity;
+  return playedBetween(Math.max(fromDay, rested), toDay);
+}
+
+// A night slept through, for this player alone or with the whole server (Gumdum, 2026-12-07: each
+// player sleeps for themselves). Sleeping moves the run on to its next day: the day number at
+// bedtime plus one, however much of that day was played. `morningDay` is the world day of the
+// morning after that night; the rest of the night up to it is not counted again, and a second
+// sleep the same night adds nothing. Returns the profile unchanged when there is nothing to add.
+export function withNightSlept(profile, { bedtimePlayed, morningDay }) {
+  if (profile?.state !== ProfileState.ACTIVE || !Number.isFinite(morningDay)) {
+    return profile;
+  }
+  if (Number.isFinite(profile.restedUntil) && profile.restedUntil >= morningDay) {
+    return profile;
+  }
+  const atBedtime = Number.isFinite(bedtimePlayed) && bedtimePlayed >= 0 ? bedtimePlayed : profile.playedDays;
+  return normalizeProfile({
+    ...profile,
+    playedDays: Math.max(profile.playedDays, Math.floor(atBedtime) + 1),
+    restedUntil: morningDay,
+  });
 }
 
 export function withPlayed(profile, days) {

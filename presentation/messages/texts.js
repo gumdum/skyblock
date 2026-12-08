@@ -58,3 +58,25 @@ export function deathAnnouncement({ name, outcome, hardcoreDays }) {
   }
   return null;
 }
+
+// Waking alone after sleeping while others were awake (Gumdum, 2026-12-07). `counted` is false for a
+// second sleep the same night, which adds no day.
+export function wakeMessage({ islandDay, counted }) {
+  const lines = counted
+    ? [
+      say(`§fYou slept. Day ${islandDay} has begun for you.`),
+      "§7It's still night on the server: the sun comes up for everyone at once.",
+      '§fReset:§7 your spawn point is set at this bed, and your day is counted.',
+    ]
+    : [
+      say('§fYou rested, but this night is already counted for you.'),
+      "§7It's still night on the server: the sun comes up for everyone at once.",
+    ];
+  return [
+    ...lines,
+    '§fNight vision§7 lasts until sunrise.',
+    '§fMonsters still roam the night.§7 Stay near your torches.',
+  ].join('\n');
+}
+
+export const WAKE_HUD_TEXT = '§fStill night on the server§7 · Night vision until sunrise';

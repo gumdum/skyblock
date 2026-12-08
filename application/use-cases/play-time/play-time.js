@@ -1,6 +1,6 @@
 // Counting a run's days by time played (Gumdum, 2026-12-06): every look at the clock adds the
 // world time since the last look to each player who was online for both, and nobody else.
-import { playedBetween, withPlayed, withEstimatedDays, islandDayOf, hardcoreDaysOf, ProfileState } from '../../../domain/players/player-profile.js';
+import { countedPlay, withPlayed, withEstimatedDays, islandDayOf, hardcoreDaysOf, ProfileState } from '../../../domain/players/player-profile.js';
 import { DomainError } from '../../../domain/shared/errors/domain-error.js';
 import { requirePorts } from '../../ports/ports.js';
 
@@ -22,12 +22,16 @@ export function createPlayTime(ports) {
     for (const playerId of online) {
       const previous = lastLook.get(playerId);
       lastLook.set(playerId, day);
-      const played = playedBetween(previous, day);
-      if (!(played > 0)) {
+      if (!Number.isFinite(previous) || !(day > previous)) {
         continue;
       }
       const profile = profiles.get(playerId);
       if (profile?.state !== ProfileState.ACTIVE) {
+        continue;
+      }
+      // A night the player already slept through alone is not counted again.
+      const played = countedPlay(profile, previous, day);
+      if (!(played > 0)) {
         continue;
       }
       profiles.save(withPlayed(profile, played));

@@ -86,8 +86,8 @@ any of them for a page with the address.
 The **Skyblock** page shows your mode, island day, how many islands are built,
 and your milestones. Your **island day** counts only the Minecraft days you actually
 play on your islands: it stops while you are offline, and a fresh start begins again
-at Day 1. A night slept through counts too (main 0.1.17): the day follows the sky, so
-sleeping moves you on to the next day. Hardcore days count the same way. From it you can open:
+at Day 1. Sleeping through a night moves you on to your next day (main 0.1.19), and
+Hardcore days count the same way. See [Sleeping](#sleeping). From it you can open:
 
 - **Display Settings.** Choose what shows above your hotbar: coordinates, island
   day, and dimension, in one line or stacked, in three colours, at three refresh
@@ -392,10 +392,25 @@ experience points every time you earn it: Bronze 10, Silver 25, Gold 50. Gold on
 announced to everyone. The page also shows this run's milestones. Every one is listed
 in [🎖️ Achievements](achievements.md).
 
+## Sleeping
+
+Everyone sleeps for themselves (main 0.1.19). Minecraft has one sky for the whole
+server, so the night is skipped only when everyone online is in bed. If you sleep
+while someone else is awake, after about eight seconds the screen fades to black and
+you wake beside your bed with:
+
+- your night counted: your island day moves on to the next day (once a night);
+- your spawn point at that bed (Minecraft sets it when you get in);
+- night vision until sunrise.
+
+A message says it is still night on the server, and monsters still roam it. If
+everyone is asleep, the game skips the night as usual and everyone who slept moves on
+to their next day.
+
 ## Tips
 
 - Plant every sapling. Never fell your last tree.
-- One player sleeping is enough to skip the night on Gumdum's server.
+- Sleep whenever you like: you get your night even if your friends stay up.
 - Crouch at the edge while bridging. The void keeps everything it takes.
 - Get a bucket early, then build a cobblestone generator (water next to lava).
 - The lobby pad cannot be broken, so new players always have somewhere to stand.
