@@ -12,7 +12,7 @@ Everything about Gumdum Skyblock, in one place. Pick the shelf that fits you.
 | 🏆 | [Challenges](challenges.md) | All 31 challenges, every daily reward, and the starter kit |
 | ⛏️ | [Ore generators](generators.md) | Generator tiers, the odds of every ore, and upgrade costs |
 | 🗺️ | [Expeditions](expeditions.md) | Expedition Island, every gate and what opens it, your team's permanent copies, being bound, monsters, the stronghold |
-| 🎖️ | [Achievements](achievements.md) | All 30 milestones: islands, firsts, and Hardcore streaks |
+| 🎖️ | [Achievements](achievements.md) | All 31 milestones: islands, firsts, and Hardcore streaks |
 
 **Quick links:**
 [🌱 Your first minutes](playing.md#your-first-minutes) ·

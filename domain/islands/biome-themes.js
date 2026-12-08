@@ -256,6 +256,42 @@ export const BIOME_THEMES = Object.freeze([
     mobs: [{ type: M('sulfur_cube'), count: [2, 3] }],
     provides: ['sulfur', 'cinnabar', 'potent_sulfur', 'water'],
   },
+  // Gumdum, 2026-12-08: "the Deep Freeze drop dropped, so we need a new biome" ("make sure we
+  // include the mobs and whatnot on the biome like we do on the others"). Ice Caves
+  // (minecraft:ice_caves, Bedrock 1.26.70). The ground is the biome's own, as Mojang's surface
+  // builder lays it: bands of packed ice and calcite. Glowing ice crystals stand on the packed
+  // ice only, as the game places them; snow lies about; a crevasse holds water under a crust of
+  // brittle ice; icicles hang from the packed ice under the island. Some blue ice lies in the
+  // ground: fed to a sulfur cube it freezes water, and with water it makes brittle ice (Gumdum:
+  // "read the features too"). Its mob is the frostbite, a monster that comes in the dark
+  // (island-wildlife.js), so none is placed at build; it drops the ice balls the Potion of
+  // Freezing is brewed from. It is part of layout 3, so archipelagos laid out before it keep
+  // their islands exactly where they are.
+  {
+    id: 'ice_caves', name: 'Ice Caves', ring: 'any', radius: [8, 11], depth: 1.0, layout: 3,
+    surface: M('packed_ice'), subsurface: M('calcite'), core: M('packed_ice'),
+    surfaceMix: [{ block: M('packed_ice'), weight: 6 }, { block: M('calcite'), weight: 4 }, { block: M('blue_ice'), weight: 1 }],
+    pools: [{ liquid: M('water'), size: [3, 5], rim: M('packed_ice'), crust: M('brittle_ice') }],
+    trees: [],
+    scatter: [
+      { blocks: [M('ice_crystal')], density: 0.08, on: [M('packed_ice')], min: 2 },
+      { blocks: [M('snow_layer')], density: 0.18 },
+    ],
+    hanging: { block: M('icicle'), density: 0.12 },
+    // "Ores generate embedded in pockets of Stone and Deepslate" (Bedrock 26.70 changelog), and
+    // Gumdum, 2026-12-08: "make sure there's deepslate available on islands as well". Two
+    // deepslate blocks show on top; the pockets sit in the packed ice below.
+    ores: [{ block: M('deepslate'), count: [2, 2], exposed: 2 }],
+    pockets: {
+      count: [5, 7],
+      kinds: [
+        { block: M('deepslate'), ores: [M('deepslate_iron_ore'), M('deepslate_coal_ore'), M('deepslate_copper_ore')] },
+        { block: M('stone'), ores: [M('iron_ore'), M('coal_ore'), M('copper_ore')] },
+      ],
+    },
+    mobs: [],
+    provides: ['packed_ice', 'calcite', 'blue_ice', 'ice_crystal', 'brittle_ice', 'icicle', 'deepslate', 'iron', 'coal', 'copper', 'water'],
+  },
 ]);
 
 export function themeById(id) {

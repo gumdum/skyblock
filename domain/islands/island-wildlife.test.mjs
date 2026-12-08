@@ -88,6 +88,22 @@ test('slimes come to swamps in the dark, between y 51 and 69, and are not kept',
   assert.equal(wildlifeOf('swamp').find(entry => entry.type === M('cow')).persistent, true, 'animals are kept');
 });
 
+test('Ice Caves brings frostbites (and some strays) in the dark, in packs of 2 to 4, on any ground, and does not keep them', () => {
+  const frostbiteIn = extra => herdFor({ themeId: 'ice_caves', groundTypeId: M('packed_ice'), present: none, random: fixed(0), ...extra });
+  const night = frostbiteIn({ daytime: false, light: 15 });
+  assert.equal(night.type, M('frostbite'));
+  assert.equal(night.medium, Medium.MONSTER);
+  assert.equal(night.persistent, false, 'monsters despawn like vanilla');
+  assert.equal(night.count, 2);
+  assert.equal(frostbiteIn({ daytime: true, light: 5, groundTypeId: M('calcite') }).type, M('frostbite'), 'a dark spot by day, on calcite');
+  assert.equal(frostbiteIn({ daytime: true, light: 15 }), null, 'not in daylight');
+  assert.equal(frostbiteIn({ daytime: false, light: 15, present: { ...none, [Medium.MONSTER]: 4 } }), null, 'monster cap');
+  assert.equal(herdFor({ themeId: 'ice_caves', groundTypeId: M('water'), daytime: false, light: 0, present: none, random: fixed(0) }), null, 'not in water');
+  assert.deepEqual(wildlifeOf('ice_caves').map(entry => [entry.type, entry.weight, [...entry.herd], entry.maxLight, entry.persistent]),
+    [[M('frostbite'), 50, [2, 4], 7, false], [M('stray'), 10, [1, 2], 7, false]]);
+  assert.ok(!wildlifeOf('snowy_tundra').some(entry => entry.type === M('frostbite')), 'only Ice Caves');
+});
+
 test('Sulfur Caves brings back sulfur cubes in herds of 2 to 4, in any light, and keeps them', () => {
   const entry = wildlifeOf('sulfur_caves')[0];
   assert.equal(entry.type, M('sulfur_cube'));

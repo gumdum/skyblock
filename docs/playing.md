@@ -17,7 +17,7 @@
    you want to play: **Survival** or **Hardcore**.
 2. While you choose, your home island is built. When it is ready you are carried
    there automatically, and it becomes your respawn point.
-3. Over the next few minutes, 22 biome islands appear around you, closest first.
+3. Over the next few minutes, 23 biome islands appear around you, closest first.
 
 Your home island has one oak tree, a welcome sign ("Welcome to Gumdum.com Skyblock!"), a sign
 beside it ("Add GumdumSkyblock as friend", main 0.1.23), and a chest with a bucket of lava and
@@ -343,10 +343,12 @@ out, 70 to 190 blocks away. Every gap is at least 25 blocks: you have to bridge 
 | Beach, Stony Peaks | Sand, water, sugar cane, clay, turtles, cod and salmon; iron, coal, copper, lapis, emerald, a diamond, goats |
 | Lush Caves, Dripstone Caves | Moss, azalea, dripleaf, axolotls; dripstone, copper, iron, lava |
 | Sulfur Caves | Sulfur and cinnabar ground, sulfur spikes, a spring with a geyser that erupts now and then and throws you up into the air, sulfur cubes kept in by a tall cinnabar wall round the edge (break a gap to bridge out) |
+| Ice Caves | Packed ice and calcite ground, glowing ice crystals, icicles hanging underneath (they can drop when the light is bright), snow, some blue ice (feed it to a sulfur cube to freeze water), a crevasse of water under brittle ice that cracks when you stand on it, deepslate, and pockets of deepslate and stone with iron, coal and copper. Frostbites and strays come in the dark; frostbites drop the ice balls that brew a Potion of Freezing |
 
 Every sapling type, water, lava, ice, sand, iron, and sugar cane is guaranteed
-somewhere in every player's islands. Sulfur Caves is the newest island (main 0.1.22): runs begun
-before it arrived keep their 21 islands as they are.
+somewhere in every player's islands. Ice Caves is the newest island (main 0.1.26) and Sulfur
+Caves came just before it (main 0.1.22): a run keeps the islands it began with, so one begun
+before Sulfur Caves has 21 and one begun before Ice Caves has 22.
 
 **Frogs come in three colours**, as in the overworld: orange on most islands, white
 on warm ones (Desert, Badlands, Jungle, Bamboo Jungle, Savanna, Mangrove Swamp), and

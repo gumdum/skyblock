@@ -141,6 +141,17 @@ export function buildIslandBlueprint({ archipelagoCenter, island }) {
         replacements.push({ op: 'block', at: { x: vent.x, y: level - 1, z: vent.z }, block: POTENT_SULFUR });
       }
     }
+    // A crust (Ice Caves): brittle ice over the pool and its water one block lower, as the game
+    // lays a crevasse. Only where there is ground under that water; elsewhere the crust sits on
+    // the ground.
+    if (pool.crust) {
+      for (const cell of cells) {
+        if (cell.bottom <= level - 2) {
+          replacements.push({ op: 'block', at: { x: cell.x, y: level - 1, z: cell.z }, block: pool.liquid });
+        }
+        replacements.push({ op: 'block', at: { x: cell.x, y: level, z: cell.z }, block: pool.crust });
+      }
+    }
     if (pool.lily) {
       for (const cell of cells) {
         if (random.chance(0.4)) {
@@ -203,6 +214,38 @@ export function buildIslandBlueprint({ archipelagoCenter, island }) {
         const y = random.int(column.bottom + 1, column.top - SUBSURFACE_DEPTH - 1);
         steps.push({ op: 'block', at: { x: column.x, y, z: column.z }, block: ore.block });
       }
+    }
+  }
+
+  // Pockets (Ice Caves): a small blob of deepslate or stone in the core with an ore at its heart.
+  // The first is always the first kind (deepslate). Its own random stream, so islands without
+  // pockets draw the same numbers as before.
+  if (theme.pockets) {
+    const pocketRandom = createRandom(deriveSeed(island.seed, 'pockets'));
+    const inCore = (x, y, z) => {
+      const column = columns.get(key(x, z));
+      return Boolean(column) && !poolCells.has(key(x, z)) && y > column.bottom && y < column.top - SUBSURFACE_DEPTH;
+    };
+    const roomy = interior.filter(c => !poolCells.has(key(c.x, c.z)) && c.top - c.bottom >= SUBSURFACE_DEPTH + 2);
+    const count = pocketRandom.int(theme.pockets.count[0], theme.pockets.count[1]);
+    const taken = new Set();         // pocket blocks already placed; a later pocket never overwrites one
+    const at3 = (x, y, z) => `${x},${y},${z}`;
+    for (const [index, column] of pocketRandom.shuffle(roomy).slice(0, count).entries()) {
+      const kind = index === 0 ? theme.pockets.kinds[0] : pocketRandom.pick(theme.pockets.kinds);
+      const y = pocketRandom.int(column.bottom + 1, column.top - SUBSURFACE_DEPTH - 1);
+      const ore = pocketRandom.pick(kind.ores);
+      if (taken.has(at3(column.x, y, column.z))) {
+        continue;
+      }
+      for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+        const [x, by, z] = [column.x + dx, y + dy, column.z + dz];
+        if (inCore(x, by, z) && !taken.has(at3(x, by, z))) {
+          steps.push({ op: 'block', at: { x, y: by, z }, block: kind.block });
+          taken.add(at3(x, by, z));
+        }
+      }
+      steps.push({ op: 'block', at: { x: column.x, y, z: column.z }, block: ore });
+      taken.add(at3(column.x, y, column.z));
     }
   }
 
@@ -347,16 +390,52 @@ export function buildIslandBlueprint({ archipelagoCenter, island }) {
 
   // Scatter: grass, flowers, cactus (spaced), dead bushes, carpets.
   for (const scatter of theme.scatter ?? []) {
+    const place = column => {
+      steps.push({ op: 'block', at: { x: column.x, y: column.top + 1, z: column.z }, block: random.pick(scatter.blocks), ...(scatter.states ? { states: { ...scatter.states } } : {}) });
+      occupied.add(key(column.x, column.z));
+    };
+    const missed = [];
+    let placed = 0;
     for (const column of interior) {
       const cell = key(column.x, column.z);
-      if (occupied.has(cell) || poolCells.has(cell) || nearLiquid.has(cell) || !random.chance(scatter.density)) {
+      // `on`: only on these ground blocks (ice crystals on packed ice). Checked first, and only
+      // for scatters that name it, so other islands draw the same random numbers as before.
+      if (scatter.on && !scatter.on.includes(column.surface)) {
+        continue;
+      }
+      if (occupied.has(cell) || poolCells.has(cell) || nearLiquid.has(cell)) {
+        continue;
+      }
+      if (!random.chance(scatter.density)) {
+        missed.push(column);
         continue;
       }
       if (scatter.spaced && NEIGHBOURS.some(([dx, dz]) => occupied.has(key(column.x + dx, column.z + dz)))) {
         continue;
       }
-      steps.push({ op: 'block', at: { x: column.x, y: column.top + 1, z: column.z }, block: random.pick(scatter.blocks), ...(scatter.states ? { states: { ...scatter.states } } : {}) });
-      occupied.add(cell);
+      place(column);
+      placed += 1;
+    }
+    // `min`: at least this many, on cells the dice passed over (every Ice Caves island glows).
+    // Only scatters that name it draw again, so other islands keep their numbers.
+    if (scatter.min && placed < scatter.min) {
+      for (const column of random.shuffle(missed.filter(c => !occupied.has(key(c.x, c.z)))).slice(0, scatter.min - placed)) {
+        place(column);
+      }
+    }
+  }
+
+  // Hanging: a block under the island's own core (icicles under packed ice), away from the rim.
+  // Its own random stream, so islands without it draw the same numbers as before.
+  if (theme.hanging) {
+    const hangRandom = createRandom(deriveSeed(island.seed, 'hanging'));
+    for (const column of interior) {
+      if (column.top - column.bottom <= SUBSURFACE_DEPTH + 1 || FALLING_BLOCKS.has(coreBlockAt(theme, column.bottom))) {
+        continue;
+      }
+      if (hangRandom.chance(theme.hanging.density)) {
+        steps.push({ op: 'block', at: { x: column.x, y: column.bottom - 1, z: column.z }, block: theme.hanging.block, ...(theme.hanging.states ? { states: { ...theme.hanging.states } } : {}) });
+      }
     }
   }
 

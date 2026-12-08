@@ -66,11 +66,13 @@ test('a hardcore death retires the matching archipelago; a survival death leaves
 
 test('new archipelagos keep their layout version; older ones without one are layout 1', () => {
   const made = createArchipelago({ slot: 3, ownerId: 'p', ownerName: 'P', seed: 99, createdDay: 1 });
-  assert.equal(made.layout, 2);
-  assert.equal(biomeIslandIds(made).length, 22);
+  assert.equal(made.layout, 3);
+  assert.equal(biomeIslandIds(made).length, 23);
   assert.ok(biomeIslandIds(made).includes('sulfur_caves'));
+  assert.ok(biomeIslandIds(made).includes('ice_caves'));
   assert.deepEqual(normalizeArchipelago(JSON.parse(JSON.stringify(made))), made);
   const { layout, ...older } = made;
-  assert.equal(layout, 2);
+  assert.equal(layout, 3);
   assert.equal(normalizeArchipelago(older).layout, 1);
+  assert.equal(normalizeArchipelago({ ...older, layout: 2 }).layout, 2, 'a layout 2 run stays layout 2');
 });

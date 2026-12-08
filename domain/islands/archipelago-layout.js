@@ -15,7 +15,7 @@ const ADDED_WIDENINGS = 6;
 const ADDED_WIDEN_STEP = 20;
 // The layout new archipelagos get. Each archipelago keeps the layout it was made with (stored
 // on it), because island geometry is never stored: it is laid out again from the seed.
-export const LAYOUT_VERSION = 2;
+export const LAYOUT_VERSION = 3;
 
 function edgeGap(a, b) {
   const centreDistance = Math.hypot(a.offset.dx - b.offset.dx, a.offset.dz - b.offset.dz);
@@ -89,7 +89,7 @@ function addIsland(seed, theme, placed) {
 }
 
 // The themes an archipelago of a layout version has: layout 1 is the first 21, and each later
-// layout adds the themes marked with it (Sulfur Caves in layout 2).
+// layout adds the themes marked with it (Sulfur Caves in layout 2, Ice Caves in layout 3).
 export function themesForLayout(version) {
   return BIOME_THEMES.filter(theme => (theme.layout ?? 1) <= version);
 }

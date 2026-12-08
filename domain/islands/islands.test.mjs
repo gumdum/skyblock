@@ -266,8 +266,7 @@ test('layout 1 archipelagos never move: the 21 islands made before Sulfur Caves'
 });
 
 test('layout 2 adds Sulfur Caves around layout 1 without moving an island, keeping every gap', () => {
-  assert.equal(LAYOUT_VERSION, 2);
-  assert.equal(themesForLayout(2).length, BIOME_THEMES.length);
+  assert.equal(themesForLayout(2).length, 22);
   for (let seed = 1; seed <= 400; seed += 1) {
     const before = new Map(layoutArchipelago(seed * 6007, 1).map(island => [island.id, island]));
     const after = layoutArchipelago(seed * 6007, 2);
@@ -282,6 +281,102 @@ test('layout 2 adds Sulfur Caves around layout 1 without moving an island, keepi
     assert.ok(minimumGap(after) >= MIN_EDGE_GAP, `seed ${seed} gap ${minimumGap(after)}`);
     assert.ok(Math.hypot(sulfur.offset.dx, sulfur.offset.dz) <= 320, 'well inside the slot');
   }
+});
+
+// Fingerprints of layout 2 archipelagos (home and 22 biome islands) taken before Ice Caves
+// (layout 3) was added, for the same reason as the layout 1 ones.
+const LAYOUT_2_FINGERPRINTS = Object.freeze({
+  1: '406ceabd277a43d2', 2: '050b076328f6b0c7', 3: 'ad41d18a6a817988', 42: '0edbf80419bbf26f', 777: '572c4c440cc8ab02',
+  31337: '894d1195838b92bf', 99991: 'f6114e27305ad4bf', 123456789: '437b9dc431c90208', 2654435761: '247cbb552def55ce',
+  4294967295: '4ccdb2841d194679',
+});
+
+test('layout 2 archipelagos never move: the 22 islands made before Ice Caves', () => {
+  for (const [seed, fingerprint] of Object.entries(LAYOUT_2_FINGERPRINTS)) {
+    const islands = layoutArchipelago(Number(seed), 2);
+    assert.equal(createHash('sha256').update(JSON.stringify(islands)).digest('hex').slice(0, 16), fingerprint, `seed ${seed}`);
+    assert.equal(islands.length, 23);
+    assert.ok(!islands.some(island => island.id === 'ice_caves'));
+  }
+});
+
+test('island build plans made before Ice Caves are unchanged (every layout 2 island, three seeds)', () => {
+  const hash = createHash('sha256');
+  for (const seed of [5, 17, 4242]) {
+    for (const island of layoutArchipelago(seed, 2)) {
+      hash.update(JSON.stringify(buildIslandBlueprint({ archipelagoCenter: CENTRE, island })));
+    }
+  }
+  assert.equal(hash.digest('hex').slice(0, 16), 'd08c4346af32c250');
+});
+
+test('layout 3 adds Ice Caves around layout 2 without moving an island, keeping every gap', () => {
+  assert.equal(LAYOUT_VERSION, 3);
+  assert.equal(themesForLayout(3).length, BIOME_THEMES.length);
+  assert.equal(BIOME_THEMES.length, 23);
+  for (let seed = 1; seed <= 400; seed += 1) {
+    const before = new Map(layoutArchipelago(seed * 6007, 2).map(island => [island.id, island]));
+    const after = layoutArchipelago(seed * 6007, 3);
+    assert.equal(after.length, before.size + 1);
+    for (const island of after) {
+      if (island.id !== 'ice_caves') {
+        assert.deepEqual(island, before.get(island.id), `seed ${seed} ${island.id} moved`);
+      }
+    }
+    const ice = after.find(island => island.id === 'ice_caves');
+    assert.ok(ice && !ice.essential);
+    assert.ok(minimumGap(after) >= MIN_EDGE_GAP, `seed ${seed} gap ${minimumGap(after)}`);
+    assert.ok(Math.hypot(ice.offset.dx, ice.offset.dz) <= 320, 'well inside the slot');
+  }
+});
+
+test('the Ice Caves island: packed ice and calcite ground, crystals only on packed ice, water under brittle ice, snow, icicles, blue ice, deepslate', () => {
+  let crusted = 0;
+  for (let seed = 1; seed <= 60; seed += 1) {
+    const island = layoutArchipelago(seed * 7, 3).find(candidate => candidate.id === 'ice_caves');
+    const blueprint = buildIslandBlueprint({ archipelagoCenter: CENTRE, island });
+    const world = voxels(blueprint);
+    const blocks = new Set(world.values());
+    assert.ok(blocks.has('minecraft:packed_ice') && blocks.has('minecraft:calcite'), `seed ${seed}`);
+    assert.ok(blocks.has('minecraft:snow_layer'), `seed ${seed} snow`);
+    let crystals = 0;
+    for (const [at, block] of world) {
+      const [x, y, z] = at.split(',').map(Number);
+      if (block === 'minecraft:ice_crystal') {
+        assert.equal(world.get(`${x},${y - 1},${z}`), 'minecraft:packed_ice', `seed ${seed} crystal on ${world.get(`${x},${y - 1},${z}`)}`);
+        crystals += 1;
+      }
+      if (block === 'minecraft:brittle_ice') {
+        assert.ok(!world.has(`${x},${y + 1},${z}`) || world.get(`${x},${y + 1},${z}`) === 'minecraft:air', 'nothing on the crust');
+        if (world.get(`${x},${y - 1},${z}`) === 'minecraft:water') {
+          crusted += 1;
+          assert.ok(!NON_SOLID.has(world.get(`${x},${y - 2},${z}`)), 'ground under the water');
+        }
+      }
+      if (block === 'minecraft:water') {
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const beside = world.get(`${x + dx},${y},${z + dz}`);
+          assert.ok(beside !== undefined && beside !== 'minecraft:air', `seed ${seed}: water at ${at} is sealed`);
+        }
+      }
+    }
+    assert.ok(crystals >= 2, `seed ${seed} crystals`);
+    assert.ok(blocks.has('minecraft:deepslate'), `seed ${seed} deepslate`);
+    assert.ok([...blocks].some(block => block.startsWith('minecraft:deepslate_') && block.endsWith('_ore')), `seed ${seed} a deepslate ore`);
+    assert.ok(blocks.has('minecraft:blue_ice'), `seed ${seed} blue ice`);
+    let icicles = 0;
+    for (const [at, block] of world) {
+      if (block === 'minecraft:icicle') {
+        const [x, y, z] = at.split(',').map(Number);
+        assert.equal(world.get(`${x},${y + 1},${z}`), 'minecraft:packed_ice', `seed ${seed} icicle under packed ice`);
+        assert.ok(!world.has(`${x},${y - 1},${z}`), `seed ${seed} icicle hangs free`);
+        icicles += 1;
+      }
+    }
+    assert.ok(icicles >= 1, `seed ${seed} icicles`);
+    assert.ok(!blueprint.steps.some(step => step.op === 'entity'), 'no monster is placed at build');
+  }
+  assert.ok(crusted >= 60, `most crevasses hold water under the crust (${crusted})`);
 });
 
 test('the Sulfur Caves island: sulfur and cinnabar ground, a geyser under its spring, spikes, sulfur cubes', () => {

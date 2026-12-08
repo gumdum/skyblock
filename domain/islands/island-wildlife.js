@@ -14,6 +14,9 @@
 //
 // Sulfur cubes (Gumdum, 2026-12-08): the Sulfur Caves island's own, by the game's sulfur cube rule.
 //
+// Frostbites (Gumdum, 2026-12-08): the Ice Caves island's own, by the game's frostbite rule.
+// They are monsters, so like slimes they come only in the dark and are not kept.
+//
 // Slimes (Gumdum, 2026-12-06): Bedrock spawns them in swamps and mangrove swamps on the surface,
 // in the dark, between y 51 and 69 (hard-coded in the game, beyond the spawn rule's biome list).
 // They are monsters, so they come only at night or in dark spots, have their own cap, and are not
@@ -65,6 +68,21 @@ const slime = Object.freeze({
   minLight: null, maxLight: 7, height: Object.freeze({ min: 51, max: 69 }), medium: Medium.MONSTER, persistent: false,
 });
 
+// Frostbites (BDS 1.26.70.3 vanilla spawn_rules, minecraft:frostbite): in ice caves weight 50,
+// herds of 2 to 4, light 7 or less, on the surface or underground, easy to hard.
+const frostbite = Object.freeze({
+  type: 'minecraft:frostbite', weight: 50, herd: Object.freeze([2, 4]), ground: null,
+  minLight: null, maxLight: 7, medium: Medium.MONSTER, persistent: false,
+});
+
+// Strays (BDS 1.26.70.3 vanilla spawn_rules, minecraft:stray): in ice caves weight 10, herds of 1
+// to 2, light 7 or less, on the surface or underground ("Strays and Frostbites can also spawn
+// here", Bedrock 26.70 changelog).
+const stray = Object.freeze({
+  type: 'minecraft:stray', weight: 10, herd: Object.freeze([1, 2]), ground: null,
+  minLight: null, maxLight: 7, medium: Medium.MONSTER, persistent: false,
+});
+
 const chicken = animal('chicken', 10, [2, 4], GRASS);
 const cow = animal('cow', 8, [2, 3], GRASS);
 const pig = animal('pig', 10, [1, 3], GRASS);
@@ -100,6 +118,7 @@ export const WILDLIFE_BY_THEME = Object.freeze({
   // herds of 2 to 4, any light, on the surface or underground, only where the biome is sulfur
   // caves. They are animals (their family is animal), so like the other animals they are kept.
   sulfur_caves: Object.freeze([animal('sulfur_cube', 150, [2, 4], null, null)]),
+  ice_caves: Object.freeze([frostbite, stray]),
 });
 
 // The home island is a Plains island.
