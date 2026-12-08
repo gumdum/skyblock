@@ -13,7 +13,8 @@ export const ISLAND_HALF = 22;
 // 2: the trail ruins gate's frame is hardened_clay (Bedrock's id for plain terracotta).
 // 3: a glowing sign over every gate.
 // 4: plain signs with plain text (Gumdum, 2026-12-05: the glowing ones were too bright).
-export const ISLAND_LAYOUT_REVISION = 4;
+// 5: the Shipwreck sign says Settler rank (Gumdum, 2026-12-08: the Shipwreck down a tier).
+export const ISLAND_LAYOUT_REVISION = 5;
 const GATE_OFFSETS = [-15, -5, 5, 15];
 const FLOOR = 'minecraft:polished_andesite';
 const WALL = 'minecraft:stone_brick_wall';

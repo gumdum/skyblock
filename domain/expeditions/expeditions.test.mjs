@@ -170,7 +170,7 @@ test('Expedition Island: pads, arrival, the bridge, and a solid gate veil', () =
   assert.equal(gateSignText('dungeon').replace(/§./g, ''), 'Dungeon\nSprout rank');
   assert.equal(gateSignText('stronghold').replace(/§./g, ''), 'Stronghold\nMaster rank');
   assert.equal(gateSignText('pillager_outpost').replace(/§./g, ''), 'Pillager Outpost\nBuilder rank');
-  assert.equal(gateSignText('shipwreck').replace(/§./g, ''), 'Shipwreck\nBuilder rank');
+  assert.equal(gateSignText('shipwreck').replace(/§./g, ''), 'Shipwreck\nSettler rank');
   assert.equal(gateSignText('mineshaft').replace(/§./g, ''), 'Mineshaft\nSettler rank');
   assert.equal(gateSignText('desert_temple').replace(/§./g, ''), 'Desert Temple\nBuilder rank');
   assert.equal(gateSignText('jungle_temple').replace(/§./g, ''), 'Jungle Temple\nBuilder rank');

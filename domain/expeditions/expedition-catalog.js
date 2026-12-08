@@ -134,7 +134,8 @@ export const EXPEDITIONS = Object.freeze([
     lockedBlocks: NATURAL_GROUND,
     design: COPIED,
   }),
-  expedition('shipwreck', 'Shipwreck', BUILT, tierRank('builder'), {
+  // Down a tier to Settler (Gumdum, 2026-12-08: "drop the shipwreck down a tier").
+  expedition('shipwreck', 'Shipwreck', BUILT, tierRank('settler'), {
     blurb: 'A real shipwreck, copied from the game: the stern of a wrecked ship on a warm ocean coral reef 20 blocks down, with every kind of coral, sea pickles, tropical fish, pufferfish, dolphins, and sea turtles, and drowned in the dark. Treasure in the hold, and a treasure map in the captain\'s cabin that leads to a chest buried in the sea floor. Bring water breathing.',
     gateBlock: 'minecraft:spruce_planks', veil: 'minecraft:light_blue_stained_glass',
     lockedBlocks: NATURAL_GROUND,
