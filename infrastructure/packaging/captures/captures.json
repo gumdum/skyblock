@@ -4,5 +4,48 @@
     "source": "BDS 1.26.66.1 throwaway, default world, plains outpost at -1016 -4696, read 2026-12-07",
     "crop": { "from": [-1036, 67, -4730], "to": [-991, 111, -4685] },
     "ominous_banners": true
+  },
+  "ruined_portal": {
+    "grid": "ruined_portal_forest",
+    "source": "BDS 1.26.66.1 throwaway, default world, forest surface ruined portal at -1691 1550, read 2026-12-07",
+    "crop": { "from": [-1712, 52, 1535], "to": [-1671, 95, 1572] }
+  },
+  "desert_temple": {
+    "grid": "desert_temple",
+    "source": "BDS 1.26.66.1 throwaway, default world, desert pyramid at 250 3961, read 2026-12-07",
+    "crop": { "from": [230, 44, 3938], "to": [270, 78, 3974] },
+    "brush": "entities/desert_pyramid_brushable_block"
+  },
+  "jungle_temple": {
+    "grid": "jungle_temple",
+    "source": "BDS 1.26.66.1 throwaway, default world, jungle pyramid at -235 711, read 2026-12-07",
+    "crop": { "from": [-256, 56, 690], "to": [-212, 100, 735] }
+  },
+  "monument": {
+    "grid": "monument",
+    "source": "BDS 1.26.66.1 throwaway, default world, ocean monument at 727 -392, read 2026-12-07",
+    "crop": { "from": [687, 30, -433], "to": [768, 67, -352] }
+  },
+  "camp": {
+    "grid": "igloo",
+    "source": "BDS 1.26.66.1 throwaway, default world, ice plains igloo with its basement at -6355 1357, read 2026-12-07",
+    "crop": { "from": [-6375, 28, 1337], "to": [-6336, 72, 1377] }
+  },
+  "stronghold": {
+    "grid": "stronghold",
+    "source": "BDS 1.26.66.1 throwaway, default world, stronghold with its portal room at 2463 -1606, read 2026-12-07",
+    "crop": { "from": [2392, -54, -1620], "to": [2475, -20, -1545] },
+    "spawner": "silverfish"
+  },
+  "mineshaft": {
+    "grid": "mineshaft",
+    "source": "BDS 1.26.66.1 throwaway, default world, plains mineshaft under -928 -4656, read 2026-12-07",
+    "crop": { "from": [-965, -58, -4653], "to": [-862, -28, -4560] },
+    "spawner": "cave_spider"
+  },
+  "shipwreck": {
+    "grid": "shipwreck_reef",
+    "source": "BDS 1.26.66.1 throwaway, default world, warm ocean shipwreck (stern) in a coral reef at -12024 -7381, read 2026-12-07",
+    "crop": { "from": [-12072, 10, -7429], "to": [-11976, 66, -7333] }
   }
 }

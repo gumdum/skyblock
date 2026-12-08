@@ -93,6 +93,18 @@ export function createBlockWriter({ dimension, BlockVolume, BlockPermutation = n
           sign.setText(step.text);
           sign.setWaxed(true);
         }, step.block);
+      case 'chest':
+        // A chest turned to step.facing, holding step.items from its first slot on.
+        if (!BlockPermutation) {
+          warnOnce('chest', 'No BlockPermutation given; chests are skipped.');
+          return WriteResult.SKIPPED;
+        }
+        return guard(step.at, () => {
+          dimension.setBlockPermutation(step.at, BlockPermutation.resolve('minecraft:chest', { 'minecraft:cardinal_direction': step.facing }));
+          step.items.forEach(({ item, amount }, slot) => {
+            dimension.runCommand(`replaceitem block ${step.at.x} ${step.at.y} ${step.at.z} slot.container ${slot} ${item} ${amount ?? 1}`);
+          });
+        }, 'minecraft:chest');
       default:
         warnOnce(`op:${step.op}`, `Unknown build step ${step.op}`);
         return WriteResult.SKIPPED;

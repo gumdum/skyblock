@@ -475,7 +475,7 @@ function start() {
     const spot = expeditions.treasureAt(source.location, source.dimension.id);
     let text;
     if (!spot) {
-      text = '§7The map shows a beach with an X on it. It means nothing here: use it on the shipwreck\'s island.';
+      text = '§7The map shows a reef with an X on it. It means nothing here: use it at the shipwreck.';
     } else {
       const bearing = bearingTo(source.location, spot);
       const parts = [['north', bearing.north], ['south', bearing.south], ['east', bearing.east], ['west', bearing.west]]
@@ -511,19 +511,38 @@ function start() {
   // ---- coming and going ------------------------------------------------------------------------
   // Anyone in a copy that is not theirs (in by a portal, an elytra, or an ender pearl; or logged
   // back in after leaving its team) goes back to its gate.
+  function moveStrays(presence, message = '§7Expeditions are entered by their gates, and that one is not open to you, so you are back at its gate.') {
+    for (const { playerId, spot } of expeditions.strays(presence)) {
+      const player = world.getPlayers().find(entry => entry.id === playerId && entry.isValid);
+      if (player && mover.move(player, spot, { dimension: overworld })) {
+        player.sendMessage(say(message));
+      }
+    }
+  }
   system.runInterval(() => {
     const presence = presenceOf(world);
     if (!presence.some(entry => instanceIndexAt(entry.position, entry.dimensionId) !== null)) {
       return;
     }
-    for (const { playerId, spot } of expeditions.strays(presence)) {
-      const player = world.getPlayers().find(entry => entry.id === playerId && entry.isValid);
-      if (player && mover.move(player, spot, { dimension: overworld })) {
-        player.sendMessage(say('§7Expeditions are entered by their gates, and that one is not open to you, so you are back at its gate.'));
-      }
-    }
+    moveStrays(presence);
     turnAwayVisitors(presence);
   }, STRAY_CHECK_TICKS);
+
+  // A player who started over loses every copy they own: whoever is in one goes back to its gate
+  // at once, before the clearing reaches them.
+  function recordPlayer(fact) {
+    const { startedOver, retired } = expeditions.recordPlayer(fact);
+    if (!startedOver) {
+      return;
+    }
+    log.info(`${fact.name || fact.playerId} started over: their expedition bindings are released.`);
+    for (const instance of retired) {
+      log.info(`Clearing ${instance.ownerName}'s ${instance.expeditionId} in square ${instance.index}; its owner started over.`);
+    }
+    if (retired.length) {
+      system.run(() => moveStrays(presenceOf(world), '§7The owner of that expedition started over, so it is gone, and you are back at its gate.'));
+    }
+  }
   // Wandering traders and their llamas that are in an expedition anyway (walked in, or there since
   // before a restart) go too: the spawn check below only sees them arrive.
   function turnAwayVisitors(presence) {
@@ -585,7 +604,10 @@ function start() {
       log.info(`${deadEntity.name ?? deadEntity.id} died in Hardcore: their expedition bindings are released.`);
     }
     for (const instance of retired) {
-      log.info(`Clearing ${instance.ownerName}'s old ${instance.expeditionId} in square ${instance.index}; nobody is bound to it any more.`);
+      log.info(`Clearing ${instance.ownerName}'s old ${instance.expeditionId} in square ${instance.index}; its owner started over, or nobody is bound to it any more.`);
+    }
+    if (retired.length) {
+      system.run(() => moveStrays(presenceOf(world), '§7The owner of that expedition started over, so it is gone, and you are back at its gate.'));
     }
   });
   world.afterEvents.playerLeave.subscribe(({ playerId }) => {
@@ -620,7 +642,7 @@ function start() {
       return;
     }
     const routes = {
-      [PLAYER_FACT_ROUTE]: [parsePlayerFact, fact => expeditions.recordPlayer(fact)],
+      [PLAYER_FACT_ROUTE]: [parsePlayerFact, recordPlayer],
       [CHALLENGE_FACT_ROUTE]: [parseChallengeFact, fact => expeditions.recordChallenge(fact)],
       [TEAM_FACT_ROUTE]: [parseTeamFact, fact => expeditions.recordTeam(fact)],
     };
@@ -648,8 +670,10 @@ function start() {
     }
   });
   module.start();
-  for (const outdated of expeditions.resume()) {
-    log.info(`Clearing ${outdated.ownerName}'s ${outdated.expeditionId} in square ${outdated.index}: built before bedrock ground, and nobody is bound to it.`);
+  for (const { instance, reason } of expeditions.resume()) {
+    log.info(reason === 'design'
+      ? `Clearing ${instance.ownerName}'s ${instance.expeditionId} in square ${instance.index}: built from an older design; its team's next trip builds the new one.`
+      : `Clearing ${instance.ownerName}'s ${instance.expeditionId} in square ${instance.index}: built before bedrock ground, and nobody is bound to it.`);
   }
   bus.publish(FACTS_REQUEST_ROUTE, 'refresh');
 }

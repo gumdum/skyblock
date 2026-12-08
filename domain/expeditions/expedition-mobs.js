@@ -1,9 +1,9 @@
 // Monsters for the expeditions that Bedrock does not fill itself. Trial chambers bring their own
-// trial spawners and the dungeon has a real monster spawner (placed from a structure file, since a
-// script cannot set what a spawner spawns); the stronghold, the pillager outpost, and the monument
-// get this rule instead, and so does the mineshaft, where no monsters turned up on their own
-// (Gumdum, 2026-12-06): its come from the far ends of its tunnels, only where it is dark and no
-// one is near. Monsters only appear while someone is inside, up to a cap, one at a time.
+// trial spawners, and the dungeon, the stronghold (silverfish), and the mineshaft (cave spiders)
+// real monster spawners (placed from structure files, since a script cannot set what a spawner
+// spawns); the pillager outpost, the monument, and the shipwreck's drowned get this rule instead,
+// and so do the mineshaft's other monsters, which did not turn up on their own (Gumdum,
+// 2026-12-06): they come from the far ends of its tunnels, only where it is dark and no one is near. Monsters only appear while someone is inside, up to a cap, one at a time.
 // The outpost's cap counts its captain while the captain lives (it is a pillager too).
 
 export const MOB_CHECK_TICKS = 200;
@@ -15,11 +15,6 @@ export const MONSTER_DARKNESS = 0;
 export const MONSTER_PLAYER_CLEARANCE = 24;
 
 export const MOB_RULES = Object.freeze({
-  // A real stronghold's silverfish come from the spawner in its portal room: one every 10 to 40
-  // seconds while a player is near. These come at that pace now, about one every 20 seconds, not
-  // one every 10 (Gumdum, 2026-12-07: "check the other expedition spawns too"). No light rule:
-  // the stronghold is lit with glowstone and lava, and a spawner's silverfish come in the light.
-  stronghold: Object.freeze({ types: Object.freeze(['minecraft:silverfish']), cap: 3, radius: 16, chance: 1 / 2 }),
   // Pillagers keep coming round the tower as they do at a real outpost, but not as a constant
   // fight (Gumdum, 2026-12-07: "spawning way too much/too fast it was a constant fight for me"):
   // about one a minute, up to three with the captain, and none within 10 blocks of a player. The
@@ -38,6 +33,18 @@ export const MOB_RULES = Object.freeze({
   // player (the monument is big enough that the far water still fills), and about one every 20
   // seconds, not one every 10 (Gumdum, 2026-12-07). Any light, as at a real monument.
   monument: Object.freeze({ types: Object.freeze(['minecraft:guardian']), cap: 6, radius: 48, chance: 1 / 2, playerClearance: MONSTER_PLAYER_CLEARANCE }),
+  // Drowned come up out of the dark water of the shipwreck's reef, as in any ocean, by the game's
+  // rules for them: at a light of 7 or less (Bedrock's own limit for drowned), never within 24
+  // blocks of a player, and slowly: about one every minute, up to three. Some bring a trident or a
+  // nautilus shell, as the game's do.
+  shipwreck: Object.freeze({
+    types: Object.freeze(['minecraft:drowned']),
+    cap: 3,
+    radius: 56,
+    chance: 1 / 6,
+    maxLight: 7,
+    playerClearance: MONSTER_PLAYER_CLEARANCE,
+  }),
   // The monsters of any dark cave; the cave spiders are the spawner's. They follow the game's own
   // rules for monsters in a cave (Gumdum, 2026-12-07: "monsters appearing too much, also they
   // shouldn't appear if there is light source nearby like normal"): only where it is completely
@@ -57,18 +64,30 @@ export function mobRuleFor(expeditionId) {
   return MOB_RULES[expeditionId] ?? null;
 }
 
-// Sea life that keeps coming back (Gumdum, 2026-12-06): the monument reef's fish and dolphins, so
-// a reef emptied with buckets fills again while someone is there. Each rule counts only its own
-// types and uses the layout's `anchors` list it names (the reef's are over the coral).
+// Sea life that keeps coming back (Gumdum, 2026-12-06), so a sea emptied with buckets fills again
+// while someone is there: the monument's open sea has cod, squid, and dolphins, as the ocean round
+// a real one does, and the shipwreck's warm reef tropical fish, pufferfish, dolphins, and sea
+// turtles (Gumdum, 2026-12-07: "make sure all the sea biome stuff is available"). Each rule counts
+// only its own types and uses the layout's `anchors` list it names (the open water of each).
 export const SEA_LIFE_RULES = Object.freeze({
   monument: Object.freeze([
     Object.freeze({
+      types: Object.freeze(['minecraft:cod', 'minecraft:cod', 'minecraft:squid']),
+      cap: 10,
+      radius: 48,
+      anchors: 'seaAnchors',
+    }),
+    Object.freeze({ types: Object.freeze(['minecraft:dolphin']), cap: 2, radius: 48, anchors: 'seaAnchors' }),
+  ]),
+  shipwreck: Object.freeze([
+    Object.freeze({
       types: Object.freeze(['minecraft:tropicalfish', 'minecraft:tropicalfish', 'minecraft:tropicalfish', 'minecraft:pufferfish']),
       cap: 12,
-      radius: 48,
-      anchors: 'reefAnchors',
+      radius: 56,
+      anchors: 'seaAnchors',
     }),
-    Object.freeze({ types: Object.freeze(['minecraft:dolphin']), cap: 2, radius: 48, anchors: 'reefAnchors' }),
+    Object.freeze({ types: Object.freeze(['minecraft:dolphin']), cap: 2, radius: 56, anchors: 'seaAnchors' }),
+    Object.freeze({ types: Object.freeze(['minecraft:turtle']), cap: 2, radius: 56, anchors: 'seaAnchors' }),
   ]),
 });
 

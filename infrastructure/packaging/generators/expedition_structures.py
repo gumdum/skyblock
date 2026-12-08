@@ -6,7 +6,6 @@ but cannot make its text glow. Both are block-entity data, which a .mcstructure 
 so the add-on places these one-block structures instead (structureManager.place):
 
   gumdum_expeditions:spawner_<mob>      a monster spawner: the dungeon's (zombie, skeleton, spider)
-                                        and the mineshaft's (cave_spider)
   gumdum_expeditions:glow_sign_<facing> a waxed spruce wall sign with glowing front text, facing
                                         north, south, east, or west; the script writes its text
 
@@ -37,7 +36,6 @@ SPAWNERS = {
     "zombie": (0.6, 1.9),
     "skeleton": (0.6, 1.99),
     "spider": (1.4, 0.9),
-    "cave_spider": (0.7, 0.5),
 }
 # Must match infrastructure/structure-placement/expedition-writer.js (FACING_DIRECTION).
 SIGN_FACING = {"north": 2, "south": 3, "west": 4, "east": 5}

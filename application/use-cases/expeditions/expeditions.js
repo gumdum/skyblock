@@ -9,10 +9,10 @@ import {
 } from '../../../domain/expeditions/expedition-island.js';
 import {
   COPY_REVISION, InstanceState, instanceArea, instanceCentre, instanceIndexAt, isDueForClearing, markOpen,
-  checkOperatorMayClear, noteOccupancy, openInstance, startClearing, teamCopy, withExtraBounds,
+  checkOperatorMayClear, isOutdatedDesign, noteOccupancy, openInstance, startClearing, teamCopy, withExtraBounds,
 } from '../../../domain/expeditions/instance-pool.js';
 import {
-  bind, boundIndex, isOnTeamOf, normalizeExplorer, releaseOnHardcoreDeath, teamChoices, unbind, withoutWarning,
+  bind, boundIndex, isOnTeamOf, normalizeExplorer, noteRun, startNewLife, teamChoices, unbind, withoutWarning,
 } from '../../../domain/expeditions/expedition-bindings.js';
 import { clearPlan } from '../../../domain/expeditions/instance-clearing.js';
 import { blueprintFor } from '../../../domain/expeditions/blueprints/index.js';
@@ -44,7 +44,7 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
     : { progress: null, queued: 0 });
 
   // The copy a player is bound to for an expedition, or null. A binding to a copy that is gone
-  // (only failed and operator builds are ever cleared) does not count.
+  // (cleared when its owner started over, its design changed, or by the operator) does not count.
   function boundCopy(playerId, expeditionId) {
     const index = boundIndex(explorerOf(playerId), expeditionId);
     const instance = index === null ? null : instances.get(index);
@@ -134,8 +134,9 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
   }
 
   // At startup: build the island if it changed, and finish anything a restart interrupted.
-  // Returns the copies it clears because they were built by older blueprints and nobody is bound
-  // to them yet.
+  // Returns the copies it clears because they were built by older blueprints: those from before
+  // bedrock ground that nobody is bound to yet, and every copy built from an older design of its
+  // expedition, whose teams are released so their next trip builds the new design.
   function resume() {
     const signature = islandSignature();
     if (islandState.get() !== signature) {
@@ -147,11 +148,31 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
         queueClear(startClearing(instance));
       }
     }
+    const redesigned = instances.all().filter(instance => isLiveCopy(instance) && isOutdatedDesign(instance, findExpedition(instance.expeditionId)));
+    for (const instance of redesigned) {
+      releaseBindingsTo(instance);
+      queueClear(startClearing(instance));
+    }
     const bound = boundIndexes();
     const outdated = instances.all().filter(instance => isLiveCopy(instance) && instance.revision < COPY_REVISION && !bound.has(instance.index));
     outdated.forEach(instance => queueClear(startClearing(instance)));
     retireOrphans();
-    return outdated;
+    return [
+      ...redesigned.map(instance => ({ instance, reason: 'design' })),
+      ...outdated.map(instance => ({ instance, reason: 'revision' })),
+    ];
+  }
+
+  // Releases everyone bound to a copy; returns their player ids.
+  function releaseBindingsTo(instance) {
+    const released = [];
+    for (const explorer of explorers.all()) {
+      if (boundIndex(explorer, instance.expeditionId) === instance.index) {
+        explorers.save(unbind(explorer, instance.expeditionId));
+        released.push(explorer.playerId);
+      }
+    }
+    return released;
   }
 
   const boundIndexes = () => new Set(explorers.all().flatMap(explorer => Object.values(explorer.bindings)));
@@ -171,8 +192,30 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
   }
 
   // ---- facts -----------------------------------------------------------------------------------
+  // A player's facts. A run later than the last one heard means they started over: see
+  // startOver. Returns { startedOver, retired }.
   function recordPlayer(fact) {
     playerFacts.save(fact);
+    const explorer = explorerOf(fact.playerId);
+    const noted = noteRun(explorer, fact.active ? fact.run : null);
+    if (noted.explorer === explorer) {
+      return { startedOver: false, retired: [] };
+    }
+    explorers.save(noted.explorer);
+    return { startedOver: noted.startedOver, retired: noted.startedOver ? retireCopiesOf(fact.playerId) : [] };
+  }
+
+  // A player who starts over (see expedition-bindings.js) has a new life with no bindings; every
+  // copy they own from before is cleared, and everyone bound to it released, so whoever is inside
+  // is sent back to its gate (strays). Returns the copies cleared.
+  function retireCopiesOf(ownerId) {
+    const life = lifeOf(ownerId);
+    const retired = instances.all().filter(instance => isLiveCopy(instance) && instance.ownerId === ownerId && instance.life < life);
+    for (const instance of retired) {
+      releaseBindingsTo(instance);
+      queueClear(startClearing(instance));
+    }
+    return retired;
   }
 
   function recordChallenge(fact) {
@@ -237,6 +280,7 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
     const ownerName = ownerId === playerId ? playerName : teams.find(roster => roster.ownerId === ownerId)?.ownerName ?? '';
     const instance = openInstance(instances.all(), {
       expeditionId: gateId, ownerId, ownerName, life: lifeOf(ownerId), startedBy: playerId, seed: deriveSeed(ownerId, gateId, now) >>> 0, now,
+      design: expedition.design ?? 1,
     });
     instances.save(instance);
     queueBuild(instance);
@@ -246,11 +290,12 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
   // From the server console, for testing a build with nobody online: no unlock needed, and cleared
   // once empty (or at once with endForOperator), unlike players' copies.
   function startForOperator(gateId) {
-    if (!findExpedition(gateId)) {
+    const expedition = findExpedition(gateId);
+    if (!expedition) {
       throw new DomainError('no_expedition', `No expedition named ${gateId}.`);
     }
     const now = time.now();
-    const instance = openInstance(instances.all(), { expeditionId: gateId, ownerId: OPERATOR, ownerName: 'Operator', seed: deriveSeed(OPERATOR, gateId, now) >>> 0, now });
+    const instance = openInstance(instances.all(), { expeditionId: gateId, ownerId: OPERATOR, ownerName: 'Operator', seed: deriveSeed(OPERATOR, gateId, now) >>> 0, now, design: expedition.design ?? 1 });
     instances.save(instance);
     queueBuild(instance);
     return instance;
@@ -269,13 +314,7 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
     const [instance] = matches;
     const occupied = presence.some(entry => instanceIndexAt(entry.position, entry.dimensionId) === instance.index);
     checkOperatorMayClear(instance, { occupied });
-    const released = [];
-    for (const explorer of explorers.all()) {
-      if (boundIndex(explorer, expeditionId) === instance.index) {
-        explorers.save(unbind(explorer, expeditionId));
-        released.push(explorer.playerId);
-      }
-    }
+    const released = releaseBindingsTo(instance);
     queueClear(startClearing(instance));
     return { instance, released };
   }
@@ -474,16 +513,16 @@ export function createExpeditions(ports, { onBuilt = () => {}, onBuildFailed = (
   }
 
   // A death ends any trip: the player respawns at home (or starts a new Hardcore run). A Hardcore
-  // death also frees every binding and starts a new life; copies nobody can use any more are
-  // cleared. Returns { released, retired }.
+  // death starts over at once: a new life, every copy they own cleared and its team released, and
+  // copies nobody can use any more cleared. Returns { released, retired }.
   function playerDied(playerId) {
     returnPoints.remove(playerId);
     const fact = playerFacts.get(playerId);
     if (!fact?.active || fact.mode !== 'hardcore') {
       return { released: false, retired: [] };
     }
-    explorers.save(releaseOnHardcoreDeath(explorerOf(playerId)));
-    return { released: true, retired: retireOrphans() };
+    explorers.save(startNewLife(explorerOf(playerId)));
+    return { released: true, retired: [...retireCopiesOf(playerId), ...retireOrphans()] };
   }
 
   function portalOf(index) {

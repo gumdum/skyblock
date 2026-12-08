@@ -103,43 +103,53 @@ test('home spawn stands on ground, in open air, beside exactly one oak', () => {
   }
 });
 
-test('a new home island has its welcome signs side by side near the spawn, facing it; biome islands have none', () => {
-  // Gumdum, 2026-12-07: "Welcome to Gumdum.com Skyblock! To get water and lava bridge out to an island!"
+test('a new home island has its welcome sign and the starter chest side by side near the spawn, facing it; biome islands have neither', () => {
+  // Gumdum, 2026-12-07: "Welcome to Gumdum.com Skyblock!", and then "give new runs a chest on the
+  // island, remove the sign that says to bridge out to get lava and water ... in the chest put in a
+  // single bucket with lava in it and 1 block of ice so that they can create a cobble generator".
   assert.deepEqual([0, 4, 8, 12].map(d => d), [signDirectionFacing(0, 1), signDirectionFacing(-1, 0), signDirectionFacing(0, -1), signDirectionFacing(1, 0)]);
+  assert.deepEqual(HOME_THEME.chest.map(entry => ({ ...entry })), [{ item: 'minecraft:lava_bucket', amount: 1 }, { item: 'minecraft:ice', amount: 1 }]);
+  const FACING = { north: { x: 0, z: -1 }, south: { x: 0, z: 1 }, east: { x: 1, z: 0 }, west: { x: -1, z: 0 } };
   for (let seed = 1; seed <= 200; seed += 1) {
     const home = layoutArchipelago(seed)[0];
     const blueprint = buildIslandBlueprint({ archipelagoCenter: CENTRE, island: home });
     const signs = blueprint.steps.filter(step => step.op === 'standing_sign');
-    assert.equal(signs.length, 2, `seed ${seed}: two welcome signs`);
-    assert.deepEqual(signs.map(sign => sign.text), [...HOME_THEME.signs]);
-    assert.ok(signs[0].text.includes('Gumdum.com') && signs[1].text.includes('bridge out'));
-    const [left, right] = signs.map(sign => sign.at);
+    const chests = blueprint.steps.filter(step => step.op === 'chest');
+    assert.equal(signs.length, 1, `seed ${seed}: one welcome sign`);
+    assert.equal(chests.length, 1, `seed ${seed}: one starter chest`);
+    const [sign] = signs;
+    const [chest] = chests;
+    assert.ok(sign.text.includes('Gumdum.com') && !blueprint.steps.some(step => step.text?.includes('bridge out')));
+    assert.deepEqual(chest.items, HOME_THEME.chest.map(entry => ({ ...entry })));
+    const [left, right] = [sign.at, chest.at];
     assert.equal(Math.abs(left.x - right.x) + Math.abs(left.z - right.z), 1, `seed ${seed}: side by side`);
     assert.equal(left.y, right.y);
-    assert.equal(signs[0].direction, signs[1].direction);
     const world = voxels(blueprint);
     const centre = blueprint.centre;
-    for (const sign of signs) {
-      assert.equal(sign.block, 'minecraft:spruce_standing_sign');
-      assert.ok(Number.isInteger(sign.direction) && sign.direction >= 0 && sign.direction < 16);
-      assert.ok(Math.hypot(sign.at.x - centre.x, sign.at.z - centre.z) >= 2, `seed ${seed}: not on the spawn`);
-      assert.ok(world.get(`${sign.at.x},${sign.at.y - 1},${sign.at.z}`), `seed ${seed}: stands on ground`);
-      assert.equal(world.get(`${sign.at.x},${sign.at.y},${sign.at.z}`), undefined, `seed ${seed}: nothing else in its block`);
-      // Its front faces the spawn: the facing vector points back towards the centre.
-      const angle = (sign.direction * Math.PI) / 8;
-      const facing = { x: -Math.sin(angle), z: Math.cos(angle) };
-      const toSpawn = { x: blueprint.spawn.x - (sign.at.x + 0.5), z: blueprint.spawn.z - (sign.at.z + 0.5) };
-      assert.ok(facing.x * toSpawn.x + facing.z * toSpawn.z > 0, `seed ${seed}: faces the spawn`);
-      assert.ok(!(Math.floor(blueprint.spawn.x) === sign.at.x && Math.floor(blueprint.spawn.z) === sign.at.z), `seed ${seed}: spawn is not on a sign`);
+    for (const at of [sign.at, chest.at]) {
+      assert.ok(Math.hypot(at.x - centre.x, at.z - centre.z) >= 2, `seed ${seed}: not on the spawn`);
+      assert.ok(world.get(`${at.x},${at.y - 1},${at.z}`), `seed ${seed}: stands on ground`);
+      assert.equal(world.get(`${at.x},${at.y},${at.z}`), undefined, `seed ${seed}: nothing else in its block`);
+      assert.ok(!(Math.floor(blueprint.spawn.x) === at.x && Math.floor(blueprint.spawn.z) === at.z), `seed ${seed}: spawn is not on it`);
     }
-    // Read left to right from the centre: the first sign is on the viewer's left.
-    const out = { x: -Math.round(-Math.sin((signs[0].direction * Math.PI) / 8)), z: -Math.round(Math.cos((signs[0].direction * Math.PI) / 8)) };
-    const rightOfViewer = { x: -out.z + 0, z: out.x + 0 }; // + 0 turns -0 into 0
-    assert.deepEqual({ x: right.x - left.x, z: right.z - left.z }, rightOfViewer, `seed ${seed}: left to right`);
+    assert.equal(sign.block, 'minecraft:spruce_standing_sign');
+    assert.ok(Number.isInteger(sign.direction) && sign.direction >= 0 && sign.direction < 16);
+    // Both fronts face the spawn.
+    const angle = (sign.direction * Math.PI) / 8;
+    const signFacing = { x: -Math.sin(angle), z: Math.cos(angle) };
+    const toSpawn = at => ({ x: blueprint.spawn.x - (at.x + 0.5), z: blueprint.spawn.z - (at.z + 0.5) });
+    assert.ok(signFacing.x * toSpawn(sign.at).x + signFacing.z * toSpawn(sign.at).z > 0, `seed ${seed}: sign faces the spawn`);
+    const chestFacing = FACING[chest.facing];
+    assert.ok(chestFacing, `seed ${seed}: chest facing ${chest.facing}`);
+    assert.ok(chestFacing.x * toSpawn(chest.at).x + chestFacing.z * toSpawn(chest.at).z > 0, `seed ${seed}: chest faces the spawn`);
+    assert.ok(Math.abs(signFacing.x - chestFacing.x) < 1e-9 && Math.abs(signFacing.z - chestFacing.z) < 1e-9, `seed ${seed}: same way`);
+    // Read left to right from the centre: the sign on the viewer's left, the chest on the right.
+    const out = { x: -chestFacing.x, z: -chestFacing.z };
+    assert.deepEqual({ x: right.x - left.x, z: right.z - left.z }, { x: -out.z + 0, z: out.x + 0 }, `seed ${seed}: left to right`);
   }
   for (const island of layoutArchipelago(99).slice(1)) {
     const blueprint = buildIslandBlueprint({ archipelagoCenter: CENTRE, island });
-    assert.equal(blueprint.steps.filter(step => step.op === 'standing_sign').length, 0, island.id);
+    assert.equal(blueprint.steps.filter(step => step.op === 'standing_sign' || step.op === 'chest').length, 0, island.id);
   }
 });
 

@@ -10,6 +10,7 @@ import { COPY_REVISION, EMPTY_MS, InstanceState, instanceArea, instanceCentre, n
 import { normalizeExplorer } from '../../domain/expeditions/expedition-bindings.js';
 import { ISLAND_ARRIVAL, gateLayout } from '../../domain/expeditions/expedition-island.js';
 import { BLUEPRINTS } from '../../domain/expeditions/blueprints/index.js';
+import { findExpedition } from '../../domain/expeditions/expedition-catalog.js';
 
 const OVERWORLD = 'minecraft:overworld';
 
@@ -130,10 +131,32 @@ test('a copy is kept for good: never cleared, and the same one every time', () =
   assert.deepEqual(view.choices, [], 'no fresh copy on offer');
   assert.throws(() => expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' }), { code: 'bound' });
   assert.equal(expeditions.enter({ playerId: 'ann', index: camp.index, onGround: true }).bound, false);
-  expeditions.recordPlayer(fact('ann', 2));
-  expeditions.recordChallenge({ playerId: 'ann', run: 2, completed: sprout, ranks: ['sprout'] });
-  assert.equal(expeditions.gateView('ann', 'camp').bound.instance.index, camp.index, 'Start Over keeps the binding');
   assert.equal(expeditions.statusOf('ann', ISLAND_ARRIVAL, OVERWORLD).bound[0].expedition.id, 'camp');
+});
+
+test('starting over clears every copy you own and sends your teammates out of it', () => {
+  const { expeditions, runBuilder, shared } = team();
+  const camp = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' });
+  const portal = expeditions.start({ playerId: 'bo', playerName: 'Bo', gateId: 'ruined_portal' });
+  runBuilder();
+  const { arrival } = expeditions.enter({ playerId: 'bo', index: camp.index, onGround: true });
+  expeditions.enter({ playerId: 'ann', index: camp.index, onGround: true });
+  expeditions.enter({ playerId: 'bo', index: portal.index, onGround: true });
+  assert.deepEqual(expeditions.strays([here('bo', arrival)]), [], 'Bo is where he belongs');
+  assert.deepEqual(expeditions.recordPlayer(fact('ann', 1)), { startedOver: false, retired: [] }, 'the same run again');
+
+  const result = expeditions.recordPlayer(fact('ann', 2));
+  assert.equal(result.startedOver, true);
+  assert.deepEqual(result.retired.map(instance => instance.index), [camp.index], 'Ann\'s camp goes; Bo\'s portal is his');
+  assert.deepEqual(expeditions.strays([here('bo', arrival)]), [{ playerId: 'bo', spot: gateLayout('camp').returnSpot }], 'Bo is sent to the gate');
+  assert.deepEqual(shared.explorers.get('bo').bindings, { ruined_portal: portal.index }, 'Bo is released from the camp only');
+  assert.deepEqual(shared.explorers.get('ann').bindings, {}, 'Ann is released from everything');
+  assert.equal(shared.explorers.get('ann').run, 2);
+  assert.equal(shared.instances.get(portal.index).state, InstanceState.OPEN);
+  runBuilder();
+  assert.equal(shared.instances.get(camp.index), null, 'the camp is cleared');
+  expeditions.recordChallenge({ playerId: 'ann', run: 2, completed: sprout, ranks: ['sprout'] });
+  assert.notEqual(expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' }).index, undefined, 'a fresh camp for the new run');
 });
 
 test('teammates share one copy; strangers cannot get in', () => {
@@ -195,7 +218,7 @@ test('only the gate lets you in: anyone else in a copy (portal, elytra, pearl) g
   assert.deepEqual(expeditions.strays([standing('ann', { dimensionId: 'minecraft:nether' })]), [], 'the Nether has no squares');
 });
 
-test('a Hardcore death sets you free: fresh copies, while bound teammates keep the old one', () => {
+test('a Hardcore death starts over: your copies are cleared, and teammates are released from them', () => {
   const { expeditions, runBuilder, shared } = team({ mode: 'hardcore' });
   const camp = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' });
   const portal = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'ruined_portal' });
@@ -206,17 +229,19 @@ test('a Hardcore death sets you free: fresh copies, while bound teammates keep t
 
   const { released, retired } = expeditions.playerDied('ann');
   assert.equal(released, true);
-  assert.deepEqual(retired.map(instance => instance.index), [portal.index], 'nobody else was bound to her portal');
+  assert.deepEqual(retired.map(instance => instance.index).sort(), [camp.index, portal.index].sort());
   assert.equal(expeditions.gateView('ann', 'camp').bound, null);
-  assert.equal(expeditions.gateView('ann', 'camp').choices[0].copy, null, 'her team gets a fresh camp');
-  assert.equal(expeditions.gateView('bo', 'camp').bound.instance.index, camp.index, 'Bo keeps the old one');
-  assert.equal(expeditions.gateView('bo', 'camp').bound.mayEnter, true);
-  assert.equal(shared.instances.get(camp.index).state, InstanceState.OPEN);
-  const fresh = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' });
-  assert.notEqual(fresh.index, camp.index);
+  assert.equal(expeditions.gateView('bo', 'camp').bound, null, 'Bo is released from her old camp');
+  assert.equal(shared.instances.get(camp.index).state, InstanceState.CLEARING);
   runBuilder();
-  assert.throws(() => expeditions.enter({ playerId: 'bo', index: fresh.index, onGround: true }), { code: 'bound_elsewhere' });
-  assert.throws(() => expeditions.enter({ playerId: 'ann', index: camp.index, onGround: true }), { code: 'not_team' }, 'her old life\'s copy is closed to her');
+  assert.equal(expeditions.gateView('ann', 'camp').choices[0].copy, null, 'her team gets a fresh camp');
+  const fresh = expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' });
+  runBuilder();
+  assert.equal(expeditions.enter({ playerId: 'bo', index: fresh.index, onGround: true }).bound, true, 'Bo may bind to the fresh one');
+  // Her new run's fact changes nothing more: the death already started her over, and the fresh camp
+  // her team built since stays.
+  assert.deepEqual(expeditions.recordPlayer(fact('ann', 2, 'hardcore')), { startedOver: false, retired: [] });
+  assert.equal(shared.instances.get(fresh.index).state, InstanceState.OPEN);
 
   // A Survival death changes nothing.
   expeditions.recordPlayer(fact('cy'));
@@ -234,16 +259,37 @@ test('the binding warning can be turned off for good', () => {
 
 test('copies from before 0.2.0 are cleared at startup unless someone is bound to them', () => {
   const { expeditions, shared, runBuilder } = team();
-  const old = { expeditionId: 'camp', ownerId: 'ann', ownerName: 'Ann', state: InstanceState.OPEN };
+  const old = { expeditionId: 'dungeon', ownerId: 'ann', ownerName: 'Ann', state: InstanceState.OPEN };
   shared.instances.save(normalizeInstance({ ...old, index: 0 }));
-  shared.instances.save(normalizeInstance({ ...old, index: 1, expeditionId: 'dungeon' }));
-  shared.explorers.save(normalizeExplorer({ playerId: 'bo', bindings: { dungeon: 1 } }));
-  assert.deepEqual(expeditions.resume().map(instance => instance.index), [0]);
+  shared.instances.save(normalizeInstance({ ...old, index: 1, expeditionId: 'amethyst_geode' }));
+  shared.explorers.save(normalizeExplorer({ playerId: 'bo', bindings: { amethyst_geode: 1 } }));
+  assert.deepEqual(expeditions.resume().map(({ instance, reason }) => [instance.index, reason]), [[0, 'revision']]);
   runBuilder();
-  assert.equal(shared.instances.get(0), null, 'the grass-floored camp is gone');
+  assert.equal(shared.instances.get(0), null, 'the grass-floored dungeon is gone');
   assert.equal(shared.instances.get(1).state, InstanceState.OPEN, 'a copy someone is bound to stays');
-  assert.equal(expeditions.gateView('ann', 'camp').choices[0].copy, null, 'Ann can start a fresh camp');
-  assert.equal(expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'camp' }).revision, COPY_REVISION);
+  assert.equal(expeditions.gateView('ann', 'dungeon').choices[0].copy, null, 'Ann can start a fresh dungeon');
+  assert.equal(expeditions.start({ playerId: 'ann', playerName: 'Ann', gateId: 'dungeon' }).revision, COPY_REVISION);
+});
+
+test('copies built from an older design are cleared at startup and their teams released; the Village is kept', () => {
+  const { expeditions, shared, runBuilder } = team();
+  const outpost = findExpedition('pillager_outpost');
+  assert.ok(outpost.design > 1, 'the outpost is the game\'s own, copied');
+  assert.equal(findExpedition('village').design, 1, 'the Village is the approved design');
+  const copy = { ownerId: 'ann', ownerName: 'Ann', state: InstanceState.OPEN, revision: COPY_REVISION };
+  shared.instances.save(normalizeInstance({ ...copy, index: 0, expeditionId: 'pillager_outpost' }));
+  shared.instances.save(normalizeInstance({ ...copy, index: 1, expeditionId: 'village' }));
+  shared.instances.save(normalizeInstance({ ...copy, index: 2, expeditionId: 'pillager_outpost', ownerId: 'cy', ownerName: 'Cy', design: outpost.design }));
+  shared.explorers.save(normalizeExplorer({ playerId: 'ann', bindings: { pillager_outpost: 0, village: 1 } }));
+  shared.explorers.save(normalizeExplorer({ playerId: 'bo', bindings: { pillager_outpost: 0 } }));
+  assert.deepEqual(expeditions.resume().map(({ instance, reason }) => [instance.index, reason]), [[0, 'design']]);
+  runBuilder();
+  assert.equal(shared.instances.get(0), null, 'the hand-built outpost is gone, though Ann and Bo were bound to it');
+  assert.deepEqual(shared.explorers.get('ann').bindings, { village: 1 }, 'Ann keeps her Village');
+  assert.deepEqual(shared.explorers.get('bo').bindings, {});
+  assert.equal(shared.instances.get(1).state, InstanceState.OPEN, 'the Village stays');
+  assert.equal(shared.instances.get(2).state, InstanceState.OPEN, 'a copy of the new design stays');
+  assert.equal(expeditions.startForOperator('pillager_outpost').design, outpost.design);
 });
 
 test('a restart clears half-built copies, and a lost one can be started again', () => {

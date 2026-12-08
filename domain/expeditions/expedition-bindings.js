@@ -3,13 +3,18 @@
 //   * Each team has one copy of each expedition (see instance-pool.js). Any teammate may go in,
 //     alone or together, any time.
 //   * A player is bound for good to the first copy of each expedition they enter. Leaving a team
-//     or Start Over never frees them; a Hardcore death does, and starts a new life.
+//     never frees them; starting over does (Start Over, a fresh start, or a Hardcore death), and
+//     starts a new life. Every copy they own is then cleared and everyone in it sent back to its
+//     gate (Gumdum, 2026-12-07, which replaces "Start Over never frees them" of 2026-12-04: "it did
+//     not reset all my expeditions when I reset my survival world"; "it should have kicked
+//     ThinCarton out of the expedition instance if its owned by the person who is starting over").
 //   * A bound player who leaves, or is removed from, the copy's team cannot go back in unless
 //     they are invited back, and cannot use any other copy of that expedition.
 //   * A player on more than one team chooses which team's copy to use, until they are bound.
 //
-// An explorer is one player's record: their life, their bindings (expedition id to square
-// index), and whether they have turned off the warning shown before a first entry.
+// An explorer is one player's record: their life, the run they are on (main's run count, null until
+// first heard), their bindings (expedition id to square index), and whether they have turned off
+// the warning shown before a first entry.
 import { DomainError } from '../shared/errors/domain-error.js';
 
 export function normalizeExplorer(source) {
@@ -29,6 +34,7 @@ export function normalizeExplorer(source) {
   return Object.freeze({
     playerId,
     life: Number.isInteger(input.life) && input.life >= 0 ? input.life : 0,
+    run: Number.isInteger(input.run) && input.run >= 1 ? input.run : null,
     bindings: Object.freeze(bindings),
     skipWarning: input.skipWarning === true,
   });
@@ -61,8 +67,22 @@ export function unbind(explorer, expeditionId) {
 
 // Till death do you part: a Hardcore death frees every binding and starts a new life, so the
 // player's own team gets fresh copies.
-export function releaseOnHardcoreDeath(explorer) {
-  return normalizeExplorer({ ...explorer, life: explorer.life + 1, bindings: {} });
+// A new life: every binding released. The run is forgotten, so the next run heard (the new
+// Hardcore run that follows a death) is only noted and does not start them over a second time.
+export function startNewLife(explorer) {
+  return normalizeExplorer({ ...explorer, life: explorer.life + 1, run: null, bindings: {} });
+}
+
+// Notes the run a player is on. A run later than the one last heard means they started over: a
+// new life. The first run heard is only noted, since nothing says what came before it.
+// Returns { explorer, startedOver }; the same explorer when nothing changed.
+export function noteRun(explorer, run) {
+  if (!Number.isInteger(run) || run < 1 || run === explorer.run) {
+    return { explorer, startedOver: false };
+  }
+  const startedOver = explorer.run !== null && run > explorer.run;
+  const noted = startedOver ? startNewLife(explorer) : explorer;
+  return { explorer: normalizeExplorer({ ...noted, run }), startedOver };
 }
 
 export function withoutWarning(explorer) {

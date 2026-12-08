@@ -95,10 +95,18 @@ test('Go Home lives in Visit Islands now: the Skyblock page has none, and My Isl
   assert.ok(skyblockPage, 'the Skyblock page was shown');
   assert.ok(!JSON.stringify(skyblockPage.parts).includes('Go Home'), 'no Go Home button on the Skyblock page (Gumdum, 2026-12-07)');
 
-  // The new home island got its welcome signs, written and waxed.
+  // The new home island got its welcome sign, written and waxed, and beside it the starter chest
+  // with a bucket of lava and a block of ice (Gumdum, 2026-12-07), turned to face the spawn.
   const texts = [...fake.signs.values()].filter(sign => sign.waxed).map(sign => sign.text);
   assert.ok(texts.some(text => text.includes('Gumdum.com')), texts.join(' | '));
-  assert.ok(texts.some(text => text.includes('bridge out to')), texts.join(' | '));
+  assert.ok(!texts.some(text => text.includes('bridge out to')), 'the old second sign is gone');
+  const chests = [...fake.blockStates.entries()].filter(([key]) => fake.blocks.get(key) === 'minecraft:chest');
+  assert.equal(chests.length, 1, 'one starter chest');
+  const [[chestKey, chestStates]] = chests;
+  assert.ok(['north', 'south', 'east', 'west'].includes(chestStates['minecraft:cardinal_direction']));
+  const [cx, cy, cz] = chestKey.split(',');
+  assert.ok(fake.commands.includes(`replaceitem block ${cx} ${cy} ${cz} slot.container 0 minecraft:lava_bucket 1`), 'a bucket of lava');
+  assert.ok(fake.commands.includes(`replaceitem block ${cx} ${cy} ${cz} slot.container 1 minecraft:ice 1`), 'a block of ice');
 
   player.location = { x: 0.5, y: 64, z: 0.5 };
   // Only the player themself can ask; a script or console event without a player does nothing.

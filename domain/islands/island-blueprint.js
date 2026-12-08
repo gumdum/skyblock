@@ -8,6 +8,8 @@
 //   { op: 'entity', at: {x,y,z}, type, event? }   (event: the spawn event, e.g. a frog's colour)
 //   { op: 'standing_sign', at: {x,y,z}, block, direction, text }   (direction: ground_sign_direction,
 //                                           0 to 15, sixteenths of a turn from facing south)
+//   { op: 'chest', at: {x,y,z}, facing, items: [{ item, amount }] }   (facing: the side its lid
+//                                           opens towards, north, south, east, or west)
 import { islandColumns } from './island-shape.js';
 import { treeBlocks, TREE_FOOTPRINT } from './tree-shapes.js';
 import { themeById } from './biome-themes.js';
@@ -28,7 +30,9 @@ const SUPPORT_FALLBACK = 'minecraft:stone';
 const SUBSURFACE_DEPTH = 3;
 // Spruce, like Expedition Island's signs; Bedrock's oak standing sign has an older id.
 const STANDING_SIGN = 'minecraft:spruce_standing_sign';
-// How far from the island's centre (where the player spawns) its signs stand.
+// The side a block's front faces, by its direction from the block.
+const CARDINAL = Object.freeze({ '1,0': 'east', '-1,0': 'west', '0,1': 'south', '0,-1': 'north' });
+// How far from the island's centre (where the player spawns) its signs (and chest) stand.
 const SIGN_DISTANCE = [2, 3.3];
 
 const key = (x, z) => `${x},${z}`;
@@ -239,9 +243,11 @@ export function buildIslandBlueprint({ archipelagoCenter, island }) {
 
   const freeSurface = () => random.shuffle(interior.filter(c => !occupied.has(key(c.x, c.z)) && !poolCells.has(key(c.x, c.z))));
 
-  // Signs (the home island's welcome): side by side, a few steps from the spawn, facing it.
-  if (theme.signs?.length) {
-    const placed = placeSigns({ signs: theme.signs, columns, occupied, poolCells, nearLiquid, filled: filledBlocks(steps), cx, cz, random });
+  // Signs and the starter chest (the home island's welcome): side by side, a few steps from the
+  // spawn, facing it, the chest on the right.
+  const row = [...(theme.signs ?? []).map(text => ({ text })), ...(theme.chest ? [{ items: theme.chest }] : [])];
+  if (row.length) {
+    const placed = placeSigns({ signs: row, columns, occupied, poolCells, nearLiquid, filled: filledBlocks(steps), cx, cz, random });
     for (const sign of placed) {
       steps.push(sign);
       occupied.add(key(sign.at.x, sign.at.z));
@@ -355,7 +361,7 @@ export function signDirectionFacing(fx, fz) {
   return ((sixteenths % 16) + 16) % 16;
 }
 
-// A row of signs, left to right as seen from the centre, on free level ground SIGN_DISTANCE from
+// A row of signs ({ text }) and chests ({ items }), left to right as seen from the centre, on free level ground SIGN_DISTANCE from
 // it, each facing back towards it. Empty when the island has no room for the whole row.
 // filled: blocks already planned, so a sign never shares its block with a low branch or leaves.
 function placeSigns({ signs, columns, occupied, poolCells, nearLiquid, filled, cx, cz, random }) {
@@ -377,9 +383,13 @@ function placeSigns({ signs, columns, occupied, poolCells, nearLiquid, filled, c
       continue;
     }
     const direction = signDirectionFacing(-out.x, -out.z);
-    return row.map((column, index) => ({
-      op: 'standing_sign', at: { x: column.x, y: column.top + 1, z: column.z }, block: STANDING_SIGN, direction, text: signs[index],
-    }));
+    const facing = CARDINAL[`${-out.x + 0},${-out.z + 0}`];
+    return row.map((column, index) => {
+      const at = { x: column.x, y: column.top + 1, z: column.z };
+      return signs[index].items
+        ? { op: 'chest', at, facing, items: signs[index].items.map(entry => ({ ...entry })) }
+        : { op: 'standing_sign', at, block: STANDING_SIGN, direction, text: signs[index].text };
+    });
   }
   return [];
 }
@@ -388,7 +398,7 @@ function placeSigns({ signs, columns, occupied, poolCells, nearLiquid, filled, c
 function filledBlocks(steps) {
   const filled = new Set();
   for (const step of steps) {
-    if (step.op === 'standing_sign' || (step.op === 'block' && step.block !== AIR)) {
+    if (step.op === 'standing_sign' || step.op === 'chest' || (step.op === 'block' && step.block !== AIR)) {
       filled.add(`${step.at.x},${step.at.y},${step.at.z}`);
     } else if (step.op === 'fill' && step.block !== AIR) {
       for (let y = step.from.y; y <= step.to.y; y += 1) {

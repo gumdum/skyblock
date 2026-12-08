@@ -19,9 +19,11 @@
    there automatically, and it becomes your respawn point.
 3. Over the next few minutes, 21 biome islands appear around you, closest first.
 
-Your home island has one oak tree and two welcome signs, and nothing else ("Welcome to
-Gumdum.com Skyblock!" and "For water and lava, bridge out to an island!"; islands built
-before main 0.1.16 have no signs). Everything you need is out there: bridge to it.
+Your home island has one oak tree, a welcome sign ("Welcome to Gumdum.com Skyblock!"), and a
+chest beside it with a bucket of lava and a block of ice: break the ice on the ground for water,
+and you have the two halves of a cobblestone generator. That is all; everything else is out
+there, so bridge to it. (Islands built before main 0.1.16 have no sign; before 0.13.0, a second
+sign instead of the chest.)
 
 ## Survival and Hardcore
 
@@ -54,6 +56,10 @@ Want a clean slate in either mode? Open the Realm Book → **Skyblock** →
   Realm Book), and you go back to the lobby to choose Survival or Hardcore.
 - You start fresh: full health and hunger, no status effects, and no fire.
 - You get brand-new islands in a new spot, a new starter kit, and fresh challenges.
+- Your **expeditions start over too**: every expedition copy you own is cleared and
+  you are released from the ones you were bound to, so your team's next trips build
+  fresh ones. Anyone in one of your copies is sent back to its gate (see
+  [Bound for good](expeditions.md#-bound-for-good)).
 - There is no waiting time: you can start over as often as you like.
 
 **Retired islands** (after Start Over or a Hardcore death) are locked for
@@ -204,7 +210,8 @@ to; it starts with your own. Team chat is never written to the server log.
 
 The void has no villages, dungeons, or strongholds, so Expeditions builds them for you.
 Each expedition is a private copy of a structure, built for you and your team, far
-from every island. Every detail is in [Expeditions](expeditions.md).
+from every island; most are the game's own structures, copied block for block. Every
+detail is in [Expeditions](expeditions.md).
 
 - Realm Book → **Expeditions → Travel to Expedition Island**. The island sits just
   north of the lobby, over a bridge. **Return** (same page) takes you back to exactly
@@ -217,8 +224,9 @@ from every island. Every detail is in [Expeditions](expeditions.md).
 - **Start** it at its gate and it is built in a minute or two; you are told when it
   is ready. Step on the pad again and choose **Enter**.
 - **The first copy you go into is yours for good.** A warning explains this first,
-  with a **Don't show this again** toggle. Leaving a team or Start Over never gets
-  you a fresh copy; only a Hardcore death sets you free.
+  with a **Don't show this again** toggle. Leaving a team never gets you a fresh
+  copy; starting over (Start Over or a Hardcore death) sets you free and clears the
+  copies you own.
 - Any teammate can go in, alone or together. On more than one team? The gate lets you
   pick which team's copy.
 - Leave or get removed from a team and you can't go back into its copies unless you
@@ -234,7 +242,7 @@ from every island. Every detail is in [Expeditions](expeditions.md).
   wall at the bottom.
 - Nothing wild spawns in an expedition but the Village's monsters in the dark: no stray
   monsters, animals, or bats elsewhere. Only the mobs that belong there turn up, such as the dungeon's spawner, a trial chamber's
-  spawners, the pillager outpost's pillagers, and the mineshaft's monsters. (A spawn egg used inside counts as wild too.)
+  spawners, the stronghold's and mineshaft's spawners, the pillager outpost's pillagers, the mineshaft's monsters, and the shipwreck's drowned and sea life. (A spawn egg used inside counts as wild too.)
 - Hardcore players can go on expeditions too. Dying inside is a real Hardcore death.
 - Expedition Island can't be built on.
 
@@ -243,20 +251,20 @@ closes them again):
 
 | Gate | Opens when | What is there |
 |---|---|---|
-| Ruined Portal | you rank up Sprout | a broken Nether portal on a floating scrap of ground: obsidian, a little netherrack, gold, lava, and a chest |
+| Ruined Portal | you rank up Sprout | the game's own ruined portal on the forest floor: the broken obsidian frame, netherrack and magma, gold blocks, lava, and its chest |
 | Dungeon | you rank up Sprout | a mossy room floating in the void with a monster spawner and two chests: break in, or build a mob farm round it |
 | Amethyst Geode | you rank up Sprout | a hollow geode deep down, with budding amethyst and full clusters: take the stairs and walk in |
-| Camp | you rank up Sprout | an abandoned camp in the spruce woods, with a chest and a barrel |
+| Igloo | you rank up Sprout | the game's own igloo on the snowy plains, with its hidden basement: a brewing stand with a splash potion of weakness, a chest, and a villager and a zombie villager behind bars to cure |
 | Village | you rank up Settler | a random village round a fountain: nine villagers with jobs, a library, a smithy, houses, fields with water trenches, an animal pen, and an iron golem; monsters come out in its dark corners: trade for emeralds, then take villagers home from the exit pad, two at a time, each for 64 emeralds, 1 diamond, and 10 levels; they land at your spawn point |
-| Mineshaft | you rank up Settler | an abandoned mine cut through stone: branching tunnels with rails, chest minecarts of loot, ore in the walls, zombies, skeletons, spiders, and creepers in the dark tunnels (a torch keeps them away), and a cave spider spawner in cobwebs |
+| Mineshaft | you rank up Settler | the game's own abandoned mineshaft deep in the deepslate: tunnels on four levels with rails, nine chest minecarts of loot, four cave spider spawners in cobwebs, ore in the walls, and zombies, skeletons, spiders, and creepers in the dark tunnels (a torch keeps them away) |
 | Trail Ruins | you rank up Settler | real trail ruins under a hill: bring a brush for the suspicious gravel |
-| Pillager Outpost | you rank up Builder | a watchtower with its captain and loot chest on the lookout deck, a caged allay, and pillagers that keep coming while you are there |
-| Shipwreck | you rank up Builder | a wrecked ship on a sandy island, with supply, treasure, and map chests: the Treasure Map in the captain's cabin leads to a chest buried in the sand |
-| Desert Temple | you rank up Builder | a sandstone temple whose blue terracotta hides a shaft to four treasure chests, with a TNT trap waiting at the bottom |
-| Jungle Temple | you rank up Builder | a mossy temple with an arrow trap on a tripwire and a lever puzzle: one of three levers opens the iron door to the second chest |
+| Pillager Outpost | you rank up Builder | the game's own plains outpost: the watchtower with its captain and loot, a tent, a caged allay and iron golem, and pillagers that keep coming while you are there |
+| Shipwreck | you rank up Builder | the game's own shipwreck on a warm ocean coral reef: every kind of coral, sea pickles, tropical fish, pufferfish, dolphins, sea turtles, and drowned in the dark; treasure in the hold, and the Treasure Map in the captain's cabin leads to a chest buried in the sea floor. Bring water breathing |
+| Desert Temple | you rank up Builder | the game's own desert temple: the blue terracotta hides a shaft to four treasure chests with a TNT trap at the bottom, and suspicious sand in its hidden rooms |
+| Jungle Temple | you rank up Builder | the game's own jungle temple: an arrow trap on a tripwire and a lever puzzle guarding the second chest |
 | Trial Chamber | you rank up Builder | a real trial chamber deep in stone, with trial spawners and vaults |
-| Ocean Monument | you rank up Master | a prismarine monument in a deep lagoon: three elder guardians, guardians that keep coming, a room of wet sponges, and eight gold blocks in its core. Bring water breathing |
-| Stronghold | you rank up Master | the End portal room and a library: bring 12 Eyes of Ender to open the End |
+| Ocean Monument | you rank up Master | the game's own ocean monument on the sea floor: three elder guardians, guardians that keep coming, wet sponges, and eight gold blocks in its core, with cod, squid, and dolphins in the sea round it. Bring water breathing |
+| Stronghold | you rank up Master | the game's own stronghold: the End portal room with its silverfish spawner, a two-storey library, and the corridors between: bring 12 Eyes of Ender to open the End |
 
 More gates stand barred for later: woodland mansion and ancient city. The real Nether already has its fortresses and bastions, and the End has
 its End cities and gateways, so those need no gate.

@@ -94,8 +94,9 @@ export function createBuildWorker(ports, { stepsPerTick = DEFAULT_STEPS_PER_TICK
       }
       current.index += 1;
       current.sinceSave += 1;
-      // Entities must never spawn twice after a restart, so save straight after each one.
-      if (step.op === 'entity' || current.sinceSave >= SAVE_EVERY_STEPS) {
+      // Entities must never spawn twice after a restart, nor a starter chest be filled twice, so
+      // save straight after each one.
+      if (step.op === 'entity' || step.op === 'chest' || current.sinceSave >= SAVE_EVERY_STEPS) {
         saveProgress(current);
       }
     }

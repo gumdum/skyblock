@@ -18,12 +18,14 @@ export const HOME_THEME = Object.freeze({
   pools: [],
   mobs: [],
   provides: ['sapling:oak'],
-  // Gumdum, 2026-12-07: "Welcome to Gumdum.com Skyblock! To get water and lava bridge out to an
-  // island!" One sign holds four short lines, so the words go on two signs side by side, read
-  // left to right from the spawn.
-  signs: Object.freeze([
-    'Welcome to\nGumdum.com\nSkyblock!',
-    'For water\nand lava,\nbridge out to\nan island!',
+  // Gumdum, 2026-12-07: "Welcome to Gumdum.com Skyblock!" on a sign. The second sign ("To get
+  // water and lava bridge out to an island!") gave way the same day to a chest beside it: "give
+  // new runs a chest on the island ... put in a single bucket with lava in it and 1 block of ice
+  // so that they can create a cobble generator" (the ice, broken over ground, leaves water).
+  signs: Object.freeze(['Welcome to\nGumdum.com\nSkyblock!']),
+  chest: Object.freeze([
+    Object.freeze({ item: M('lava_bucket'), amount: 1 }),
+    Object.freeze({ item: M('ice'), amount: 1 }),
   ]),
 });
 

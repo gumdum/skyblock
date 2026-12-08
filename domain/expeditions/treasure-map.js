@@ -1,8 +1,8 @@
-// The shipwreck's treasure map: the add-on's own item, found in the ship's map chest. Used on the
-// shipwreck's island, it tells the holder how far the X is, north or south and east or west, from
+// The shipwreck's treasure map: the add-on's own item, found in the captain's chest. Used at the
+// shipwreck, it tells the holder how far the X is, north or south and east or west, from
 // where they stand. Elsewhere it shows nothing useful.
 export const TREASURE_MAP_ITEM = 'gumdum_expeditions:treasure_map';
-export const TREASURE_MAP_LORE = Object.freeze(['X marks the spot.', 'Use it on the shipwreck\'s beach.']);
+export const TREASURE_MAP_LORE = Object.freeze(['X marks the spot.', 'Use it at the shipwreck.']);
 
 // From a player's position to the X: how many blocks north (negative z) or south, and east
 // (positive x) or west; `here` once they stand on it.

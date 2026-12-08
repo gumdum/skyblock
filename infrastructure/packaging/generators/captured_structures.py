@@ -9,11 +9,20 @@ throwaway-only script. Those readings are committed under infrastructure/packagi
 (<name>.grid), and this generator turns each into a .mcstructure file the add-on places with
 structureManager.place:
 
-  gumdum_expeditions:capture_<name>
+  gumdum_expeditions:capture_<name>            when it is at most TILE blocks across, or else
+  gumdum_expeditions:capture_<name>_<i>_<j>    tiles of at most TILE x TILE, i along x, j along z
+
+(Bedrock's structure blocks save at most 64 x 64 across; the tiles keep every file within that.
+domain/expeditions/blueprints/captured.js places them the same way.)
 
 A script cannot read block-entity data (a chest's loot table, a spawner's mob, a banner's pattern),
 so captures.json gives it for each capture: the loot table for its chests, the mob for its
-spawners, and whether its banners are the ominous banner.
+spawners, the loot table for its suspicious sand and gravel, and whether its banners are the
+ominous banner. (Most containers are filled by the blueprint's own loot steps instead.)
+
+Leaves keep their place: a crop cuts some trees off from their trunks, and leaves too far from a
+trunk decay, so every leaf block is written as if a player placed it. Fire is not kept: it was
+there for a moment (lava catching a cobweb), and in a copy it would burn the planks round it.
 
 A .mcstructure file is little-endian NBT. The output is committed so the pack can be read and
 reviewed; test_captured_structures.py fails when it drifts from this generator.
@@ -34,6 +43,10 @@ from expedition_structures import BLOCK_VERSION, OUT_DIR, ROOT, Byte, Compound, 
 
 CAPTURES = ROOT / "infrastructure/packaging/captures"
 PREFIX = "capture_"
+# Must match domain/expeditions/blueprints/captured.js (CAPTURE_TILE).
+TILE = 64
+# The size of the little mob spinning in a spawner: (width, height).
+SPAWNER_DISPLAY = {"silverfish": (0.4, 0.3), "cave_spider": (0.7, 0.5)}
 
 
 # ---- reading a capture -------------------------------------------------------------------------
@@ -73,9 +86,15 @@ def read_grid(path: Path) -> dict:
 
 
 def parse_key(key: str) -> tuple[str, dict, bool]:
-    """'minecraft:stone_stairs|{"weirdo_direction":1}|w' -> (name, states, waterlogged)."""
+    """'minecraft:stone_stairs|{"weirdo_direction":1}|w' -> (name, states, waterlogged). Leaves come
+    back persistent, and fire as air (see the module notes)."""
     parts = key.split("|")
-    return parts[0], json.loads(parts[1]), len(parts) > 2 and parts[2] == "w"
+    if parts[0] == "minecraft:fire":
+        return "minecraft:air", {}, False
+    states = json.loads(parts[1])
+    if "persistent_bit" in states and parts[0].endswith("leaves"):
+        states["persistent_bit"] = True
+    return parts[0], states, len(parts) > 2 and parts[2] == "w"
 
 
 def crop(grid: dict, box: dict | None) -> dict:
@@ -127,9 +146,16 @@ def block_entity(name: str, rules: dict) -> Compound | None:
             "MaxNearbyEntities": Short(6),
             "RequiredPlayerRange": Short(16),
             "SpawnRange": Short(4),
-            "DisplayEntityWidth": Float(0.8),
-            "DisplayEntityHeight": Float(0.8),
+            "DisplayEntityWidth": Float(SPAWNER_DISPLAY.get(rules["spawner"], (0.8, 0.8))[0]),
+            "DisplayEntityHeight": Float(SPAWNER_DISPLAY.get(rules["spawner"], (0.8, 0.8))[1]),
             "DisplayEntityScale": Float(1.0),
+        })
+    if name in ("minecraft:suspicious_sand", "minecraft:suspicious_gravel") and rules.get("brush"):
+        return Compound({
+            "id": String("BrushableBlock"),
+            "LootTable": String(f"loot_tables/{rules['brush']}.json"),
+            "LootTableSeed": Int(0),
+            "type": String(name),
         })
     if name in ("minecraft:wall_banner", "minecraft:standing_banner") and rules.get("ominous_banners"):
         return Compound({"id": String("Banner"), "Base": Int(15), "Type": Int(1), "Patterns": List(Compound.TAG, [])})
@@ -190,11 +216,28 @@ def manifest() -> dict:
     return json.loads((CAPTURES / "captures.json").read_text(encoding="utf-8"))
 
 
+def tiles(grid: dict) -> list[tuple[str, dict]]:
+    """A cropped capture as (suffix, part) tiles of at most TILE x TILE across."""
+    sx, _, sz = grid["size"]
+    if sx <= TILE and sz <= TILE:
+        return [("", grid)]
+    ox, oy, oz = grid["origin"]
+    _, sy, _ = grid["size"]
+    out = []
+    for i in range(0, (sx + TILE - 1) // TILE):
+        for j in range(0, (sz + TILE - 1) // TILE):
+            x1, z1 = ox + i * TILE, oz + j * TILE
+            box = {"from": [x1, oy, z1], "to": [min(ox + sx, x1 + TILE) - 1, oy + sy - 1, min(oz + sz, z1 + TILE) - 1]}
+            out.append((f"_{i}_{j}", crop(grid, box)))
+    return out
+
+
 def files() -> dict[str, bytes]:
     out = {}
     for name, rules in manifest().items():
         grid = crop(read_grid(CAPTURES / f"{rules.get('grid', name)}.grid"), rules.get("crop"))
-        out[f"{PREFIX}{name}.mcstructure"] = structure(grid, rules)
+        for suffix, part in tiles(grid):
+            out[f"{PREFIX}{name}{suffix}.mcstructure"] = structure(part, rules)
     return out
 
 

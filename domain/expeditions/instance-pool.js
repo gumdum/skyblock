@@ -73,6 +73,9 @@ export function normalizeInstance(source) {
     // Who started it: told when it is ready.
     startedBy: String(input.startedBy ?? '').trim() || ownerId,
     revision: Number.isInteger(input.revision) && input.revision >= 1 ? input.revision : 1,
+    // Which design of its expedition built it (the catalog's `design`; copies from before designs
+    // were counted are design 1).
+    design: Number.isInteger(input.design) && input.design >= 1 ? input.design : 1,
     seed: Number.isInteger(input.seed) ? input.seed : 0,
     state,
     createdAt: Number.isFinite(input.createdAt) ? input.createdAt : 0,
@@ -91,7 +94,7 @@ export function teamCopy(instances, { ownerId, expeditionId, life }) {
 }
 
 // A new copy in the lowest free square. One per team, expedition, and owner's life.
-export function openInstance(instances, { expeditionId, ownerId, ownerName, life = 0, startedBy, seed, now }) {
+export function openInstance(instances, { expeditionId, ownerId, ownerName, life = 0, startedBy, seed, now, design = 1 }) {
   if (teamCopy(instances, { ownerId, expeditionId, life })) {
     throw new DomainError('already_built', 'Your team already has this expedition.');
   }
@@ -103,7 +106,14 @@ export function openInstance(instances, { expeditionId, ownerId, ownerName, life
   if (index >= MAX_INDEX) {
     throw new DomainError('pool_full', 'There is no room for another expedition on this server.');
   }
-  return normalizeInstance({ index, expeditionId, ownerId, ownerName, life, startedBy, revision: COPY_REVISION, seed, state: InstanceState.BUILDING, createdAt: now, emptySince: now });
+  return normalizeInstance({ index, expeditionId, ownerId, ownerName, life, startedBy, revision: COPY_REVISION, design, seed, state: InstanceState.BUILDING, createdAt: now, emptySince: now });
+}
+
+// Whether a copy was built from an older design of its expedition than the catalog's now (Gumdum,
+// 2026-12-07: once the expeditions copy the game's own structures exactly, every copy but the
+// Village's is rebuilt, so every team's next trip builds the exact one).
+export function isOutdatedDesign(instance, expedition) {
+  return Boolean(expedition) && instance.design < (expedition.design ?? 1);
 }
 
 export function markOpen(instance, now) {

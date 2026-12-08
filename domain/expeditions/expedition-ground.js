@@ -13,10 +13,15 @@ export const LOCKED_GROUND = Object.freeze([
 
 // The rock and ore under real ground. The copies of Minecraft's own structures (Gumdum, 2026-12-07:
 // "they copy the game image exactly") stand on the real ground they were generated on, stone, ore,
-// and all; each locks these with `lockedBlocks`, so they are no quarry or ore mine either.
-export const NATURAL_GROUND = Object.freeze([
+// and all; each locks these with `lockedBlocks`, so they are no quarry or ore mine either. The
+// Mineshaft locks only the rock (NATURAL_ROCK): its ore is there to take, as it was before.
+export const NATURAL_ROCK = Object.freeze([
   'minecraft:stone', 'minecraft:granite', 'minecraft:diorite', 'minecraft:andesite', 'minecraft:tuff',
   'minecraft:deepslate', 'minecraft:gravel', 'minecraft:clay', 'minecraft:calcite', 'minecraft:dripstone_block',
+]);
+export const NATURAL_GROUND = Object.freeze([
+  ...NATURAL_ROCK,
+  'minecraft:raw_iron_block', 'minecraft:raw_copper_block',
   'minecraft:coal_ore', 'minecraft:iron_ore', 'minecraft:copper_ore', 'minecraft:gold_ore', 'minecraft:lapis_ore',
   'minecraft:redstone_ore', 'minecraft:lit_redstone_ore', 'minecraft:diamond_ore', 'minecraft:emerald_ore',
   'minecraft:deepslate_coal_ore', 'minecraft:deepslate_iron_ore', 'minecraft:deepslate_copper_ore',

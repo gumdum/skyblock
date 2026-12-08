@@ -137,6 +137,15 @@ export function createExpeditionWriter({ dimension, BlockVolume, BlockPermutatio
         if (!loaded(step.at)) {
           return WriteResult.UNLOADED;
         }
+        if (Number.isInteger(step.slot)) {
+          // An item with a data value (a potion) in a given slot: only a command sets those.
+          try {
+            dimension.runCommand(`replaceitem block ${step.at.x} ${step.at.y} ${step.at.z} slot.container ${step.slot} ${step.item} ${step.amount ?? 1} ${step.data ?? 0}`);
+          } catch (error) {
+            warnOnce(`item-slot:${step.item}`, `Could not put ${step.item} in slot ${step.slot}: ${error}`);
+          }
+          return WriteResult.OK;
+        }
         try {
           const stack = new ItemStack(step.item, step.amount ?? 1);
           if (step.lore) {

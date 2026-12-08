@@ -3,7 +3,7 @@
 // demand as a private instance for one party. GATE_ORDER fixes every gate's place on the island,
 // including gates for later releases, so a new release never moves an existing gate.
 
-import { NATURAL_GROUND } from './expedition-ground.js';
+import { NATURAL_GROUND, NATURAL_ROCK } from './expedition-ground.js';
 
 export const ExpeditionKind = Object.freeze({
   JIGSAW: 'jigsaw', // Bedrock's own structure, placed with placeJigsawStructure
@@ -61,8 +61,15 @@ export function removesSpawnedMob(expedition, { isMob, isMonster, ours, cause, t
   return expedition.wildMobs === WildMobs.SPAWNER_MONSTERS ? isMonster !== true : true;
 }
 
+// `design` counts how an expedition is made: a copy built from an older design than its
+// expedition's now is cleared at the next startup and its team released, so their next trip
+// builds the new one (instance-pool.js isOutdatedDesign). Design 2 is the game's own structure
+// copied exactly (Gumdum, 2026-12-07: "they copy the game image exactly: except for village which
+// i've already approved").
+const COPIED = 2;
+
 function expedition(id, title, kind, unlock, details) {
-  return Object.freeze({ id, title, kind, unlock, ...details });
+  return Object.freeze({ id, title, kind, unlock, design: 1, ...details });
 }
 
 const { JIGSAW, BUILT } = ExpeditionKind;
@@ -83,8 +90,10 @@ export const EXPEDITIONS = Object.freeze([
     takesVillagersHome: true,
   }),
   expedition('ruined_portal', 'Ruined Portal', BUILT, tierRank('sprout'), {
-    blurb: 'A broken Nether portal on a scrap of netherrack: obsidian, gold, lava, and a chest worth looting.',
+    blurb: 'A real ruined portal, copied from the game, on the forest floor: the broken obsidian frame with its crying obsidian, netherrack and magma round it, gold blocks, lava, and a chest worth looting.',
     gateBlock: 'minecraft:crying_obsidian', veil: 'minecraft:magenta_stained_glass',
+    lockedBlocks: NATURAL_GROUND,
+    design: COPIED,
   }),
   expedition('dungeon', 'Dungeon', BUILT, tierRank('sprout'), {
     blurb: 'A mossy room floating in the void, with a monster spawner: break in, take the loot, and build a mob farm round it.',
@@ -95,9 +104,13 @@ export const EXPEDITIONS = Object.freeze([
     blurb: 'A hollow geode deep under a hill: calcite, amethyst, and budding amethyst with full amethyst clusters growing on it. Take the stairs down.',
     gateBlock: 'minecraft:amethyst_block', veil: 'minecraft:purple_stained_glass',
   }),
-  expedition('camp', 'Camp', BUILT, tierRank('sprout'), {
-    blurb: 'An abandoned camp in the woods, with a chest left behind.',
-    gateBlock: 'minecraft:spruce_log', veil: 'minecraft:brown_stained_glass',
+  // The igloo keeps the camp's id (Gumdum, 2026-12-07: the camp, which the game does not make,
+  // became the game's igloo), so its gate and everyone's progress stay where they were.
+  expedition('camp', 'Igloo', BUILT, tierRank('sprout'), {
+    blurb: 'A real igloo, copied from the game, on the snowy plains: a bed, a furnace, and under the carpet a long ladder down to a hidden basement, with a brewing stand, a chest, and a villager and a zombie villager behind iron bars. Cure the zombie villager to make it a villager again.',
+    gateBlock: 'minecraft:packed_ice', veil: 'minecraft:brown_stained_glass',
+    lockedBlocks: NATURAL_GROUND,
+    design: COPIED,
   }),
   expedition('trail_ruins', 'Trail Ruins', JIGSAW, tierRank('settler'), {
     blurb: 'Real trail ruins under a hill. Bring a brush for the suspicious gravel.',
@@ -105,12 +118,13 @@ export const EXPEDITIONS = Object.freeze([
     structure: 'minecraft:trail_ruins',
   }),
   expedition('mineshaft', 'Mineshaft', BUILT, tierRank('settler'), {
-    blurb: 'An abandoned mine cut through stone: tunnels that branch and turn, rails, chest minecarts of loot, ore in the walls, and a cave spider spawner in a nest of cobwebs.',
+    blurb: 'A real abandoned mineshaft, copied from the game, deep in the deepslate under the plains: oak-framed tunnels on four levels, rails, nine chest minecarts of loot, four cave spider spawners in their cobwebs, ore in the walls, and pools of lava. Bring torches: monsters come in the dark.',
     gateBlock: 'minecraft:oak_planks', veil: 'minecraft:yellow_stained_glass',
     wildMobs: WildMobs.SPAWNER_MONSTERS,
-    // Its stone floor, walls, and ceilings are locked like ground (Gumdum, 2026-12-05: nobody carries
-    // home stone they did not earn), so the Mineshaft is no cobblestone quarry; its ore is there to take.
-    lockedBlocks: Object.freeze(['minecraft:stone']),
+    // Its rock is locked like ground (Gumdum, 2026-12-05: nobody carries home stone they did not
+    // earn), so the Mineshaft is no quarry; its ore is there to take.
+    lockedBlocks: NATURAL_ROCK,
+    design: COPIED,
   }),
   expedition('pillager_outpost', 'Pillager Outpost', BUILT, tierRank('builder'), {
     blurb: 'A real plains pillager outpost, copied from the game: the watchtower on its hillside, a tent, an allay and an iron golem in their cages, and the captain on the top floor with the loot. Pillagers keep coming while you are there.',
@@ -118,18 +132,25 @@ export const EXPEDITIONS = Object.freeze([
     // A copy of the game's own outpost on its real ground (see blueprints/outpost.js): the stone
     // and ore under the grass are locked like the grass.
     lockedBlocks: NATURAL_GROUND,
+    design: COPIED,
   }),
   expedition('shipwreck', 'Shipwreck', BUILT, tierRank('builder'), {
-    blurb: 'A wrecked ship beached on a sandy island: supplies in the bow, treasure in the hold, and a treasure map in the captain\'s cabin. The map leads to a chest buried in the sand.',
+    blurb: 'A real shipwreck, copied from the game: the stern of a wrecked ship on a warm ocean coral reef 20 blocks down, with every kind of coral, sea pickles, tropical fish, pufferfish, dolphins, and sea turtles, and drowned in the dark. Treasure in the hold, and a treasure map in the captain\'s cabin that leads to a chest buried in the sea floor. Bring water breathing.',
     gateBlock: 'minecraft:spruce_planks', veil: 'minecraft:light_blue_stained_glass',
+    lockedBlocks: NATURAL_GROUND,
+    design: COPIED,
   }),
   expedition('desert_temple', 'Desert Temple', BUILT, tierRank('builder'), {
-    blurb: 'A sandstone temple in the desert. Under the blue terracotta in the hall a shaft drops into a hidden chamber with four chests, and a pressure plate on nine TNT waits at the bottom.',
+    blurb: 'A real desert temple, copied from the game, half sunk in the sand. Under the blue terracotta in the hall a shaft drops into a hidden chamber with four chests, and a pressure plate on nine TNT waits at the bottom. Bring a brush for the suspicious sand in its hidden rooms.',
     gateBlock: 'minecraft:chiseled_sandstone', veil: 'minecraft:blue_stained_glass',
+    lockedBlocks: NATURAL_GROUND,
+    design: COPIED,
   }),
   expedition('jungle_temple', 'Jungle Temple', BUILT, tierRank('builder'), {
-    blurb: 'A mossy temple in a jungle clearing. Down the stairs, a tripwire guards a chest with a dispenser of arrows, and of three levers only one opens the iron door to the second chest.',
+    blurb: 'A real jungle temple, copied from the game, on a jungle hillside. Down the stairs, a tripwire fires a dispenser of arrows by one chest, and a puzzle of three levers guards the other.',
     gateBlock: 'minecraft:jungle_log', veil: 'minecraft:cyan_stained_glass',
+    lockedBlocks: NATURAL_GROUND,
+    design: COPIED,
   }),
   expedition('trial_chamber', 'Trial Chamber', JIGSAW, tierRank('builder'), {
     blurb: 'A real trial chamber deep in stone: trial spawners, vaults, and the breeze.',
@@ -138,12 +159,18 @@ export const EXPEDITIONS = Object.freeze([
     wildMobs: WildMobs.SPAWNER_MONSTERS,
   }),
   expedition('monument', 'Ocean Monument', BUILT, tierRank('master'), {
-    blurb: 'A prismarine monument on the floor of a deep lagoon, ringed by a coral reef with kelp, sea pickles, tropical fish, pufferfish, and dolphins, and turtles on the beach. Three elder guardians keep it, guardians keep coming while you are there, the west wing is full of wet sponges, and eight gold blocks wait in its dark core. Bring water breathing.',
+    blurb: 'A real ocean monument, copied from the game, on the sea floor 22 blocks down, with the open sea round it. Three elder guardians keep it, guardians keep coming while you are there, wet sponges fill its sponge rooms, and eight gold blocks wait in its core. You arrive on a deck on the surface. Bring water breathing.',
     gateBlock: 'minecraft:prismarine_bricks', veil: 'minecraft:white_stained_glass',
+    lockedBlocks: NATURAL_GROUND,
+    design: COPIED,
   }),
   expedition('stronghold', 'Stronghold', BUILT, tierRank('master'), {
-    blurb: 'The End portal room and a library. Bring Eyes of Ender to open the End.',
+    blurb: 'A real stronghold, copied from the game: the End portal room with its silverfish spawner, a two-storey library with its chests, and the corridors between, with silverfish hiding in the bricks. Bring Eyes of Ender to open the End.',
     gateBlock: 'minecraft:stone_bricks', veil: 'minecraft:green_stained_glass',
+    // Its own spawner's silverfish stay, as in the game.
+    wildMobs: WildMobs.SPAWNER_MONSTERS,
+    lockedBlocks: NATURAL_GROUND,
+    design: COPIED,
   }),
 ]);
 

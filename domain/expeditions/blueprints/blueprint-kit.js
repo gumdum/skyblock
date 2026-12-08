@@ -3,7 +3,9 @@
 //   { op: 'block', at, block, states }   a block with block states (e.g. a facing direction)
 //   { op: 'jigsaw', at, structure }      a Bedrock jigsaw structure (trial chambers, trail ruins)
 //   { op: 'loot', at, table }            fills the container at `at` from a vanilla loot table
-//   { op: 'item', at, item, amount, lore? } puts one of the add-on's own items in the container
+//   { op: 'item', at, item, amount, lore? } puts one of the add-on's own items in the container;
+//                                        with `slot` and `data`, an item with a data value (a
+//                                        potion) in that slot
 //   { op: 'cart', at, table }            a chest minecart on the rail at `at`, filled from a
 //                                        vanilla loot table (the mineshaft)
 //   { op: 'replace', from, to, block, only }  a fill that only changes blocks listed in `only`
@@ -22,8 +24,8 @@ export const MAX_FILL_BLOCKS = 32768;
 export const fill = (from, to, block) => ({ op: 'fill', from, to, block });
 export const block = (at, id, states) => (states ? { op: 'block', at, block: id, states } : { op: 'block', at, block: id });
 export const loot = (at, table) => ({ op: 'loot', at, table });
-export function item(at, id, amount = 1, lore) {
-  return { op: 'item', at, item: id, amount, ...(lore ? { lore: [...lore] } : {}) };
+export function item(at, id, amount = 1, lore, { slot, data } = {}) {
+  return { op: 'item', at, item: id, amount, ...(lore ? { lore: [...lore] } : {}), ...(Number.isInteger(slot) ? { slot, data: data ?? 0 } : {}) };
 }
 export const offset = (centre, dx, dy, dz) => ({ x: centre.x + dx, y: centre.y + dy, z: centre.z + dz });
 export const replace = (from, to, id, only) => ({ op: 'replace', from, to, block: id, only });

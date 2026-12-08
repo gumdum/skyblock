@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import { EXPEDITIONS, GATE_ORDER, findExpedition, removesSpawnedMob } from './expedition-catalog.js';
 import { progressForRun, isUnlocked, unlockText, signLine } from './expedition-unlocks.js';
 import {
-  EMPTY_MS, INSTANCE_SIZE, InstanceState, instanceArea, instanceCentre, instanceIndexAt, isDueForClearing,
+  EMPTY_MS, INSTANCE_CEILING_Y, INSTANCE_FLOOR_Y, INSTANCE_SIZE, InstanceState, instanceArea, instanceCentre, instanceIndexAt, isDueForClearing,
   markOpen, noteOccupancy, normalizeInstance, openInstance, startClearing, teamCopy, withExtraBounds,
 } from './instance-pool.js';
 import {
-  bind, boundIndex, isOnTeamOf, normalizeExplorer, releaseOnHardcoreDeath, teamChoices, unbind, withoutWarning,
+  bind, boundIndex, isOnTeamOf, normalizeExplorer, noteRun, startNewLife, teamChoices, unbind, withoutWarning,
 } from './expedition-bindings.js';
 import { clearPlan } from './instance-clearing.js';
 import { ISLAND_CENTRE, buildIslandBlueprint, gateAt, gateLayout, gateSignText, isExpeditionGround, isOnIsland } from './expedition-island.js';
@@ -17,7 +17,6 @@ import { BLUEPRINTS } from './blueprints/index.js';
 import { BEDROCK, GRASS, GROUND_BLOCKS, MAX_FILL_BLOCKS, exitArchBounds, isInBounds } from './blueprints/blueprint-kit.js';
 import { LOCKED_GROUND, isLockedGround } from './expedition-ground.js';
 import { TREASURE_MAP_ITEM, bearingTo } from './treasure-map.js';
-import { portalRing } from './blueprints/stronghold.js';
 import { isRingComplete, isRingFrame } from './end-portal.js';
 import { MOB_RULES, MONSTER_PLAYER_CLEARANCE, nextMob, openSpots } from './expedition-mobs.js';
 import { checkMayEnter, checkMayTrip, normalizeReturnPoint } from './expedition-trips.js';
@@ -113,9 +112,9 @@ test('operator test copies are cleared once empty for a while', () => {
   assert.equal(isDueForClearing(startClearing(instance), 100 + EMPTY_MS), false);
 });
 
-test('bindings: the first copy for good, released only by a Hardcore death', () => {
+test('bindings: the first copy for good, released only by starting over', () => {
   let ann = normalizeExplorer({ playerId: 'a' });
-  assert.deepEqual([ann.life, ann.bindings, ann.skipWarning], [0, {}, false]);
+  assert.deepEqual([ann.life, ann.run, ann.bindings, ann.skipWarning], [0, null, {}, false]);
   ann = bind(ann, 'camp', 3);
   assert.equal(boundIndex(ann, 'camp'), 3);
   assert.equal(boundIndex(ann, 'dungeon'), null);
@@ -123,8 +122,17 @@ test('bindings: the first copy for good, released only by a Hardcore death', () 
   assert.throws(() => bind(ann, 'camp', 4), { code: 'bound_elsewhere' });
   assert.equal(boundIndex(unbind(ann, 'camp'), 'camp'), null);
   ann = withoutWarning(bind(ann, 'dungeon', 0));
-  const dead = releaseOnHardcoreDeath(ann);
+  const dead = startNewLife(ann);
   assert.deepEqual([dead.life, dead.bindings, dead.skipWarning], [1, {}, true]);
+  // Runs: the first one heard is only noted; a later one starts over; the same or an older one, or
+  // none, changes nothing.
+  const first = noteRun(ann, 3);
+  assert.deepEqual([first.startedOver, first.explorer.run, first.explorer.life, first.explorer.bindings], [false, 3, 0, ann.bindings]);
+  assert.equal(noteRun(first.explorer, 3).explorer, first.explorer);
+  assert.equal(noteRun(first.explorer, null).explorer, first.explorer);
+  assert.equal(noteRun(first.explorer, 2).startedOver, false);
+  const over = noteRun(first.explorer, 4);
+  assert.deepEqual([over.startedOver, over.explorer.run, over.explorer.life, over.explorer.bindings], [true, 4, 1, {}]);
   assert.deepEqual(normalizeExplorer(JSON.parse(JSON.stringify(ann))), ann);
   assert.deepEqual(normalizeExplorer({ playerId: 'a', bindings: { camp: -1, dungeon: 'x', geode: 2 } }).bindings, { geode: 2 });
 });
@@ -210,9 +218,32 @@ test('clearing covers the square and anything a structure placed past it', () =>
   assert.equal(withExtraBounds(instance, { min: { x: area.min.x + 1, y: 20, z: area.min.z + 1 }, max: { x: area.min.x + 5, y: 40, z: area.min.z + 5 } }), instance);
 });
 
-test('the portal ring lights only with all twelve eyes', () => {
-  const ring = portalRing(instanceCentre(0));
+test('the portal ring is the copied stronghold\'s own, and lights only with all twelve eyes', async () => {
+  const { stronghold, STRONGHOLD_PORTAL, STRONGHOLD_SPAWNER } = await import('./blueprints/copies.js');
+  const read = readCapture('stronghold');
+  const centre = instanceCentre(0);
+  const ring = stronghold.layout(centre, 1).portal;
   assert.equal(ring.frames.length, 12);
+  for (const frame of STRONGHOLD_PORTAL.frames) {
+    assert.equal(read(frame.at), 'minecraft:end_portal_frame', `a frame at ${frame.at}`);
+  }
+  for (let x = STRONGHOLD_PORTAL.inner.from[0]; x <= STRONGHOLD_PORTAL.inner.to[0]; x += 1) {
+    for (let z = STRONGHOLD_PORTAL.inner.from[2]; z <= STRONGHOLD_PORTAL.inner.to[2]; z += 1) {
+      assert.equal(read([x, -49, z]), 'minecraft:air', 'the portal is open inside the ring');
+    }
+  }
+  // Each frame faces into the ring, as the game's do.
+  const toward = { south: [0, 1], north: [0, -1], east: [1, 0], west: [-1, 0] };
+  for (const frame of ring.frames) {
+    const [dx, dz] = toward[frame.facing];
+    const inside = { x: frame.at.x + dx, y: frame.at.y, z: frame.at.z + dz };
+    assert.ok(isInBounds(inside, ring.inner), `${frame.facing} frame faces in`);
+  }
+  assert.equal(read(STRONGHOLD_SPAWNER), 'minecraft:mob_spawner');
+  assert.equal(CAPTURED.stronghold.spawner, 'silverfish');
+  assert.equal(MOB_RULES.stronghold, undefined, 'its silverfish come from its own spawner, not a script too');
+  assert.deepEqual(stronghold.steps(centre, findExpedition('stronghold'), 1).filter(step => step.op === 'loot').map(step => step.table).sort(),
+    ['chests/stronghold_corridor', 'chests/stronghold_library', 'chests/stronghold_library']);
   assert.equal(isRingComplete(Array(12).fill(true)), true);
   assert.equal(isRingComplete([...Array(11).fill(true), false]), false);
   assert.equal(isRingComplete([...Array(11).fill(true), null]), false);
@@ -232,7 +263,6 @@ test('mineshaft monsters keep the game\'s rules: dark spots only, never near a p
   assert.deepEqual(openSpots(rule, [dark], { lightAt: light, players: [near] }), [], 'none within 24 blocks of a player');
   assert.deepEqual(openSpots(rule, [dark], { lightAt: light, players: [far] }), [dark]);
   assert.deepEqual(openSpots(MOB_RULES.monument, [torchlit], { lightAt: light, players: [{ x: 0, y: 40, z: 0 }] }), [torchlit], 'the monument has no light rule');
-  assert.deepEqual(openSpots(MOB_RULES.stronghold, [torchlit], { lightAt: light, players: [{ x: -40, y: 40, z: 0 }] }), [torchlit], 'nor the stronghold, nor any distance there');
   assert.ok(rule.cap <= 4);
   const random = createRandom(11);
   let added = 0;
@@ -243,15 +273,14 @@ test('mineshaft monsters keep the game\'s rules: dark spots only, never near a p
   assert.equal(nextMob(rule, [], 0, random), null, 'no open spot, no monster');
 });
 
-test('monument guardians keep 24 blocks from players; stronghold silverfish come at a spawner\'s pace', async () => {
-  const { monument } = await import('./blueprints/monument.js');
-  const spots = monument.layout({ x: 0, y: 64, z: 0 }).anchors;
-  const inHall = { x: 0.5, y: 46, z: -4.5 };
+test('monument guardians keep 24 blocks from players', async () => {
+  const { monument } = await import('./blueprints/copies.js');
+  const centre = { x: 0, y: 64, z: 0 };
+  const spots = monument.layout(centre).anchors;
+  const inHall = monument.at(centre, [727.5, 46, -392.5]);
   const open = openSpots(MOB_RULES.monument, spots, { players: [inHall] });
   assert.ok(open.length > 0 && open.length < spots.length, `the far water still fills (${open.length} of ${spots.length})`);
   assert.equal(MOB_RULES.monument.chance, 1 / 2);
-  assert.equal(MOB_RULES.stronghold.chance, 1 / 2);
-  assert.equal(MOB_RULES.stronghold.cap, 3);
 });
 
 test('outpost pillagers come about once a minute, up to three, never right beside a player', async () => {
@@ -281,45 +310,14 @@ test('monsters stop at the cap; trips need solid ground and an open gate', () =>
   const random = createRandom(7);
   const anchors = [{ x: 0, y: 40, z: 0 }];
   assert.equal(MOB_RULES.dungeon, undefined, 'the dungeon has a real spawner instead');
-  assert.ok(MOB_RULES.stronghold.types.includes(nextMob(MOB_RULES.stronghold, anchors, 0, random).type));
-  assert.equal(nextMob(MOB_RULES.stronghold, anchors, MOB_RULES.stronghold.cap, random), null);
+  assert.ok(MOB_RULES.mineshaft.types.includes(nextMob({ ...MOB_RULES.mineshaft, chance: undefined }, anchors, 0, random).type));
+  assert.equal(nextMob(MOB_RULES.mineshaft, anchors, MOB_RULES.mineshaft.cap, random), null);
   assert.ok(MOB_RULES.mineshaft.types.includes('minecraft:zombie'), 'the mineshaft brings its own monsters');
   assert.ok(!MOB_RULES.mineshaft.types.includes('minecraft:cave_spider'), 'its cave spiders are the spawner\'s');
   assert.throws(() => checkMayTrip({ onGround: false }), { code: 'not_on_ground' });
   assert.throws(() => checkMayEnter({ active: true, unlocked: false, expedition: findExpedition('camp') }), { code: 'locked' });
   assert.throws(() => checkMayEnter({ active: false, unlocked: true, expedition: findExpedition('camp') }), { code: 'no_island' });
   assert.equal(normalizeReturnPoint({ playerId: 'p', location: { x: 1, y: 2 } }).location, null);
-});
-
-test('the ruined portal: locked grass over bedrock, nothing to take but Nether things', async () => {
-  const { ruinedPortal, PLATFORM_RADIUS, NETHERRACK_RADIUS } = await import('./blueprints/surface.js');
-  const centre = instanceCentre(3);
-  const steps = ruinedPortal.steps(centre, null, 42);
-  const arch = exitArchBounds(ruinedPortal.layout(centre));
-  const nether = new Set(['minecraft:netherrack', 'minecraft:magma', 'minecraft:lava', 'minecraft:obsidian', 'minecraft:crying_obsidian', 'minecraft:gold_block', 'minecraft:chest', BEDROCK]);
-  for (const step of steps.filter(entry => entry.op === 'block' || entry.op === 'fill')) {
-    const at = step.at ?? step.from;
-    if (isInBounds(at, arch)) {
-      continue; // the locked exit arch
-    }
-    if (step.block === GRASS) {
-      assert.equal(at.y, 63, 'grass only on top, one block deep');
-      continue;
-    }
-    assert.ok(nether.has(step.block), `${step.block} is not a Nether block`);
-    assert.ok(Math.hypot(at.x - centre.x, at.z - centre.z) <= PLATFORM_RADIUS, 'within the platform');
-    if (step.block === 'minecraft:netherrack' || step.block === 'minecraft:magma') {
-      assert.ok(Math.hypot(at.x - centre.x - 0.5, at.z - centre.z + 2) < NETHERRACK_RADIUS, 'netherrack only round the frame');
-    }
-  }
-  const netherrack = steps.filter(step => step.block === 'minecraft:netherrack' || step.block === 'minecraft:magma').length;
-  assert.ok(netherrack > 0 && netherrack <= 30, `${netherrack} netherrack and magma`);
-  const floor = new Set(steps.filter(step => step.op === 'block' && step.at.y === 63).map(step => `${step.at.x},${step.at.z}`));
-  const { arrival } = ruinedPortal.layout(centre);
-  assert.ok(floor.has(`${Math.floor(arrival.x)},${Math.floor(arrival.z)}`), 'players arrive on solid ground');
-  for (let dx = -2; dx <= 2; dx += 1) {
-    assert.ok(floor.has(`${centre.x + dx},${centre.z + 7}`), 'the exit arch stands on the platform');
-  }
 });
 
 // Plays a blueprint's fill, block, and replace steps into a map, like a world would.
@@ -397,7 +395,8 @@ test('every expedition stands on one block of locked ground over bedrock', () =>
         }
       }
     }
-    const ground = [...kinds].filter(kind => natural.test(kind));
+    // The mineshaft's ore is there to take (its rock is locked).
+    const ground = [...kinds].filter(kind => natural.test(kind) && !(id === 'mineshaft' && kind.endsWith('_ore')));
     assert.ok(ground.length > 0, `${id} has real ground`);
     for (const kind of ground) {
       assert.equal(isLockedGround(findExpedition(id), {}, { x: 0, y: 0, z: 0 }, kind), true, `${id}: ${kind} is locked`);
@@ -435,547 +434,82 @@ test('the ground lock: by kind of block, anywhere in a copy, but not the spots t
   assert.equal(isLockedGround({ lockedBlocks: ['minecraft:clay'] }, {}, spot, 'minecraft:clay'), true, 'an expedition may lock more');
 });
 
-test('the shipwreck: a beached ship with three chests, and treasure buried under two sand', async () => {
+test('the shipwreck: a real wreck on a warm coral reef, with its sea life, and treasure buried in the sea floor', async () => {
+  // Gumdum, 2026-12-07: "make sure all the sea biome stuff is available, coral from warm sea, sea
+  // pickles, dolphins, fish, etc".
   const {
-    shipwreck, SAND, SHIP, SUPPLY_CHEST, TREASURE_CHEST, MAP_CHEST, TREASURE_DEPTH, TREASURE_REACH, HATCH, hullHalf,
-  } = await import('./blueprints/shipwreck.js');
+    shipwreck, SHIPWRECK_MAP_CHEST, SHIPWRECK_TREASURE_CHEST, BURIED_TREASURE_SPOTS, REEF_SEA_SPOTS, SHIPWRECK_DECK,
+  } = await import('./blueprints/copies.js');
+  const { SEA_LIFE_RULES } = await import('./expedition-mobs.js');
+  const read = readCapture('shipwreck_reef');
   const expedition = findExpedition('shipwreck');
-  assert.equal(expedition.unlock.tier, 'builder');
-  assert.equal(expedition.unlock.rule, 'tier_rank');
-  const centre = instanceCentre(4);
-  const key = at => `${at.x},${at.y},${at.z}`;
+  const key = spot => `${spot.x},${spot.y},${spot.z}`;
+  // The reef: every warm-ocean coral, living, as blocks and fans, with sea pickles and seagrass.
+  const { from, to } = shipwreck.spec.crop;
+  const kinds = new Set();
+  for (let x = from[0]; x <= to[0]; x += 2) {
+    for (let y = from[1]; y <= to[1]; y += 1) {
+      for (let z = from[2]; z <= to[2]; z += 1) {
+        kinds.add(read([x, y, z]));
+      }
+    }
+  }
+  for (const coral of ['tube', 'brain', 'bubble', 'fire', 'horn']) {
+    assert.ok(kinds.has(`minecraft:${coral}_coral_block`), `${coral} coral blocks`);
+    assert.ok(kinds.has(`minecraft:${coral}_coral_fan`) || kinds.has(`minecraft:${coral}_coral_wall_fan`), `${coral} coral fans`);
+  }
+  for (const kind of ['minecraft:sea_pickle', 'minecraft:seagrass']) {
+    assert.ok(kinds.has(kind), kind);
+  }
+  // Its sea life keeps coming in its open water, and drowned in the dark.
+  const life = SEA_LIFE_RULES.shipwreck.flatMap(rule => rule.types);
+  for (const type of ['minecraft:tropicalfish', 'minecraft:pufferfish', 'minecraft:dolphin', 'minecraft:turtle']) {
+    assert.ok(life.includes(type), type);
+  }
+  assert.ok(SEA_LIFE_RULES.shipwreck.every(rule => rule.anchors === 'seaAnchors'));
+  for (const spot of REEF_SEA_SPOTS) {
+    assert.equal(read(spot), 'minecraft:water', `${spot} is open water`);
+  }
+  assert.deepEqual(MOB_RULES.shipwreck.types, ['minecraft:drowned']);
+  assert.ok(MOB_RULES.shipwreck.maxLight <= 7 && MOB_RULES.shipwreck.playerClearance === MONSTER_PLAYER_CLEARANCE);
+  // The chests: treasure in the hold, the add-on's treasure map in the captain's cabin.
+  assert.equal(read(SHIPWRECK_MAP_CHEST), 'minecraft:chest');
+  assert.equal(read(SHIPWRECK_TREASURE_CHEST), 'minecraft:chest');
+  // Arrival on the deck on the surface.
+  for (let x = SHIPWRECK_DECK.from[0]; x <= SHIPWRECK_DECK.to[0]; x += 1) {
+    for (let z = SHIPWRECK_DECK.from[2]; z <= SHIPWRECK_DECK.to[2]; z += 1) {
+      assert.equal(read([x, 62, z]), 'minecraft:water', 'the deck floats on the sea');
+      assert.equal(read([x, 63, z]), 'minecraft:air');
+    }
+  }
+  // The buried treasure: in the stone under one block of the sea floor's sand.
+  for (const spot of BURIED_TREASURE_SPOTS) {
+    assert.equal(read([spot[0], spot[1] + 1, spot[2]]), 'minecraft:sand', `sand over ${spot}`);
+    assert.doesNotMatch(read(spot), /^minecraft:(air|water|sand|seagrass)$/, `${spot} is buried`);
+    assert.match(read([spot[0], spot[1] + 2, spot[2]]), /^minecraft:(water|seagrass)$/, `${spot} is under the sea floor`);
+  }
   const treasures = new Set();
-  for (const seed of [1, 2, 3, 42, 99, 1234]) {
+  for (let seed = 1; seed <= 40; seed += 1) {
+    const centre = instanceCentre(seed % 5);
     const layout = shipwreck.layout(centre, seed);
     const steps = shipwreck.steps(centre, expedition, seed);
-    const world = play(steps);
     const { treasure } = layout;
-    treasures.add(key(treasure));
+    treasures.add(`${treasure.x - centre.x},${treasure.z - centre.z}`);
     assert.deepEqual(shipwreck.layout(centre, seed).treasure, treasure, 'the same seed, the same X');
-    // The X: a chest of buried treasure under two sand, bedrock beside and under it.
-    assert.equal(world.get(key(treasure)), 'minecraft:chest');
+    assert.ok(BURIED_TREASURE_SPOTS.some(spot => key(shipwreck.at(centre, spot)) === key(treasure)));
+    assert.ok(steps.some(step => step.op === 'block' && key(step.at) === key(treasure) && step.block === 'minecraft:chest'));
     assert.ok(steps.some(step => step.op === 'loot' && key(step.at) === key(treasure) && step.table === 'chests/buriedtreasure'));
-    assert.equal(layout.digSpots.length, TREASURE_DEPTH);
-    for (const spot of layout.digSpots) {
-      assert.equal(world.get(key(spot)), SAND, 'sand over the treasure');
-      assert.equal(isLockedGround(expedition, layout, spot, SAND), false, 'and it can be dug');
-    }
-    assert.equal(world.get(key({ ...treasure, y: treasure.y - 1 })), BEDROCK, 'bedrock under the chest');
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      assert.equal(world.get(key({ x: treasure.x + dx, y: treasure.y, z: treasure.z + dz })), BEDROCK, 'bedrock beside it');
-      assert.equal(world.get(key({ x: treasure.x + dx, y: 63, z: treasure.z + dz })), SAND, 'beach all round the X');
-      assert.equal(isLockedGround(expedition, layout, { x: treasure.x + dx, y: 63, z: treasure.z + dz }, SAND), true, 'the rest of the beach is locked');
-    }
-    const [dx, dz] = [treasure.x - centre.x, treasure.z - centre.z];
-    assert.ok(Math.hypot(dx, dz) <= TREASURE_REACH, 'on the beach');
-    assert.ok(!(dz >= SHIP.bow - 3 && dz <= SHIP.stern + 3 && Math.abs(dx) <= SHIP.half + 3), 'clear of the ship');
-    // The ship: three chests where they belong, the map chest holding the map.
-    const at = (cell, dy = 0) => ({ x: centre.x + cell.dx, y: 63 + cell.dy + dy, z: centre.z + cell.dz });
+    assert.deepEqual(layout.digSpots, [{ ...treasure, y: treasure.y + 1 }]);
+    assert.equal(isLockedGround(expedition, layout, layout.digSpots[0], 'minecraft:sand'), false, 'the sand over it can be dug');
+    assert.equal(isLockedGround(expedition, layout, { ...treasure, x: treasure.x + 1, y: treasure.y + 1 }, 'minecraft:sand'), true, 'the rest of the sea floor is locked');
     const tables = new Map(steps.filter(step => step.op === 'loot').map(step => [key(step.at), step.table]));
-    assert.equal(tables.get(key(at(SUPPLY_CHEST))), 'chests/shipwrecksupply');
-    assert.equal(tables.get(key(at(TREASURE_CHEST))), 'chests/shipwrecktreasure');
-    assert.equal(tables.has(key(at(MAP_CHEST))), false, 'not Bedrock\'s explorer map, which searches a void for treasure');
-    for (const chest of [SUPPLY_CHEST, TREASURE_CHEST, MAP_CHEST]) {
-      assert.equal(world.get(key(at(chest))), 'minecraft:chest');
-      assert.ok(!world.get(key(at(chest, 1))) || world.get(key(at(chest, 1))) === 'minecraft:air', 'room to open it');
-    }
+    assert.equal(tables.get(key(shipwreck.at(centre, SHIPWRECK_TREASURE_CHEST))), 'chests/shipwrecktreasure');
+    assert.equal(tables.has(key(shipwreck.at(centre, SHIPWRECK_MAP_CHEST))), false, 'not Bedrock\'s explorer map, which searches a void for treasure');
     const maps = steps.filter(step => step.op === 'item' && step.item === TREASURE_MAP_ITEM);
     assert.equal(maps.length, 1);
-    assert.equal(key(maps[0].at), key(at(MAP_CHEST)));
-    // The hull sits on bedrock, the hatch ladder hangs on a wall, and the hold has headroom.
-    for (let z = SHIP.bow; z <= SHIP.stern; z += 1) {
-      for (let x = -hullHalf(z); x <= hullHalf(z); x += 1) {
-        assert.equal(world.get(`${centre.x + x},62,${centre.z + z}`), BEDROCK, `the hull at ${x}, ${z} rests on bedrock`);
-      }
-    }
-    for (let dy = 1; dy <= SHIP.deck; dy += 1) {
-      assert.equal(world.get(`${centre.x + HATCH.dx},${63 + dy},${centre.z + HATCH.dz}`), 'minecraft:ladder');
-      assert.match(world.get(`${centre.x + HATCH.dx + 1},${63 + dy},${centre.z + HATCH.dz}`), /_planks$/, 'the ladder has a wall behind it');
-    }
-    // Arrival and exit on the sand.
-    assert.equal(world.get(`${Math.floor(layout.arrival.x)},63,${Math.floor(layout.arrival.z)}`), SAND);
-    assert.ok(layout.exitPad.every(cell => world.get(`${cell.x},62,${cell.z}`) === BEDROCK));
+    assert.equal(key(maps[0].at), key(shipwreck.at(centre, SHIPWRECK_MAP_CHEST)));
   }
-  assert.ok(treasures.size >= 4, 'the X moves from copy to copy');
-});
-
-test('the mineshaft: seeded tunnels with rails, carts, ore, and one cave spider spawner', async () => {
-  const {
-    mineshaft, tunnels, monsterSpots, mineshaftBounds, FLOOR_Y, STONE, HUB, CART_TABLE, MINESHAFT_SPAWNER, ORES, MONSTER_CLEARANCE, SPAWNER_REACH,
-  } = await import('./blueprints/mineshaft.js');
-  const expedition = findExpedition('mineshaft');
-  assert.ok(isLockedGround(expedition, {}, { x: 0, y: 0, z: 0 }, STONE), 'the stone walls are locked');
-  assert.ok(!ORES.some(ore => isLockedGround(expedition, {}, { x: 0, y: 0, z: 0 }, ore)), 'the ore is not');
-  assert.equal(expedition.unlock.tier, 'settler');
-  assert.equal(expedition.unlock.rule, 'tier_rank');
-  assert.equal(expedition.wildMobs, 'spawner_monsters', 'the spawner\'s cave spiders stay');
-  const centre = instanceCentre(5);
-  const area = instanceArea(5);
-  const floor = centre.y + FLOOR_Y;
-  const key = at => `${at.x},${at.y},${at.z}`;
-  const shapes = new Set();
-  let carts = 0;
-  for (const seed of [1, 2, 3, 42, 99, 1234]) {
-    assert.deepEqual(tunnels(seed), tunnels(seed), 'the same seed, the same mine');
-    shapes.add(JSON.stringify(tunnels(seed)));
-    const layout = mineshaft.layout(centre, seed);
-    const steps = mineshaft.steps(centre, expedition, seed);
-    const world = play(steps);
-    const bounds = mineshaftBounds(centre);
-    for (const cell of world.keys()) {
-      const [x, y, z] = cell.split(',').map(Number);
-      assert.ok(isInBounds({ x, y, z }, bounds), `${cell} is inside the mine`);
-      assert.ok(isInBounds({ x, y, z }, area), `${cell} is inside the square`);
-    }
-    // Arrival in the hub, on dirt; the exit pads on bedrock.
-    const arrival = { x: Math.floor(layout.arrival.x), y: layout.arrival.y, z: Math.floor(layout.arrival.z) };
-    assert.equal(arrival.y, floor + 1);
-    assert.equal(world.get(key(arrival)), 'minecraft:air');
-    assert.equal(world.get(key({ ...arrival, y: floor })), STONE);
-    assert.ok(layout.exitPad.every(cell => world.get(key(cell)) === 'minecraft:lodestone' && world.get(key({ ...cell, y: floor - 1 })) === BEDROCK));
-    // One cave spider spawner, on the dirt of a tunnel.
-    const spawners = steps.filter(step => step.op === 'structure');
-    assert.equal(spawners.length, 1);
-    assert.equal(spawners[0].name, `gumdum_expeditions:spawner_${MINESHAFT_SPAWNER}`);
-    assert.equal(spawners[0].at.y, floor + 1);
-    assert.equal(world.get(key({ ...spawners[0].at, y: floor })), STONE);
-    // Room for its cave spiders: no cobweb at floor level anywhere in the spawner's reach.
-    for (let dx = -SPAWNER_REACH; dx <= SPAWNER_REACH; dx += 1) {
-      for (let dz = -SPAWNER_REACH; dz <= SPAWNER_REACH; dz += 1) {
-        const cell = { x: spawners[0].at.x + dx, y: floor + 1, z: spawners[0].at.z + dz };
-        assert.notEqual(world.get(key(cell)), 'minecraft:web', `no web at ${key(cell)}, beside the spawner`);
-      }
-    }
-    // The mine's own monsters appear on the stone floor at the far ends of its tunnels.
-    assert.deepEqual(layout.anchors.map(at => ({ x: at.x - centre.x, z: at.z - centre.z })), monsterSpots(seed).map(spot => ({ ...spot })));
-    assert.ok(layout.anchors.length >= 2, `monster spots (${layout.anchors.length})`);
-    for (const anchor of layout.anchors) {
-      assert.equal(anchor.y, floor + 1);
-      assert.ok(['minecraft:air', 'minecraft:rail'].includes(world.get(key(anchor))), `${key(anchor)} is open`);
-      assert.equal(world.get(key({ ...anchor, y: floor + 2 })), 'minecraft:air', `${key(anchor)} has head room`);
-      assert.equal(world.get(key({ ...anchor, y: floor })), STONE);
-      assert.ok(Math.abs(anchor.x - centre.x) + Math.abs(anchor.z - centre.z) >= MONSTER_CLEARANCE, 'away from the arrival');
-    }
-    // Walk the tunnels from the arrival: every cart and the spawner can be reached.
-    const blocking = id => !id || id === BEDROCK || id.endsWith('_fence') || id.endsWith('_ore') || id.includes('blackstone') || id.startsWith('gumdum_expeditions:');
-    const reached = new Set([key(arrival)]);
-    const queue = [arrival];
-    while (queue.length) {
-      const cell = queue.shift();
-      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const next = { x: cell.x + dx, y: cell.y, z: cell.z + dz };
-        if (!reached.has(key(next)) && !blocking(world.get(key(next)))) {
-          reached.add(key(next));
-          queue.push(next);
-        }
-      }
-    }
-    const cartSteps = steps.filter(step => step.op === 'cart');
-    carts += cartSteps.length;
-    for (const cart of cartSteps) {
-      assert.equal(cart.table, CART_TABLE);
-      assert.equal(world.get(key(cart.at)), 'minecraft:rail', 'a cart stands on a rail');
-      assert.ok(reached.has(key(cart.at)), `the cart at ${key(cart.at)} can be reached`);
-    }
-    const nest = spawners[0].at;
-    assert.ok([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => reached.has(key({ x: nest.x + dx, y: nest.y, z: nest.z + dz }))), 'the spawner can be reached');
-    // Rails run the right way, and supports hold the roof.
-    for (const step of steps.filter(each => each.block === 'minecraft:rail')) {
-      assert.ok([0, 1].includes(step.states.rail_direction));
-    }
-    assert.ok(steps.some(step => step.block === 'minecraft:oak_fence'), 'supports');
-    // A torch's torch_facing_direction names the side its wall is on (Bedrock drops it otherwise).
-    const toward = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
-    for (const torch of steps.filter(each => each.block === 'minecraft:torch')) {
-      const [dx, dz] = toward[torch.states.torch_facing_direction];
-      const wall = world.get(key({ x: torch.at.x + dx, y: torch.at.y, z: torch.at.z + dz }));
-      assert.ok(wall === STONE || ORES.includes(wall), `the torch at ${key(torch.at)} hangs on rock (${wall})`);
-    }
-    // Stone walls and ceilings, with bedrock behind (Gumdum, 2026-12-06): no open cell of the mine
-    // touches bedrock at its sides or above, and every stone block is buried in the mine.
-    const sides = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]];
-    for (const [cell, id] of world) {
-      const [x, y, z] = cell.split(',').map(Number);
-      if (id === 'minecraft:air' && y > floor) {
-        for (const [dx, dy, dz] of sides) {
-          assert.notEqual(world.get(key({ x: x + dx, y: y + dy, z: z + dz })), BEDROCK, `${cell} sees bedrock`);
-        }
-      }
-      if (id === STONE) {
-        for (const [dx, dy, dz] of [...sides, [0, -1, 0]]) {
-          assert.ok(world.has(key({ x: x + dx, y: y + dy, z: z + dz })), `the stone at ${cell} is covered`);
-        }
-      }
-    }
-    // Ore only in rock that faces a tunnel, never in the hub.
-    const ores = steps.filter(step => step.op === 'block' && ORES.includes(step.block));
-    assert.ok(ores.length >= 30, `ore in the walls (${ores.length})`);
-    for (const ore of ores) {
-      const faces = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]].some(([dx, dy, dz]) => {
-        const id = world.get(key({ x: ore.at.x + dx, y: ore.at.y + dy, z: ore.at.z + dz }));
-        return id && id !== BEDROCK && id !== STONE && !ORES.includes(id);
-      });
-      assert.ok(faces, `the ore at ${key(ore.at)} shows in a tunnel`);
-      assert.ok(Math.abs(ore.at.x - centre.x) > HUB.half + 1 || Math.abs(ore.at.z - centre.z) > HUB.half + 1, 'not in the hub');
-    }
-  }
-  assert.equal(shapes.size, 6, 'every seed digs a different mine');
-  assert.ok(carts >= 6, `chest minecarts turn up (${carts})`);
-});
-
-test('the desert temple: a hidden chamber of four chests, and the shaft lands on the trap', async () => {
-  const {
-    desertTemple, trapCells, GROUND, SAND, BLUE, PLATE, TNT, CHAMBER, CHESTS, CHEST_TABLE, TEMPLE,
-  } = await import('./blueprints/desert-temple.js');
-  const expedition = findExpedition('desert_temple');
-  assert.equal(expedition.unlock.tier, 'builder');
-  assert.equal(expedition.unlock.rule, 'tier_rank');
-  const centre = instanceCentre(6);
-  const key = at => `${at.x},${at.y},${at.z}`;
-  const shapes = new Set();
-  for (const seed of [1, 42, 99]) {
-    const layout = desertTemple.layout(centre, seed);
-    const steps = desertTemple.steps(centre, expedition, seed);
-    const world = play(steps);
-    shapes.add(JSON.stringify(steps));
-    const at = (dx, dy, dz) => key({ x: centre.x + dx, y: GROUND + dy, z: centre.z + dz });
-    // Blue terracotta in the hall floor, the shaft under it straight down to the plate.
-    assert.equal(world.get(at(0, 0, 0)), BLUE);
-    assert.equal(world.get(at(0, 1, 0)), 'minecraft:air', 'nothing stands on the blue terracotta');
-    const top = CHAMBER.floor + CHAMBER.height + 1;
-    for (let dy = -1; dy >= CHAMBER.floor + 2; dy -= 1) {
-      assert.equal(world.get(at(0, dy, 0)), 'minecraft:air', `the shaft is open at ${dy}`);
-    }
-    for (let dy = -1; dy > top; dy -= 1) {
-      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        assert.equal(world.get(at(dx, dy, dz)), 'minecraft:sandstone', 'sandstone round the shaft');
-      }
-    }
-    // The trap: the plate under the shaft, nine TNT under the floor below it.
-    const trap = trapCells(centre);
-    assert.equal(world.get(key(trap.plate)), PLATE);
-    assert.equal(key(trap.plate), at(0, CHAMBER.floor + 1, 0));
-    assert.equal(trap.tnt.length, 9);
-    assert.ok(trap.tnt.every(cell => world.get(key(cell)) === TNT));
-    assert.ok(trap.tnt.some(cell => key(cell) === at(0, CHAMBER.floor - 1, 0)), 'TNT right under the plate\'s block');
-    assert.equal(world.get(at(0, CHAMBER.floor, 0)), 'minecraft:cut_sandstone', 'the plate stands on the floor');
-    assert.ok(trap.tnt.every(cell => world.get(key({ ...cell, y: cell.y - 1 })) === BEDROCK), 'bedrock under the TNT');
-    // Four chests of desert pyramid loot with room to open them.
-    const tables = new Map(steps.filter(step => step.op === 'loot').map(step => [key(step.at), step.table]));
-    assert.equal(tables.size, 4);
-    for (const [dx, dz] of CHESTS) {
-      assert.equal(world.get(at(dx, CHAMBER.floor + 1, dz)), 'minecraft:chest');
-      assert.equal(tables.get(at(dx, CHAMBER.floor + 1, dz)), CHEST_TABLE);
-      assert.equal(world.get(at(dx, CHAMBER.floor + 2, dz)), 'minecraft:air');
-    }
-    // The chamber is sealed: sandstone, then bedrock, all round it.
-    for (const [dx, dz] of [[CHAMBER.half + 2, 0], [-(CHAMBER.half + 2), 0], [0, CHAMBER.half + 2], [0, -(CHAMBER.half + 2)]]) {
-      assert.equal(world.get(at(dx, CHAMBER.floor + 1, dz)), BEDROCK);
-    }
-    // The doorway faces the arrival; the arrival is on sand; the exit pads are on bedrock.
-    for (let dy = 1; dy <= 3; dy += 1) {
-      assert.equal(world.get(at(0, dy, TEMPLE.half)), 'minecraft:air', 'the doorway is open');
-    }
-    assert.equal(world.get(key({ x: Math.floor(layout.arrival.x), y: GROUND, z: Math.floor(layout.arrival.z) })), SAND);
-    assert.equal(layout.arrival.y, GROUND + 1);
-    assert.ok(layout.exitPad.every(cell => world.get(key({ ...cell, y: GROUND - 1 })) === BEDROCK));
-    assert.ok(!world.has(at(0, 1, TEMPLE.half + 3)) || world.get(at(0, 1, TEMPLE.half + 3)) === 'minecraft:air', 'nothing in the way in');
-  }
-  assert.ok(shapes.size > 1, 'the dead bushes move from copy to copy');
-});
-
-test('the jungle temple: a tripwire wired to arrows, and one lever of three wired to the iron door', async () => {
-  const {
-    jungleTemple, GROUND, TEMPLE, STAIRS, TRAP, PUZZLE, puzzleDust, COBBLE, HOOK, WIRE, DUST, DISPENSER, LEVER, DOOR, CHEST_TABLE,
-  } = await import('./blueprints/jungle-temple.js');
-  const expedition = findExpedition('jungle_temple');
-  assert.equal(expedition.unlock.tier, 'builder');
-  assert.equal(expedition.unlock.rule, 'tier_rank');
-  const centre = instanceCentre(9);
-  const key = at => `${at.x},${at.y},${at.z}`;
-  const AIR = 'minecraft:air';
-  const wiredLevers = new Set();
-  for (let seed = 1; seed <= 20; seed += 1) {
-    const layout = jungleTemple.layout(centre, seed);
-    const steps = jungleTemple.steps(centre, expedition, seed);
-    const world = play(steps);
-    const at = (dx, dy, dz) => key({ x: centre.x + dx, y: GROUND + dy, z: centre.z + dz });
-    const get = ([dx, dy, dz]) => world.get(at(dx, dy, dz)) ?? AIR;
-    const around = ([dx, dy, dz]) => [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(([a, b, c]) => [dx + a, dy + b, dz + c]);
-    const same = (a, b) => a.every((value, index) => value === b[index]);
-    const touches = (a, b) => around(a).some(cell => same(cell, b));
-    // A dust line: every cell is dust, each touches the next, and none is open to a room.
-    const checkLine = (cells, label) => {
-      cells.forEach((cell, index) => {
-        assert.equal(get(cell), DUST, `${label} dust at ${cell}`);
-        if (index > 0) {
-          assert.ok(touches(cells[index - 1], cell), `${label} dust joins up at ${cell}`);
-        }
-        assert.ok(around(cell).every(next => get(next) !== AIR), `${label} dust at ${cell} is hidden in the rock`);
-      });
-    };
-    // The way in, the stairs, and the basement are open from the hall.
-    for (let dy = 1; dy <= 3; dy += 1) {
-      assert.equal(get([0, dy, TEMPLE.halfZ]), AIR, 'the doorway is open');
-    }
-    for (const { dx, floor, dz } of STAIRS) {
-      assert.notEqual(get([dx, floor, dz]), AIR, `a step at ${dz}`);
-      for (let dy = floor + 1; dy <= floor + 3; dy += 1) {
-        assert.equal(get([dx, dy, dz]), AIR, `headroom over the step at ${dz}`);
-      }
-    }
-    const passable = new Set([AIR, WIRE, DOOR, HOOK, LEVER]);
-    const reached = new Set();
-    const queue = [[0, 1, 0]];
-    while (queue.length) {
-      const cell = queue.pop();
-      const id = cell.join(',');
-      if (reached.has(id) || !passable.has(get(cell)) || Math.abs(cell[0]) > 30 || Math.abs(cell[2]) > 30 || cell[1] < -10 || cell[1] > 2) {
-        continue;
-      }
-      reached.add(id);
-      queue.push(...around(cell));
-    }
-    for (const cell of [[-4, -4, -6], [-5, -3, -5], [2, -4, 0], [4, -4, -4], [4, -3, -6]]) {
-      assert.ok(reached.has(cell.join(',')), `the basement reaches ${cell}`);
-    }
-    // The arrow trap: the wire between two hooks on solid walls, wired to a dispenser of arrows.
-    assert.equal(get(TRAP.wire), WIRE);
-    for (const hook of TRAP.hooks) {
-      assert.equal(get(hook.at), HOOK);
-      assert.equal(get(hook.wall), COBBLE, 'the hook hangs on rock');
-      assert.ok(touches(hook.at, TRAP.wire), 'the hook holds the wire');
-    }
-    assert.ok(touches(TRAP.dust[0], TRAP.hooks[1].wall), 'the wiring starts at the east hook\'s wall block');
-    checkLine(TRAP.dust, 'trap');
-    assert.ok(touches(TRAP.dust.at(-1), TRAP.dispenser), 'the wiring ends at the dispenser');
-    assert.equal(get(TRAP.dispenser), DISPENSER);
-    assert.equal(get([-4, -4, -6]), AIR, 'the dispenser shoots down the corridor');
-    const arrows = steps.filter(step => step.op === 'item' && key(step.at) === at(...TRAP.dispenser));
-    assert.equal(arrows.length, 1);
-    assert.equal(arrows[0].item, 'minecraft:arrow');
-    assert.ok(arrows[0].amount >= 5);
-    // The puzzle: three levers on rock, and only the wired one's rock touches the hidden line.
-    const wired = PUZZLE.levers.filter(dz => get([6, -3, dz]) === DUST);
-    assert.equal(wired.length, 1, 'one lever is wired');
-    wiredLevers.add(wired[0]);
-    for (const dz of PUZZLE.levers) {
-      assert.equal(get([4, -3, dz]), LEVER);
-      assert.equal(get([5, -3, dz]), COBBLE, 'the lever is on rock');
-      if (dz !== wired[0]) {
-        assert.ok(around([5, -3, dz]).every(next => get(next) !== DUST), `the lever at ${dz} is a decoy`);
-      }
-    }
-    const line = puzzleDust(wired[0]);
-    checkLine(line, 'puzzle');
-    assert.ok(touches(line[0], [5, -3, wired[0]]), 'the line starts at the wired lever\'s rock');
-    const [doorX, doorY, doorZ] = PUZZLE.door;
-    assert.equal(get([doorX, doorY, doorZ]), DOOR);
-    assert.equal(get([doorX, doorY + 1, doorZ]), DOOR);
-    assert.ok(touches(line.at(-1), [doorX, doorY + 1, doorZ]), 'the line ends at the door');
-    // Two chests of jungle temple loot with room to open them.
-    const tables = new Map(steps.filter(step => step.op === 'loot').map(step => [key(step.at), step.table]));
-    for (const chest of [TRAP.chest, PUZZLE.chest]) {
-      assert.equal(get(chest), 'minecraft:chest');
-      assert.equal(tables.get(at(...chest)), CHEST_TABLE);
-      assert.equal(get([chest[0], chest[1] + 1, chest[2]]), AIR);
-    }
-    // The arrival is on grass, the exit pads are on bedrock, and the way in is clear.
-    assert.equal(world.get(key({ x: Math.floor(layout.arrival.x), y: GROUND, z: Math.floor(layout.arrival.z) })), GRASS);
-    assert.ok(layout.exitPad.every(cell => world.get(key({ ...cell, y: GROUND - 1 })) === BEDROCK));
-    for (let dz = TEMPLE.halfZ + 1; dz <= 18; dz += 1) {
-      assert.ok(get([0, 1, dz]) === AIR, `nothing in the way in at ${dz}`);
-    }
-  }
-  assert.deepEqual([...wiredLevers].sort(), [...PUZZLE.levers].sort(), 'every lever is the wired one in some copy');
-});
-
-test('the monument: a walled lagoon, three elder guardians, sponges, and gold in the core', async () => {
-  const {
-    monument, GROUND, SAND, WATER, PRISMARINE, BRICKS, DARK, LANTERN, GOLD, SPONGE, ELDER,
-    SEA, SHORE, HALL, WINGS, PENTHOUSE, CORE, ENTRANCE, WING_DOOR, ROOF_HOLE, SPONGES, elderSpots,
-  } = await import('./blueprints/monument.js');
-  const expedition = findExpedition('monument');
-  assert.equal(expedition.unlock.tier, 'master');
-  assert.equal(expedition.unlock.rule, 'tier_rank');
-  assert.equal(expedition.wildMobs, undefined, 'no wild mobs: no fish, squid, or drowned');
-  assert.ok(MOB_RULES.monument.types.includes('minecraft:guardian'));
-  const { REEF_BLOCKS, CORALS, KEEP_CLEAR, coralBlock, coralPlant, coralFan, SEA_PICKLE, KELP, SEAGRASS, TROPICAL_FISH, PUFFERFISH, DOLPHIN, TURTLE } = await import('./blueprints/monument-reef.js');
-  const { mobRulesFor } = await import('./expedition-mobs.js');
-  const rules = mobRulesFor('monument');
-  assert.deepEqual(rules.map(rule => rule.anchors ?? 'anchors'), ['anchors', 'reefAnchors', 'reefAnchors'], 'guardians, then reef fish and dolphins');
-  assert.ok(rules[1].types.includes(TROPICAL_FISH) && rules[1].types.includes(PUFFERFISH) && rules[2].types.includes(DOLPHIN));
-  assert.deepEqual(mobRulesFor('mineshaft'), [MOB_RULES.mineshaft]);
-  assert.deepEqual(mobRulesFor('village'), []);
-  assert.equal(GATE_ORDER.indexOf('monument'), 12, 'the gate GATE_ORDER kept for it');
-  const centre = instanceCentre(10);
-  const key = at => `${at.x},${at.y},${at.z}`;
-  const AIR = 'minecraft:air';
-  const spongeCounts = new Set();
-  for (const seed of [1, 7, 42, 99]) {
-    const layout = monument.layout(centre, seed);
-    const steps = monument.steps(centre, expedition, seed);
-    const world = play(steps);
-    const at = (dx, dy, dz) => key({ x: centre.x + dx, y: GROUND + dy, z: centre.z + dz });
-    const get = (dx, dy, dz) => world.get(at(dx, dy, dz)) ?? AIR;
-    // The lagoon holds its water: every block round it, and under it, is solid, so none spills.
-    for (let dy = SEA.floor + 1; dy <= SEA.top; dy += 1) {
-      for (let dx = SEA.west; dx <= SEA.east; dx += 1) {
-        assert.notEqual(get(dx, dy, SEA.north - 1), AIR, `the north bank at ${dx},${dy}`);
-        assert.notEqual(get(dx, dy, SEA.south + 1), AIR, `the beach at ${dx},${dy}`);
-      }
-      for (let dz = SEA.north; dz <= SEA.south; dz += 1) {
-        assert.notEqual(get(SEA.west - 1, dy, dz), AIR, `the west bank at ${dz},${dy}`);
-        assert.notEqual(get(SEA.east + 1, dy, dz), AIR, `the east bank at ${dz},${dy}`);
-      }
-    }
-    // No air is left in the lagoon: the water fills every room of the monument too.
-    let water = 0;
-    for (let dx = SEA.west; dx <= SEA.east; dx += 1) {
-      for (let dz = SEA.north; dz <= SEA.south; dz += 1) {
-        assert.ok(get(dx, SEA.floor, dz) === SAND || REEF_BLOCKS.includes(get(dx, SEA.floor, dz)), 'a sand floor, or coral on it');
-        assert.equal(get(dx, SEA.floor - 1, dz), BEDROCK, 'bedrock under the sand');
-        for (let dy = SEA.floor + 1; dy <= SEA.top; dy += 1) {
-          const id = get(dx, dy, dz);
-          assert.notEqual(id, AIR, `no air at ${dx},${dy},${dz}`);
-          water += id === WATER ? 1 : 0;
-        }
-        assert.equal(get(dx, 0, dz), AIR, 'open sky over the water');
-      }
-    }
-    assert.ok(water > 60000, `a deep lagoon (${water} water)`);
-    // Sand only one block deep, over bedrock, so the shore is no sand mine; the monument's own
-    // blocks are prismarine, sea lanterns, gold, and sponge.
-    const sand = steps.filter(step => (step.op === 'fill' || step.op === 'block') && step.block === SAND);
-    for (const step of sand) {
-      const from = step.at ?? step.from;
-      const to = step.at ?? step.to;
-      assert.equal(from.y, to.y, 'sand one block deep');
-      assert.ok(from.y === GROUND || from.y === GROUND + SEA.floor, `sand only on the shore and the sea floor (${from.y})`);
-    }
-    const monumentBlocks = new Set([PRISMARINE, BRICKS, DARK, LANTERN, GOLD, SPONGE, ...REEF_BLOCKS]);
-    const built = new Set(steps.filter(step => step.op === 'block' || step.op === 'fill').map(step => step.block));
-    for (const id of built) {
-      assert.ok(monumentBlocks.has(id) || [SAND, BEDROCK, AIR, 'minecraft:lodestone', 'minecraft:polished_blackstone_bricks', 'minecraft:lantern'].includes(id), `${id} belongs`);
-    }
-    // The reef: all five corals on the floor, nothing on the monument or in the swim to it, plants
-    // and pickles kept wet, kelp below the surface, and its animals in water (turtles on sand).
-    const reefSteps = steps.filter(step => step.op === 'block' && REEF_BLOCKS.includes(step.block));
-    for (const kind of CORALS) {
-      assert.ok(reefSteps.some(step => step.block === coralBlock(kind)), `${kind} coral in copy ${seed}`);
-    }
-    assert.ok(reefSteps.some(step => step.block === KELP) && reefSteps.some(step => step.block === SEAGRASS), 'kelp and seagrass');
-    assert.ok(reefSteps.some(step => step.block === SEA_PICKLE), 'sea pickles');
-    for (const step of reefSteps) {
-      const dx = step.at.x - centre.x;
-      const dz = step.at.z - centre.z;
-      const dy = step.at.y - GROUND;
-      assert.ok(!KEEP_CLEAR.some(box => dx >= box.west && dx <= box.east && dz >= box.north && dz <= box.south), `reef clear of the monument at ${dx},${dz}`);
-      assert.ok(dx >= SEA.west && dx <= SEA.east && dz >= SEA.north && dz <= SEA.south && dy >= SEA.floor && dy <= SEA.top - 2, `reef in the lagoon at ${dx},${dy},${dz}`);
-      const plant = CORALS.some(kind => step.block === coralPlant(kind) || step.block === coralFan(kind)) || step.block === SEA_PICKLE;
-      assert.equal(step.waterlogged === true, plant, `${step.block} kept wet`);
-      if (step.block === KELP) {
-        assert.ok(Number.isInteger(step.states.kelp_age));
-      }
-    }
-    const mobs = steps.filter(step => step.op === 'mob');
-    const counts = type => mobs.filter(step => step.type === type).length;
-    assert.deepEqual([counts(ELDER), counts(TROPICAL_FISH), counts(PUFFERFISH), counts(DOLPHIN), counts(TURTLE)], [3, 10, 2, 2, 2]);
-    for (const step of mobs) {
-      const cell = key({ x: Math.floor(step.at.x), y: Math.floor(step.at.y), z: Math.floor(step.at.z) });
-      if (step.type === TURTLE) {
-        assert.equal(world.get(cell) ?? AIR, AIR, 'turtles stand on the beach');
-        assert.equal(world.get(key({ x: Math.floor(step.at.x), y: Math.floor(step.at.y) - 1, z: Math.floor(step.at.z) })), SAND);
-      } else {
-        assert.equal(world.get(cell), WATER, `${step.type} starts in water`);
-      }
-    }
-    assert.ok(steps.indexOf(mobs[0]) > steps.findLastIndex(step => step.op !== 'mob'), 'mobs after every block');
-    assert.ok(layout.reefAnchors.every(spot => world.get(key(spot)) === WATER), 'the reef fish come back in open water');
-    // The way in: from the beach, the entrance faces the arrival and opens into the hall; the
-    // hall opens into both wings and up into the penthouse.
-    for (let dx = -ENTRANCE.half; dx <= ENTRANCE.half; dx += 1) {
-      for (let dy = ENTRANCE.bottom; dy <= ENTRANCE.top; dy += 1) {
-        assert.equal(get(dx, dy, HALL.south), WATER, `the entrance is open at ${dx},${dy}`);
-      }
-    }
-    const open = new Set([WATER]);
-    const reached = new Set();
-    const queue = [[0, -3, SEA.south]];
-    while (queue.length) {
-      const cell = queue.pop();
-      const id = cell.join(',');
-      if (reached.has(id) || !open.has(get(...cell))) {
-        continue;
-      }
-      reached.add(id);
-      for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
-        queue.push([cell[0] + a, cell[1] + b, cell[2] + c]);
-      }
-    }
-    const inside = [
-      ['the hall', [0, HALL.floor + 1, 6]],
-      ['the west wing', [WINGS[0].west + 2, WINGS[0].bottom + 2, WINGS[0].north + 2]],
-      ['the east wing', [WINGS[1].east - 2, WINGS[1].bottom + 2, WINGS[1].north + 2]],
-      ['the penthouse', [PENTHOUSE.west + 1, PENTHOUSE.floor + 1, PENTHOUSE.north + 1]],
-    ];
-    for (const [label, cell] of inside) {
-      assert.ok(reached.has(cell.join(',')), `the water reaches ${label}`);
-    }
-    // The hall's roof only opens into the penthouse; the wing doors go through two walls.
-    assert.equal(get(ROOF_HOLE.west, HALL.roof, ROOF_HOLE.north), WATER);
-    for (const wing of WINGS) {
-      const x = wing.side === 'west' ? wing.east : wing.west;
-      assert.equal(get(x, WING_DOOR.bottom, WING_DOOR.north), WATER, `the ${wing.side} wing's door`);
-      assert.equal(get(x, WING_DOOR.top + 1, WING_DOOR.north), BRICKS, `the ${wing.side} wing's wall over its door`);
-    }
-    // The core: eight gold blocks, every face of them wrapped in dark prismarine.
-    const gold = steps.filter(step => step.op === 'fill' && step.block === GOLD);
-    assert.equal(gold.length, 1);
-    assert.equal(volume(gold[0]), 8, 'eight gold blocks');
-    for (let dx = CORE.west; dx <= CORE.east; dx += 1) {
-      for (let dy = CORE.bottom; dy <= CORE.top; dy += 1) {
-        for (let dz = CORE.north; dz <= CORE.south; dz += 1) {
-          const edge = dx === CORE.west || dx === CORE.east || dy === CORE.bottom || dy === CORE.top || dz === CORE.north || dz === CORE.south;
-          assert.equal(get(dx, dy, dz), edge ? DARK : GOLD, `the core at ${dx},${dy},${dz}`);
-        }
-      }
-    }
-    // The sponge room: wet sponges on the west wing's ceiling, in water, a number per copy.
-    const sponges = steps.filter(step => step.op === 'block' && step.block === SPONGE);
-    assert.ok(sponges.length >= SPONGES.min && sponges.length <= SPONGES.max, `${sponges.length} sponges`);
-    assert.equal(new Set(sponges.map(step => key(step.at))).size, sponges.length, 'no two sponges in one place');
-    for (const sponge of sponges) {
-      assert.equal(sponge.at.y, GROUND + WINGS[0].top - 1, 'on the ceiling');
-      assert.ok(sponge.at.x > centre.x + WINGS[0].west && sponge.at.x < centre.x + WINGS[0].east, 'in the west wing');
-    }
-    spongeCounts.add(JSON.stringify(sponges.map(step => key(step.at))));
-    // Three elder guardians, one in each wing and one in the penthouse, added after the water.
-    const elders = steps.filter(step => step.op === 'mob' && step.type === ELDER);
-    assert.equal(elders.length, 3);
-    const lastWater = steps.findLastIndex(step => step.block === WATER);
-    assert.ok(elders.every(step => steps.indexOf(step) > lastWater), 'elder guardians come after the water');
-    for (const step of elders) {
-      const cell = { x: Math.floor(step.at.x), y: Math.floor(step.at.y), z: Math.floor(step.at.z) };
-      assert.equal(world.get(key(cell)), WATER, `an elder guardian in water at ${key(cell)}`);
-    }
-    assert.equal(elderSpots().length, 3);
-    // Guardians appear in the water, never inside a wall.
-    assert.ok(layout.anchors.length >= 6);
-    for (const anchor of layout.anchors) {
-      assert.equal(world.get(key(anchor)), WATER, `a guardian spot in water at ${key(anchor)}`);
-    }
-    // The arrival is on the beach's sand; the exit pads are on bedrock; the way to the water is
-    // clear.
-    assert.equal(world.get(key({ x: Math.floor(layout.arrival.x), y: GROUND, z: Math.floor(layout.arrival.z) })), SAND);
-    assert.equal(layout.arrival.y, GROUND + 1);
-    assert.ok(layout.exitPad.every(cell => world.get(key({ ...cell, y: GROUND - 1 })) === BEDROCK));
-    for (let dz = SEA.south + 1; dz < Math.floor(layout.arrival.z) - centre.z; dz += 1) {
-      assert.equal(get(0, 1, dz), AIR, `nothing in the way to the water at ${dz}`);
-    }
-    assert.ok(SHORE.beach >= layout.exitPad[0].z - centre.z + 2, 'the exit arch stands on the beach');
-  }
-  assert.ok(spongeCounts.size > 1, 'the sponges move from copy to copy');
+  assert.ok(treasures.size >= 8, `the X moves between copies (${treasures.size} places in 40)`);
 });
 
 test('the treasure map counts the blocks to the X', () => {
@@ -1014,14 +548,6 @@ test('the dungeon floats in the void with its spawner in the middle, for a mob f
     assert.equal(at(0, below, 0), 'minecraft:air', `open void under the room at y ${below}`);
   }
   assert.equal(at(5, y + 2, 0), 'minecraft:air', 'open air beside it too');
-});
-
-test('the camp holds two wool at most', () => {
-  for (let seed = 1; seed <= 20; seed += 1) {
-    const steps = BLUEPRINTS.camp.steps(instanceCentre(1), findExpedition('camp'), seed);
-    const wool = steps.filter(step => /_wool$/.test(step.block ?? '')).length;
-    assert.ok(wool <= 2, `seed ${seed}: ${wool} wool`);
-  }
 });
 
 // Reads a capture (infrastructure/packaging/captures/<name>.grid): the block at a generated-world
@@ -1241,7 +767,7 @@ test('the exit arch box covers every block of every exit', async () => {
 test('no wild mobs in expeditions, but their own mobs, bred ones, and items stay', async () => {
   const { findExpedition, removesSpawnedMob } = await import('./expedition-catalog.js');
   const wild = (extra = {}) => ({ isMob: true, isMonster: false, ours: false, cause: 'Spawned', ...extra });
-  for (const id of ['ruined_portal', 'amethyst_geode', 'camp', 'trail_ruins', 'stronghold']) {
+  for (const id of ['ruined_portal', 'amethyst_geode', 'camp', 'trail_ruins']) {
     const expedition = findExpedition(id);
     assert.equal(removesSpawnedMob(expedition, wild({ isMonster: true })), true, `${id}: a wild zombie`);
     assert.equal(removesSpawnedMob(expedition, wild()), true, `${id}: a wild cow or bat`);
@@ -1251,7 +777,7 @@ test('no wild mobs in expeditions, but their own mobs, bred ones, and items stay
   assert.equal(removesSpawnedMob(portal, wild({ cause: 'Born' })), false, 'bred by players');
   assert.equal(removesSpawnedMob(portal, wild({ cause: 'Loaded' })), false, 'already there');
   assert.equal(removesSpawnedMob(portal, wild({ isMob: false })), false, 'items, arrows, armour stands');
-  for (const id of ['trial_chamber', 'dungeon']) {
+  for (const id of ['trial_chamber', 'dungeon', 'stronghold', 'mineshaft']) {
     const spawners = findExpedition(id);
     assert.equal(removesSpawnedMob(spawners, wild({ isMonster: true })), false, `${id}: spawner monsters stay`);
     assert.equal(removesSpawnedMob(spawners, wild()), true, `${id}: but no animals or bats`);
@@ -1311,4 +837,96 @@ test('wandering traders and their llamas are turned away from every expedition, 
   assert.equal(isUninvitedVisitor({ typeId: 'minecraft:wandering_trader', ours: true }), false, 'one an expedition placed itself would stay');
   assert.equal(removesSpawnedMob(null, { isMob: true, ours: false, cause: 'Event', typeId: 'minecraft:wandering_trader' }), false, 'outside expeditions traders are vanilla');
   assert.equal(removesSpawnedMob(findExpedition('village'), { isMob: true, ours: false, cause: 'Loaded', typeId: 'minecraft:villager_v2' }), false, 'villagers are not visitors');
+});
+
+test('every copy of the game\'s own structures: its reading, chests, mobs, arrival, and exit all where they should be', async () => {
+  const { BLUEPRINTS } = await import('./blueprints/index.js');
+  const { captureTiles, CAPTURE_TILE } = await import('./blueprints/captured.js');
+  const copies = Object.entries(BLUEPRINTS).filter(([, blueprint]) => blueprint.spec);
+  assert.ok(copies.length >= 5, 'the copies');
+  const open = /^minecraft:(air|water|short_grass|tall_grass|fern|.*_flower|dandelion|poppy|.*tulip|oxeye_daisy|azure_bluet|cornflower|wildflowers|leaf_litter|snow_layer|seagrass|deadbush|bush)$/;
+  const fluid = /^minecraft:(air|water|lava|flowing_water)$/;
+  const containers = /^minecraft:(chest|trapped_chest|barrel|dispenser|brewing_stand)$/;
+  for (const [id, blueprint] of copies) {
+    const { spec } = blueprint;
+    const expedition = findExpedition(id);
+    const captured = CAPTURED[id];
+    assert.ok(captured, `${id} is in captures.json`);
+    assert.deepEqual([spec.crop.from, spec.crop.to], [captured.crop.from, captured.crop.to], `${id}: the same crop as the generator's`);
+    assert.equal(spec.name, id, `${id}: its structure files are named for it`);
+    assert.ok(expedition.design > 1, `${id} is a copied design`);
+    const read = readCapture(captured.grid);
+    const inCrop = ([x, y, z]) => [x, y, z].every((value, axis) => value >= spec.crop.from[axis] && value <= spec.crop.to[axis]);
+    for (const { at, table } of spec.containers ?? []) {
+      assert.match(read(at), containers, `${id}: ${table} goes in a container at ${at}`);
+    }
+    for (const entry of spec.items ?? []) {
+      assert.match(read(entry.at), containers, `${id}: ${entry.item} goes in a container at ${entry.at}`);
+    }
+    for (const entry of spec.mobs ?? []) {
+      assert.ok(inCrop(entry.at), `${id}: ${entry.type} inside the copy`);
+      assert.match(read(entry.at), fluid, `${id}: room for ${entry.type} at ${entry.at}`);
+    }
+    for (const [key, spots] of Object.entries(spec.spots ?? {})) {
+      for (const spot of spots) {
+        assert.ok(inCrop(spot), `${id}: ${key} ${spot} inside the copy`);
+        assert.ok(fluid.test(read(spot)) || read(spot) === 'minecraft:rail', `${id}: ${key} ${spot} is open`);
+      }
+    }
+    for (const { at } of spec.carts ?? []) {
+      assert.ok(inCrop(at), `${id}: a cart inside the copy`);
+      assert.equal(read(at), 'minecraft:rail', `${id}: the cart at ${at} is on a rail`);
+    }
+    // Arrival: room to stand, on something solid, unless a deck of ours is built there.
+    const centre = instanceCentre(3);
+    const steps = blueprint.steps(centre, expedition, 42);
+    const ours = new Set();
+    for (const step of steps.filter(entry => entry.op === 'fill' && entry.block !== 'minecraft:bedrock' && entry.block !== 'minecraft:barrier')) {
+      for (let x = step.from.x; x <= step.to.x; x += 1) {
+        for (let z = step.from.z; z <= step.to.z; z += 1) {
+          ours.add(`${x},${step.from.y},${z}`);
+        }
+      }
+    }
+    const toCapture = at => [at.x - centre.x + spec.capture[0], at.y - centre.y + spec.capture[1], at.z - centre.z + spec.capture[2]];
+    const layout = blueprint.layout(centre, 42);
+    const feet = toCapture({ x: Math.floor(layout.arrival.x), y: layout.arrival.y, z: Math.floor(layout.arrival.z) });
+    assert.match(read(feet), open, `${id}: room to arrive`);
+    assert.match(read([feet[0], feet[1] + 1, feet[2]]), open, `${id}: headroom on arrival`);
+    const floor = { x: Math.floor(layout.arrival.x), y: layout.arrival.y - 1, z: Math.floor(layout.arrival.z) };
+    assert.ok(ours.has(`${floor.x},${floor.y},${floor.z}`) || !fluid.test(read(toCapture(floor))), `${id}: arrive on solid ground, not ${read(toCapture(floor))}`);
+    for (const cell of layout.exitPad) {
+      assert.ok(ours.has(`${cell.x},${cell.y},${cell.z}`) || !open.test(read(toCapture(cell))), `${id}: the exit pad stands on the ground at ${toCapture(cell)}`);
+      assert.match(read([...toCapture(cell)].map((value, axis) => value + (axis === 1 ? 1 : 0))), open, `${id}: nothing built over the exit pad`);
+    }
+    // The structure files tile the crop, and nothing of it is outside the square.
+    const tiles = captureTiles(id, spec.crop);
+    assert.deepEqual(steps.filter(step => step.op === 'structure').map(step => step.name), tiles.map(tile => tile.id));
+    const size = [0, 2].map(axis => spec.crop.to[axis] - spec.crop.from[axis] + 1);
+    assert.equal(tiles.length, Math.ceil(size[0] / CAPTURE_TILE) * Math.ceil(size[1] / CAPTURE_TILE));
+    const box = blueprint.cropBox(centre);
+    assert.ok(box.min.y - 1 >= INSTANCE_FLOOR_Y && box.max.y <= INSTANCE_CEILING_Y, `${id}: within the square's heights`);
+    // Invisible walls all round, so its water stays in and nobody walks off an edge.
+    const walls = steps.filter(step => step.op === 'fill' && step.block === 'minecraft:barrier');
+    for (const [axis, value] of [['x', box.min.x - 1], ['x', box.max.x + 1], ['z', box.min.z - 1], ['z', box.max.z + 1]]) {
+      const side = walls.filter(step => step.from[axis] === value && step.to[axis] === value);
+      assert.equal(side.reduce((sum, step) => sum + step.to.y - step.from.y + 1, 0), box.max.y - box.min.y + 1, `${id}: a wall the whole height at ${axis} ${value}`);
+    }
+  }
+});
+
+test('the igloo, the temples, and the portal fill their containers from the game\'s own loot', async () => {
+  const { desertTemple, igloo, jungleTemple, ruinedPortal, JUNGLE_DISPENSERS, IGLOO_PRISONERS } = await import('./blueprints/copies.js');
+  const tables = blueprint => blueprint.steps(instanceCentre(1), null, 1).filter(step => step.op === 'loot').map(step => step.table);
+  assert.deepEqual(tables(desertTemple), Array(4).fill('chests/desert_pyramid'));
+  assert.deepEqual(tables(jungleTemple), Array(2).fill('chests/jungle_temple'));
+  assert.deepEqual(tables(ruinedPortal), ['chests/ruined_portal']);
+  assert.deepEqual(tables(igloo), ['chests/igloo_chest']);
+  assert.deepEqual(jungleTemple.steps(instanceCentre(1), null, 1).filter(step => step.op === 'item').map(step => step.item), JUNGLE_DISPENSERS.map(() => 'minecraft:arrow'));
+  assert.deepEqual(IGLOO_PRISONERS.map(entry => entry.type), ['minecraft:villager_v2', 'minecraft:zombie_villager_v2']);
+  assert.deepEqual(igloo.steps(instanceCentre(1), null, 1).filter(step => step.op === 'item').map(({ item, slot, data }) => [item, slot, data]), [['minecraft:splash_potion', 1, 34]], 'a splash potion of weakness to cure the zombie villager');
+  assert.equal(readCapture('desert_temple')([250, 52, 3962]), 'minecraft:stone_pressure_plate', 'the trap is the real one');
+  assert.equal(readCapture('igloo')([-6355, 63, 1355]), 'minecraft:trapdoor', 'the way down to the basement');
+  assert.equal(CAPTURED.desert_temple.brush, 'entities/desert_pyramid_brushable_block');
+  assert.equal(findExpedition('camp').title, 'Igloo');
 });
