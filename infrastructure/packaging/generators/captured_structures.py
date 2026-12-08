@@ -184,14 +184,30 @@ def structure(grid: dict, rules: dict) -> bytes:
         palette.append(Compound({"name": String("minecraft:water"), "states": Compound({"liquid_depth": Int(0)}), "version": Int(BLOCK_VERSION)}))
     first, second = [], []
     position_data = {}
+    ox, oy, oz = grid["origin"]
+    # Double chests (`chest_pairs`, in world coordinates): a script reads two chests side by side
+    # but not that they are one, so each half names its partner, in the file's own coordinates.
+    partners = {}
+    for lead, other in rules.get("chest_pairs", []):
+        partners[tuple(lead)] = (tuple(other), True)
+        partners[tuple(other)] = (tuple(lead), False)
     for flat, index in enumerate(grid["indices"]):
         name, states, waterlogged = parsed[index]
         first.append(Int(names[(name, json.dumps(states, sort_keys=True))]))
         second.append(Int(names[water_key] if waterlogged else -1))
         entity = block_entity(name, rules)
+        x, rest = divmod(flat, sy * sz)
+        y, z = divmod(rest, sz)
+        pair = partners.get((ox + x, oy + y, oz + z)) if name == "minecraft:chest" else None
+        if pair is not None:
+            (px, _, pz), lead = pair
+            if not (0 <= px - ox < sx and 0 <= pz - oz < sz):
+                raise ValueError(f"double chest at {(ox + x, oy + y, oz + z)} is split across structure files")
+            entity = Compound({
+                **(entity or {"id": String("Chest"), "Findable": Byte(0), "Items": List(Compound.TAG, [])}),
+                "pairlead": Byte(1 if lead else 0), "pairx": Int(px - ox), "pairz": Int(pz - oz),
+            })
         if entity is not None:
-            x, rest = divmod(flat, sy * sz)
-            y, z = divmod(rest, sz)
             position_data[str(flat)] = Compound({"block_entity_data": Compound({
                 **entity, "isMovable": Byte(1), "x": Int(x), "y": Int(y), "z": Int(z),
             })})

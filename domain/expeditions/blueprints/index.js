@@ -1,7 +1,7 @@
 // Which blueprint builds each expedition.
 import { amethystGeode, trailRuins, trialChamber } from './underground.js';
 import { dungeon } from './dungeon.js';
-import { desertTemple, igloo, jungleTemple, mineshaft, monument, ruinedPortal, shipwreck, stronghold } from './copies.js';
+import { desertTemple, igloo, jungleTemple, mansion, mineshaft, monument, ruinedPortal, shipwreck, stronghold } from './copies.js';
 import { pillagerOutpost } from './outpost.js';
 import { village } from './village.js';
 
@@ -20,6 +20,7 @@ export const BLUEPRINTS = Object.freeze({
   desert_temple: desertTemple,
   jungle_temple: jungleTemple,
   monument,
+  mansion,
 });
 
 export function blueprintFor(expeditionId) {

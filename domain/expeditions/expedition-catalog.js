@@ -164,6 +164,12 @@ export const EXPEDITIONS = Object.freeze([
     lockedBlocks: NATURAL_GROUND,
     design: COPIED,
   }),
+  expedition('mansion', 'Woodland Mansion', BUILT, tierRank('master'), {
+    blurb: 'A real woodland mansion, copied from the game, deep in the dark forest: three floors of rooms on a cobblestone foundation, red-carpet halls, a storage room, and the allium room. Ten vindicators and two evokers keep it, and five chests hold its loot. Evokers summon vexes and drop a Totem of Undying.',
+    gateBlock: 'minecraft:dark_oak_planks', veil: 'minecraft:brown_stained_glass',
+    lockedBlocks: NATURAL_GROUND,
+    design: COPIED,
+  }),
   expedition('stronghold', 'Stronghold', BUILT, tierRank('master'), {
     blurb: 'A real stronghold, copied from the game: the End portal room with its silverfish spawner, a two-storey library with its chests, and the corridors between, with silverfish hiding in the bricks. Bring Eyes of Ender to open the End.',
     gateBlock: 'minecraft:stone_bricks', veil: 'minecraft:green_stained_glass',

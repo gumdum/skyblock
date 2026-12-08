@@ -175,7 +175,8 @@ test('Expedition Island: pads, arrival, the bridge, and a solid gate veil', () =
   assert.equal(gateSignText('desert_temple').replace(/§./g, ''), 'Desert Temple\nBuilder rank');
   assert.equal(gateSignText('jungle_temple').replace(/§./g, ''), 'Jungle Temple\nBuilder rank');
   assert.equal(gateSignText('monument'), 'Ocean Monument\nMaster rank');
-  assert.equal(gateSignText('mansion'), 'Mansion\nComing later');
+  assert.equal(gateSignText('mansion'), 'Woodland Mansion\nMaster rank');
+  assert.equal(gateSignText('ancient_city'), 'Ancient City\nComing later');
 });
 
 test('every blueprint stays inside its square and within Bedrock fill limits', () => {
@@ -865,7 +866,8 @@ test('every copy of the game\'s own structures: its reading, chests, mobs, arriv
     }
     for (const entry of spec.mobs ?? []) {
       assert.ok(inCrop(entry.at), `${id}: ${entry.type} inside the copy`);
-      assert.match(read(entry.at), fluid, `${id}: room for ${entry.type} at ${entry.at}`);
+      // A mob standing on a carpet is in the carpet's block (the mansion's illagers).
+      assert.match(read(entry.at), /^minecraft:(air|water|lava|flowing_water|.*_carpet)$/, `${id}: room for ${entry.type} at ${entry.at}`);
     }
     for (const [key, spots] of Object.entries(spec.spots ?? {})) {
       for (const spot of spots) {
@@ -929,4 +931,30 @@ test('the igloo, the temples, and the portal fill their containers from the game
   assert.equal(readCapture('igloo')([-6355, 63, 1355]), 'minecraft:trapdoor', 'the way down to the basement');
   assert.equal(CAPTURED.desert_temple.brush, 'entities/desert_pyramid_brushable_block');
   assert.equal(findExpedition('camp').title, 'Igloo');
+});
+
+test('the woodland mansion: its loot chests, the alliums and saplings, its illagers, and its double chests', async () => {
+  const { mansion, MANSION_LOOT_CHESTS, MANSION_ILLAGERS } = await import('./blueprints/copies.js');
+  const steps = mansion.steps(instanceCentre(1), null, 1);
+  assert.deepEqual(steps.filter(step => step.op === 'loot').map(step => step.table), Array(MANSION_LOOT_CHESTS.length).fill('chests/woodland_mansion'));
+  const items = steps.filter(step => step.op === 'item');
+  assert.equal(items.filter(step => step.item === 'minecraft:allium').reduce((sum, step) => sum + step.amount, 0), 8);
+  assert.deepEqual(items.filter(step => step.item === 'minecraft:dark_oak_sapling').map(step => step.amount), [9, 10, 9]);
+  assert.equal(new Set(items.map(step => `${step.at.x},${step.at.y},${step.at.z}:${step.slot}`)).size, items.length, 'one stack a slot');
+  const mobs = steps.filter(step => step.op === 'mob').map(step => step.type);
+  assert.equal(mobs.filter(type => type === 'minecraft:vindicator').length, 10);
+  assert.equal(mobs.filter(type => type === 'minecraft:evocation_illager').length, 2);
+  assert.equal(MANSION_ILLAGERS.length, 12);
+  // Every chest of the reading is a loot chest, the alliums, the saplings, or empty; the double
+  // chests are pairs of chests side by side that face the same way.
+  const read = readCapture('mansion');
+  const pairs = CAPTURED.mansion.chest_pairs;
+  assert.equal(pairs.length, 13);
+  for (const [lead, other] of pairs) {
+    assert.match(read(lead), /^minecraft:chest$/);
+    assert.match(read(other), /^minecraft:chest$/);
+    assert.equal(Math.abs(lead[0] - other[0]) + Math.abs(lead[2] - other[2]), 1, `${lead} and ${other} side by side`);
+  }
+  assert.equal(findExpedition('mansion').title, 'Woodland Mansion');
+  assert.equal(findExpedition('mansion').unlock.tier, 'master');
 });

@@ -57,7 +57,7 @@ Looking for goals with prizes? See [🏆 Challenges](challenges.md): 31 more.
 | Completionist | Finish all 31 challenges in one run | 🥇 Gold |
 | Iron Will | Rank Up the Master tier in Hardcore | 🥇 Gold |
 | Gatecrasher | Enter your first expedition | 🥉 Bronze |
-| Seen It All | Enter all 14 expeditions | 🥇 Gold |
+| Seen It All | Enter all 15 expeditions | 🥇 Gold |
 | Welcome Home | Take a villager home from the Village | 🥈 Silver |
 | Better Together | Join a team, or invite someone to yours | 🥉 Bronze |
 | Clean Slate *(secret)* | Begin a fresh run after Start Over or a Hardcore death | 🥉 Bronze |

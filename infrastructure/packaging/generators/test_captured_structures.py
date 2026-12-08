@@ -68,5 +68,25 @@ class CapturedStructuresTest(unittest.TestCase):
         self.assertTrue(all(entry["id"] == "BrushableBlock" and entry["LootTable"] == "loot_tables/entities/desert_pyramid_brushable_block.json" for entry in brushable))
 
 
+    def test_double_chests_name_each_other(self):
+        rules = gen.manifest()["mansion"]
+        grid = gen.crop(gen.read_grid(gen.CAPTURES / f"{rules['grid']}.grid"), rules["crop"])
+        found = {}
+        for suffix, part in gen.tiles(grid):
+            _, root = read_nbt(gen.structure(part, rules))
+            for entry in root["structure"]["palette"]["default"]["block_position_data"].values():
+                chest = entry["block_entity_data"]
+                if "pairx" in chest:
+                    found[(suffix, chest["x"], chest["y"], chest["z"])] = chest
+        self.assertEqual(len(found), 26)
+        leads = 0
+        for (suffix, x, y, z), chest in found.items():
+            self.assertEqual(chest["id"], "Chest")
+            partner = found[(suffix, chest["pairx"], y, chest["pairz"])]
+            self.assertEqual((partner["pairx"], partner["pairz"]), (x, z))
+            leads += chest["pairlead"]
+        self.assertEqual(leads, 13)
+
+
 if __name__ == "__main__":
     unittest.main()

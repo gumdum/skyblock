@@ -221,3 +221,37 @@ export const shipwreck = capturedBlueprint({
     ];
   },
 });
+
+// A woodland mansion in the dark forest: three floors of rooms on its cobblestone foundation, the
+// red-carpet halls, the storage room of empty double chests, the allium room, and the room of dark
+// oak saplings, with ten vindicators and two evokers where the game put them. Players arrive on
+// the cobblestone porch facing the front door; the exit arch stands at the porch's edge. Which of
+// its 35 chests hold loot was read on the throwaway by pulling from each with a hopper: five give
+// the mansion's own loot, one holds 8 alliums and one 28 dark oak saplings (both put back as read;
+// the slots they were in were not read), and the rest are empty, as in the game.
+export const MANSION_LOOT_CHESTS = Object.freeze([
+  [-8201, 97, 589], [-8200, 83, 619], [-8171, 105, 585], [-8171, 105, 597], [-8168, 92, 631],
+].map(Object.freeze));
+export const MANSION_ALLIUM_CHEST = Object.freeze([-8190, 86, 640]);
+export const MANSION_SAPLING_CHEST = Object.freeze([-8190, 78, 609]);
+export const MANSION_ILLAGERS = Object.freeze([
+  ['minecraft:vindicator', -8204.8, 86, 595.6], ['minecraft:vindicator', -8188.6, 78.1, 609.9],
+  ['minecraft:evocation_illager', -8186.2, 97.1, 603.9], ['minecraft:vindicator', -8175.3, 86, 607.6],
+  ['minecraft:evocation_illager', -8167.8, 86, 600.5], ['minecraft:vindicator', -8168.7, 78.1, 611.5],
+  ['minecraft:vindicator', -8195.5, 97.1, 621.3], ['minecraft:vindicator', -8175.7, 86, 616.6],
+  ['minecraft:vindicator', -8186.7, 78.1, 629.5], ['minecraft:vindicator', -8179.3, 97, 618.5],
+  ['minecraft:vindicator', -8192.8, 86.1, 639.6], ['minecraft:vindicator', -8196.7, 86.1, 642.5],
+].map(([type, x, y, z]) => Object.freeze({ at: Object.freeze([x, y, z]), type })));
+export const mansion = capturedBlueprint({
+  name: 'mansion',
+  capture: [-8179, 77, 620],
+  crop: { from: [-8222, 50, 568], to: [-8136, 112, 673] },
+  arrival: [-8175, 78, 657],
+  exitPad: [[-8176, 77, 659], [-8175, 77, 659], [-8174, 77, 659]],
+  containers: MANSION_LOOT_CHESTS.map(at => ({ at, table: 'chests/woodland_mansion' })),
+  items: [
+    ...Array.from({ length: 8 }, (_, slot) => ({ at: MANSION_ALLIUM_CHEST, item: 'minecraft:allium', amount: 1, slot })),
+    ...[9, 10, 9].map((amount, slot) => ({ at: MANSION_SAPLING_CHEST, item: 'minecraft:dark_oak_sapling', amount, slot })),
+  ],
+  mobs: MANSION_ILLAGERS,
+});

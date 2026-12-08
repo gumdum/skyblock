@@ -87,4 +87,4 @@ its own `gumdum_skyblock_<name>` add-on.
   (see [Achievements](achievements.md#-coming-in-a-later-release-36)).
 - `gumdum_skyblock_economy`: island coins, a shop, player trading, and an auction house.
 - A Skyblock-style Nether.
-- More expeditions: woodland mansion and ancient city.
+- One more expedition: the ancient city.

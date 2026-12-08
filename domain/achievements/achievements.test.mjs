@@ -173,11 +173,11 @@ test('generator facts: the first block earns Cobble Together, the first ore both
 
 test('Seen It All gathers different expeditions over time; Breaking New Ground counts only your own islands', () => {
   const ids = findAchievement('seen_it_all').rule.values;
-  assert.equal(ids.length, 14);
+  assert.equal(ids.length, 15);
   const entered = ids.map(expeditionId => ({ kind: Evidence.EXPEDITION, event: 'entered', expeditionId }));
   const almost = feed(fresh(), ...entered.slice(0, -1), entered[0], { kind: Evidence.EXPEDITION, event: 'treasure', expeditionId: ids.at(-1) });
   assert.ok(!hasEarned(almost.record, 'seen_it_all'));
-  assert.deepEqual(entryOf(almost.record, findAchievement('seen_it_all')).progress, { have: 13, need: 14 });
+  assert.deepEqual(entryOf(almost.record, findAchievement('seen_it_all')).progress, { have: 14, need: 15 });
   assert.ok(feed(almost.record, entered.at(-1)).earned.includes('seen_it_all'));
 
   const placed = Array.from({ length: 1000 }, (_, index) => ({ kind: Evidence.PLACE, block: M('dirt'), own: index % 2 === 0 }));

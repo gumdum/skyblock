@@ -52,6 +52,7 @@ coloured pad to see what it leads to and whether it is open for you.
 | 🌴 Jungle Temple | you rank up Builder | **the game's own** jungle temple on a jungle hillside. Down its stairs, tripwires fire dispensers of arrows at whoever walks into them, by one chest, and a puzzle of three levers with sticky pistons guards the other |
 | ⚔️ Trial Chamber | you rank up Builder | a real trial chamber deep down, with trial spawners and vaults: take the long stairway |
 | 🔱 Ocean Monument | you rank up Master | **the game's own** ocean monument on the sand of the sea floor, 22 blocks down, with the open sea round it: you arrive on a small deck on the surface. Three **elder guardians** keep it where the game put them (they give mining fatigue, as in the overworld), guardians keep coming while you are there (about one every 20 seconds, never within 24 blocks of you, up to 6), wet sponges fill its sponge rooms, and eight **gold blocks** sit in its core. Cod, squid, and dolphins swim the sea round it and come back while you are there. Bring water breathing |
+| 🏚️ Woodland Mansion | you rank up Master | **the game's own** woodland mansion deep in the dark forest: three floors of rooms on its cobblestone foundation, red-carpet halls, a storage room of empty double chests, the allium room, and a room of dark oak saplings. **Ten vindicators and two evokers** keep it where the game put them; evokers summon vexes and drop a **Totem of Undying**. Five chests hold the mansion's own loot. You arrive on the porch facing the front door |
 | 👁️ Stronghold | you rank up Master | **the game's own** stronghold deep in the deepslate: the End portal room with its twelve frames over the lava and its **silverfish spawner**, a two-storey **library** with its chests, and the corridors between, where silverfish hide in the bricks. You arrive in the portal room. Bring 12 Eyes of Ender to open the End |
 
 - A gate opens when you **Rank Up** its tier on the Challenges page: finish every
@@ -59,8 +60,7 @@ coloured pad to see what it leads to and whether it is open for you.
   Master 40). See [⭐ Rank Up](challenges.md#-rank-up).
 - Gates belong to your **current run**: a Hardcore restart closes them until you
   finish the challenges and rank up again.
-- More gates stand **barred with iron bars** for later releases:
-  woodland mansion and ancient city.
+- One more gate stands **barred with iron bars** for a later release: the ancient city.
 - The real **Nether** already has its fortresses and bastions, and the **End** has its
   End cities and gateways, so those need no gate.
 

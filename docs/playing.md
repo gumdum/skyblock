@@ -264,9 +264,10 @@ closes them again):
 | Jungle Temple | you rank up Builder | the game's own jungle temple: an arrow trap on a tripwire and a lever puzzle guarding the second chest |
 | Trial Chamber | you rank up Builder | a real trial chamber deep in stone, with trial spawners and vaults |
 | Ocean Monument | you rank up Master | the game's own ocean monument on the sea floor: three elder guardians, guardians that keep coming, wet sponges, and eight gold blocks in its core, with cod, squid, and dolphins in the sea round it. Bring water breathing |
+| Woodland Mansion | you rank up Master | the game's own woodland mansion in the dark forest: three floors of rooms, ten vindicators and two evokers (a Totem of Undying each), and five chests of loot |
 | Stronghold | you rank up Master | the game's own stronghold: the End portal room with its silverfish spawner, a two-storey library, and the corridors between: bring 12 Eyes of Ender to open the End |
 
-More gates stand barred for later: woodland mansion and ancient city. The real Nether already has its fortresses and bastions, and the End has
+One more gate stands barred for later: the ancient city. The real Nether already has its fortresses and bastions, and the End has
 its End cities and gateways, so those need no gate.
 
 ## Waypoints

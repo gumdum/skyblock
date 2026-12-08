@@ -1622,3 +1622,28 @@ main 0.1.10 in the Pack Stack, no warning or error, and Expedition Island rebuil
   night (`restedUntil`), and the rest of that night does not count again. A night the whole
   server sleeps through moves every sleeper on the same way. Phantoms are not mentioned:
   whether lying in bed without the night passing resets the phantom timer is unchecked.
+
+### Woodland Mansion (Gumdum asked for the next expedition, 2026-12-07; built in expeditions 0.14.0)
+
+- Gumdum: "what are the remaining expeditions to make? Lets start on the next one. Same as
+  the others. Find one in a throwaway world and copy it." Two gates were left: the woodland
+  mansion and the ancient city; the mansion is next in the gate plan (Master rank).
+- Read on the throwaway (Bedrock 1.26.66.1): of two mansions found, the one at -8168 648
+  (59 x 75, three floors, pure dark forest; the other stood half in a snowy pale garden),
+  with the forest round it: 87 x 63 x 106, two by two structure tiles. Its ground floor lands
+  at the square's height 64.
+- Which of its 35 chests hold loot cannot be read from a script (a loot chest is empty until
+  opened), so each was tested on the throwaway with a hopper under it: five gave the
+  mansion's loot (they get `chests/woodland_mansion`); one held 8 alliums and one 28 dark oak
+  saplings (both put back as read, the slots chosen); the other 28 are empty, as in the
+  game, 26 of them the storage room's 13 double chests. A double chest is two chests side by
+  side to a script; `chest_pairs` in captures.json names the pairs and the generator gives
+  each half its partner (`pairlead`, `pairx`, `pairz` in the file's coordinates). Placed on
+  the throwaway, every pair came out as one 54-slot chest.
+- Its ten vindicators and two evokers are placed where they stood, kept for good. No other
+  mobs spawn in it. Its ground is locked like the other copies'. Players arrive on the
+  cobblestone porch facing the front door; the exit arch's lodestones replace the porch's
+  edge slabs.
+- Placed and read back on the throwaway: 99.907% identical to the reading; the rest is the
+  game's own settling (grass under blocks turning to dirt, falling gravel, flowing water,
+  wall and stem connections).
