@@ -56,7 +56,8 @@ class CapturedStructuresTest(unittest.TestCase):
             for suffix, part in parts:
                 self.assertLessEqual(part["size"][0], gen.TILE, f"{name}{suffix}")
                 self.assertLessEqual(part["size"][2], gen.TILE, f"{name}{suffix}")
-        self.assertEqual(len(gen.tiles(gen.crop(gen.read_grid(gen.CAPTURES / "monument.grid"), gen.manifest()["monument"]["crop"]))), 4)
+        # 82 x 82 across in 20-wide tiles: 5 x 5 (one placed a tick, so none holds a tick for long).
+        self.assertEqual(len(gen.tiles(gen.crop(gen.read_grid(gen.CAPTURES / "monument.grid"), gen.manifest()["monument"]["crop"]))), 25)
 
     def test_leaves_never_decay_and_suspicious_sand_has_its_loot(self):
         self.assertTrue(gen.parse_key('minecraft:oak_leaves|{"persistent_bit":false,"update_bit":false}')[1]["persistent_bit"])

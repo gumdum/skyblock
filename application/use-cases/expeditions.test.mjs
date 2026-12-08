@@ -504,3 +504,46 @@ test('the server console can clear a player\'s copy so the team\'s next trip bui
   runBuilder();
   assert.equal(expeditions.enter({ playerId: 'ann', index: fresh.index, onGround: true }).bound, true);
 });
+
+// A fake world for the instance builder alone: areas load at once unless told not to.
+function builderWorld({ loads = true } = {}) {
+  let now = 0;
+  const applied = [];
+  const warnings = [];
+  const builder = createInstanceBuilder({
+    areaLoader: { request() {}, release() {}, isReady: () => loads },
+    blockWriter: { apply(step) { applied.push({ tick: now, step }); return WriteResult.OK; } },
+    ticker: { tick: () => now },
+    log: { info() {}, warn: text => warnings.push(text) },
+  });
+  return { builder, applied, warnings, advance() { now += 1; return builder.tick(); } };
+}
+
+test('the builder places one structure file a tick, so a big copy never holds a tick (2026-12-08 watchdog)', () => {
+  const world = builderWorld();
+  const bounds = { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } };
+  const structure = name => ({ op: 'structure', name, at: { x: 0, y: 0, z: 0 } });
+  const steps = [{ op: 'block', at: { x: 0, y: 0, z: 0 }, block: 'minecraft:stone' }, structure('a'), structure('b'), structure('c'), { op: 'block', at: { x: 1, y: 0, z: 0 }, block: 'minecraft:stone' }];
+  let done = false;
+  world.builder.enqueue({ key: 'instance:1', kind: 'build', tiles: [{ bounds, steps }], onDone: () => { done = true; } });
+  for (let tick = 0; tick < 20 && !done; tick += 1) {
+    world.advance();
+  }
+  assert.equal(done, true);
+  const ticksOf = name => world.applied.filter(entry => entry.step.name === name).map(entry => entry.tick);
+  const [a, b, c] = ['a', 'b', 'c'].map(name => ticksOf(name)[0]);
+  assert.ok(a < b && b < c, `each structure in its own tick (${a}, ${b}, ${c})`);
+});
+
+test('Expedition Island waits through ten load attempts before giving up; a copy gives up after three', () => {
+  for (const [kind, attempts] of [['island', 10], ['build', 3]]) {
+    const world = builderWorld({ loads: false });
+    let failed = false;
+    world.builder.enqueue({ key: kind, kind, tiles: [{ bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } }, steps: [] }], onFailed: () => { failed = true; } });
+    for (let tick = 0; tick < 20000 && !failed; tick += 1) {
+      world.advance();
+    }
+    assert.equal(failed, true, `${kind} gives up in the end`);
+    assert.equal(world.warnings.length, attempts, `${kind}: ${world.warnings.length} attempts`);
+  }
+});

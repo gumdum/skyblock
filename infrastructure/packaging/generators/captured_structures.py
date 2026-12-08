@@ -44,7 +44,7 @@ from expedition_structures import BLOCK_VERSION, OUT_DIR, ROOT, Byte, Compound, 
 CAPTURES = ROOT / "infrastructure/packaging/captures"
 PREFIX = "capture_"
 # Must match domain/expeditions/blueprints/captured.js (CAPTURE_TILE).
-TILE = 64
+TILE = 20
 # The size of the little mob spinning in a spawner: (width, height).
 SPAWNER_DISPLAY = {"silverfish": (0.4, 0.3), "cave_spider": (0.7, 0.5)}
 

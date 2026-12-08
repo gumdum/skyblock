@@ -17,8 +17,13 @@ const freezeSpot = spot => Object.freeze([...spot]);
 
 // The largest structure file across: a bigger reading is cut into tiles of at most this, i along x
 // and j along z, named capture_<name>_<i>_<j> (infrastructure/packaging/generators/
-// captured_structures.py makes them the same way).
-export const CAPTURE_TILE = 64;
+// captured_structures.py makes them the same way). The builder places one tile a tick, so a tile
+// must place well inside the script watchdog: on BDS 1.26.70 four 64-wide Shipwreck tiles
+// (536,000 blocks, mostly water) took 27 seconds in one tick and the server shut down
+// (2026-12-08). A 20-wide tile is at most 20 x 20 x the reading's height (the Shipwreck's
+// about 23,000 blocks). 16 and 24 would cut a Mansion double chest in two; the generator
+// refuses any size that splits one.
+export const CAPTURE_TILE = 20;
 
 // The structure files of a reading and where each goes, relative to the crop's low corner.
 export function captureTiles(name, crop) {

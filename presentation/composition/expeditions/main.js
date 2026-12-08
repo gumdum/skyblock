@@ -53,6 +53,17 @@ const VILLAGER_AREA_NAME = 'skyblock_villagers';
 const UPKEEP_TICKS = 100;
 const WARNING_COOLDOWN_TICKS = 100;
 const OVERWORLD = 'minecraft:overworld';
+// The lobby's chunks (the main add-on's lobby area, -16..15 on x and z) and how long the builder
+// waits for them after a start before building anyway (5 minutes).
+const SPAWN_CHUNK_PROBES = Object.freeze([[-16, -16], [-16, 0], [0, -16], [0, 0]].map(([x, z]) => Object.freeze({ x, y: 63, z })));
+const SPAWN_WAIT_TICKS = 6000;
+function spawnChunksLoaded(dimension) {
+  try {
+    return SPAWN_CHUNK_PROBES.every(point => dimension.isChunkLoaded(point));
+  } catch {
+    return false;
+  }
+}
 // scriptevent skyblock_expeditions:test <expedition id>   and   scriptevent skyblock_expeditions:end
 // scriptevent skyblock_expeditions:clear <owner name>|<expedition id>   (server console only: clears
 // a player's copy and frees everyone bound to it, so their next trip builds a fresh one)
@@ -316,7 +327,21 @@ function start() {
   }, PAD_CHECK_TICKS);
 
   // ---- building, clearing, and upkeep ----------------------------------------------------------
+  // After a start the builder waits for the lobby round spawn to load. On BDS 1.26.70 the lobby's
+  // area and this add-on's work area (Expedition Island overlaps it) never finished loading while
+  // both were asked for; each loaded within a second once the other let go (throwaway server,
+  // 2026-12-08). Gives up waiting after SPAWN_WAIT_TICKS.
+  let spawnLoaded = false;
+  let waitedTicks = 0;
   system.runInterval(() => {
+    if (!spawnLoaded) {
+      waitedTicks += 1;
+      spawnLoaded = waitedTicks >= SPAWN_WAIT_TICKS || spawnChunksLoaded(overworld);
+      if (!spawnLoaded) {
+        return;
+      }
+      log.info(`Building starts ${(waitedTicks / 20).toFixed(1)} seconds after start, the lobby loaded.`);
+    }
     try {
       builder.tick();
     } catch (error) {

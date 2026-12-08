@@ -17,14 +17,24 @@ import { requirePorts, WriteResult } from '../../ports/ports.js';
 export const STEP_BUDGET = 48;
 export const LOAD_TIMEOUT_TICKS = 600;
 export const RELOAD_AFTER_TICKS = 100;
+// Load attempts before a job gives up. Expedition Island waits longer: on BDS 1.26.70 the area
+// round spawn takes about 100 seconds to load after a start, past three 30-second attempts, so
+// the island rebuild gave up at every start (2026-12-08). A failed island rebuild is tried again
+// only at the next start.
+export const MAX_ATTEMPTS = Object.freeze({ island: 10, build: 3, clear: 3 });
 const FILL_COST_BLOCKS = 4096;
 
 export const JobKind = Object.freeze({ ISLAND: 'island', BUILD: 'build', CLEAR: 'clear' });
 const PRIORITY = { [JobKind.ISLAND]: 0, [JobKind.BUILD]: 1, [JobKind.CLEAR]: 2 };
 
-function costOf(step) {
+// A structure file is placed in one call that can take a large share of a tick (see
+// CAPTURE_TILE in the captured blueprints), so it ends the tick's writing: one per tick.
+function costOf(step, stepBudget) {
+  if (step.op === 'structure') {
+    return stepBudget;
+  }
   if (step.op !== 'fill' && step.op !== 'replace') {
-    return step.op === 'jigsaw' || step.op === 'sweep' || step.op === 'structure' || step.op === 'sign' ? 8 : 1;
+    return step.op === 'jigsaw' || step.op === 'sweep' || step.op === 'sign' ? 8 : 1;
   }
   const volume = ['x', 'y', 'z'].reduce((total, axis) => total * (Math.abs(step.to[axis] - step.from[axis]) + 1), 1);
   return Math.max(1, Math.ceil(volume / FILL_COST_BLOCKS));
@@ -93,7 +103,7 @@ export function createInstanceBuilder(ports, { stepBudget = STEP_BUDGET } = {}) 
         if (clock.tick() - job.waitingSince > LOAD_TIMEOUT_TICKS) {
           job.attempts += 1;
           log.warn(`Expedition job ${job.key}: area ${JSON.stringify(tile.bounds)} did not load (attempt ${job.attempts}).`);
-          if (job.attempts >= 3) {
+          if (job.attempts >= (MAX_ATTEMPTS[job.kind] ?? 3)) {
             const failed = job;
             areaLoader.release();
             job = null;
@@ -123,7 +133,7 @@ export function createInstanceBuilder(ports, { stepBudget = STEP_BUDGET } = {}) 
         job.onBounds(outcome.bounds);
       }
       job.stepIndex += 1;
-      spent += costOf(step);
+      spent += costOf(step, stepBudget);
     }
     if (job.stepIndex < tile.steps.length) {
       return 'writing';
