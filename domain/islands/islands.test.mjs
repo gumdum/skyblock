@@ -330,7 +330,7 @@ test('layout 3 adds Ice Caves around layout 2 without moving an island, keeping 
   }
 });
 
-test('the Ice Caves island: packed ice and calcite ground, crystals only on packed ice, water under brittle ice, snow, icicles, blue ice, deepslate', () => {
+test('the Ice Caves island: packed ice and calcite ground, crystals only on packed ice, water under brittle ice, snow blocks, icicles, blue ice, deepslate', () => {
   let crusted = 0;
   for (let seed = 1; seed <= 60; seed += 1) {
     const island = layoutArchipelago(seed * 7, 3).find(candidate => candidate.id === 'ice_caves');
@@ -338,7 +338,7 @@ test('the Ice Caves island: packed ice and calcite ground, crystals only on pack
     const world = voxels(blueprint);
     const blocks = new Set(world.values());
     assert.ok(blocks.has('minecraft:packed_ice') && blocks.has('minecraft:calcite'), `seed ${seed}`);
-    assert.ok(blocks.has('minecraft:snow_layer'), `seed ${seed} snow`);
+    assert.ok(blocks.has('minecraft:snow') && !blocks.has('minecraft:snow_layer'), `seed ${seed} snow blocks, no layers`);
     let crystals = 0;
     for (const [at, block] of world) {
       const [x, y, z] = at.split(',').map(Number);

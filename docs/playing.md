@@ -343,7 +343,7 @@ out, 70 to 190 blocks away. Every gap is at least 25 blocks: you have to bridge 
 | Beach, Stony Peaks | Sand, water, sugar cane, clay, turtles, cod and salmon; iron, coal, copper, lapis, emerald, a diamond, goats |
 | Lush Caves, Dripstone Caves | Moss, azalea, dripleaf, axolotls; dripstone, copper, iron, lava |
 | Sulfur Caves | Sulfur and cinnabar ground, sulfur spikes, a spring with a geyser that erupts now and then and throws you up into the air, sulfur cubes kept in by a tall cinnabar wall round the edge (break a gap to bridge out) |
-| Ice Caves | Packed ice and calcite ground, glowing ice crystals, icicles hanging underneath (they can drop when the light is bright), snow, some blue ice (feed it to a sulfur cube to freeze water), a crevasse of water under brittle ice that cracks when you stand on it, deepslate, and pockets of deepslate and stone with iron, coal and copper. Frostbites and strays come in the dark; frostbites drop the ice balls that brew a Potion of Freezing |
+| Ice Caves | Packed ice and calcite ground, glowing ice crystals, icicles hanging underneath (they can drop when the light is bright, and they grow), patches of snow, some blue ice (feed it to a sulfur cube to freeze water), a crevasse of water under brittle ice that cracks when you stand on it, deepslate, and pockets of deepslate and stone with iron, coal and copper. Frostbites and strays come in the dark; frostbites drop the ice balls that brew a Potion of Freezing |
 
 Every sapling type, water, lava, ice, sand, iron, and sugar cane is guaranteed
 somewhere in every player's islands. Ice Caves is the newest island (main 0.1.26) and Sulfur

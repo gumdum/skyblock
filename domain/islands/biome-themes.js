@@ -260,7 +260,7 @@ export const BIOME_THEMES = Object.freeze([
   // include the mobs and whatnot on the biome like we do on the others"). Ice Caves
   // (minecraft:ice_caves, Bedrock 1.26.70). The ground is the biome's own, as Mojang's surface
   // builder lays it: bands of packed ice and calcite. Glowing ice crystals stand on the packed
-  // ice only, as the game places them; snow lies about; a crevasse holds water under a crust of
+  // ice only, as the game places them; patches of snow; a crevasse holds water under a crust of
   // brittle ice; icicles hang from the packed ice under the island. Some blue ice lies in the
   // ground: fed to a sulfur cube it freezes water, and with water it makes brittle ice (Gumdum:
   // "read the features too"). Its mob is the frostbite, a monster that comes in the dark
@@ -273,9 +273,11 @@ export const BIOME_THEMES = Object.freeze([
     surfaceMix: [{ block: M('packed_ice'), weight: 6 }, { block: M('calcite'), weight: 4 }, { block: M('blue_ice'), weight: 1 }],
     pools: [{ liquid: M('water'), size: [3, 5], rim: M('packed_ice'), crust: M('brittle_ice') }],
     trees: [],
+    // Snow blocks, not snow layers: layers melt away in this world's daylight (Snowy Tundra lost
+    // 257 of 258 on a throwaway with fast ticks, 2026-12-08) and snow blocks do not.
+    patches: [{ block: M('snow'), count: [8, 12] }],
     scatter: [
       { blocks: [M('ice_crystal')], density: 0.08, on: [M('packed_ice')], min: 2 },
-      { blocks: [M('snow_layer')], density: 0.18 },
     ],
     hanging: { block: M('icicle'), density: 0.12 },
     // "Ores generate embedded in pockets of Stone and Deepslate" (Bedrock 26.70 changelog), and
@@ -290,7 +292,7 @@ export const BIOME_THEMES = Object.freeze([
       ],
     },
     mobs: [],
-    provides: ['packed_ice', 'calcite', 'blue_ice', 'ice_crystal', 'brittle_ice', 'icicle', 'deepslate', 'iron', 'coal', 'copper', 'water'],
+    provides: ['packed_ice', 'calcite', 'blue_ice', 'snow', 'ice_crystal', 'brittle_ice', 'icicle', 'deepslate', 'iron', 'coal', 'copper', 'water'],
   },
 ]);
 
