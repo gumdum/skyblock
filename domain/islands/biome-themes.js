@@ -231,22 +231,27 @@ export const BIOME_THEMES = Object.freeze([
     ores: [{ block: M('copper_ore'), count: [6, 9], exposed: 2 }, { block: M('iron_ore'), count: [4, 6], exposed: 1 }],
     pools: [{ liquid: M('lava'), size: [1, 1], rim: M('stone') }],
     trees: [],
-    scatter: [{ blocks: [M('pointed_dripstone')], density: 0.08 }],
+    // Standing (hanging false): the block's default is a tip hanging from a ceiling, and without
+    // it the spikes stood upside down (found on a throwaway, 2026-12-08).
+    scatter: [{ blocks: [M('pointed_dripstone')], density: 0.08, states: { hanging: false } }],
     mobs: [],
     provides: ['lava', 'copper', 'iron', 'dripstone'],
   },
   // Gumdum, 2026-12-08: "A, full island" (Chaos Cubed, part of Bedrock since 1.26.30). The ground
   // is the biome's own: sulfur and cinnabar, as Mojang's surface builder lays them, over stone.
   // A spring sits over a geyser (magma under potent sulfur under the water, which erupts now and
-  // then), with sulfur spikes around it and sulfur cubes. It is part of layout 2, so archipelagos
-  // laid out before it keep their 21 islands exactly where they are.
+  // then), with sulfur spikes around it and sulfur cubes, inside a cinnabar wall (main 0.1.24).
+  // It is part of layout 2, so archipelagos laid out before it keep their 21 islands exactly where
+  // they are.
   {
     id: 'sulfur_caves', name: 'Sulfur Caves', ring: 'any', radius: [8, 11], depth: 1.0, layout: 2,
     surface: M('sulfur'), subsurface: M('cinnabar'), core: M('stone'),
     surfaceMix: [{ block: M('sulfur'), weight: 4 }, { block: M('cinnabar'), weight: 3 }, { block: M('stone'), weight: 1 }],
     pools: [{ liquid: M('water'), size: [3, 5], rim: M('cinnabar'), geyser: true }],
     trees: [],
-    scatter: [{ blocks: [M('sulfur_spike')], density: 0.08 }],
+    scatter: [{ blocks: [M('sulfur_spike')], density: 0.08, states: { hanging: false } }],
+    // Sulfur cubes hop off a bare edge; a cinnabar wall round the island keeps them on it.
+    rim: { block: M('cinnabar_wall') },
     mobs: [{ type: M('sulfur_cube'), count: [2, 3] }],
     provides: ['sulfur', 'cinnabar', 'potent_sulfur', 'water'],
   },

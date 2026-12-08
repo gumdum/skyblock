@@ -59,6 +59,11 @@ export function createBlockWriter({ dimension, BlockVolume, BlockPermutation = n
         }
         return guard(step.from, () => dimension.fillBlocks(new BlockVolume(step.from, step.to), step.block, { blockFilter: { includeTypes: [...step.only] } }), `${step.block} over ${step.only.join(', ')}`);
       case 'block':
+        // With states (a standing spike, a wall's connections) the block goes in as that exact
+        // permutation; without BlockPermutation it falls back to the plain block.
+        if (step.states && BlockPermutation) {
+          return guard(step.at, () => dimension.setBlockPermutation(step.at, BlockPermutation.resolve(step.block, step.states)), step.block);
+        }
         return guard(step.at, () => dimension.setBlockType(step.at, step.block), step.block);
       case 'feature':
         return guard(step.at, () => {

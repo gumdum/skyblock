@@ -3,7 +3,7 @@
 //
 // Step shapes:
 //   { op: 'fill', from: {x,y,z}, to: {x,y,z}, block }
-//   { op: 'block', at: {x,y,z}, block }
+//   { op: 'block', at: {x,y,z}, block, states? }   (states: block states, e.g. a wall's connections)
 //   { op: 'feature', at: {x,y,z}, name, fallbackBlock }
 //   { op: 'entity', at: {x,y,z}, type, event? }   (event: the spawn event, e.g. a frog's colour)
 //   { op: 'standing_sign', at: {x,y,z}, block, direction, text }   (direction: ground_sign_direction,
@@ -39,6 +39,8 @@ const SIGN_DISTANCE = [2, 3.3];
 
 const key = (x, z) => `${x},${z}`;
 const NEIGHBOURS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const ALL_NEIGHBOURS = [...NEIGHBOURS, [1, 1], [1, -1], [-1, 1], [-1, -1]];
+const WALL_SIDES = [['wall_connection_type_east', 1, 0], ['wall_connection_type_west', -1, 0], ['wall_connection_type_south', 0, 1], ['wall_connection_type_north', 0, -1]];
 
 function chooseSurface(theme, random) {
   return theme.surfaceMix ? random.weighted(theme.surfaceMix).block : theme.surface;
@@ -221,6 +223,32 @@ export function buildIslandBlueprint({ archipelagoCenter, island }) {
     }
   }
 
+  // A wall round the edge (Sulfur Caves; Gumdum, 2026-12-08: "A, wall"). Sulfur cubes bounce
+  // about without minding ledges, and without it they hop off into the void within a minute.
+  // Every edge column (one missing any neighbour, diagonals too, so the ring has no diagonal
+  // gaps) gets a wall reaching a block above its highest neighbour: a wall stands 1.5 blocks
+  // above the ground beside it, too high for a mob to jump. Walls join their ring neighbours.
+  if (theme.rim) {
+    const rim = [...columns.values()].filter(column => ALL_NEIGHBOURS.some(([dx, dz]) => !columns.has(key(column.x + dx, column.z + dz))));
+    const wallTop = new Map();
+    for (const column of rim) {
+      const tops = ALL_NEIGHBOURS.map(([dx, dz]) => columns.get(key(column.x + dx, column.z + dz))).filter(Boolean)
+        .map(neighbour => (neighbour.pool ? neighbour.pool.level : neighbour.top));
+      wallTop.set(key(column.x, column.z), Math.max(column.top, ...tops) + 1);
+      occupied.add(key(column.x, column.z));
+    }
+    const wallAt = (x, y, z) => wallTop.has(key(x, z)) && y > columns.get(key(x, z)).top && y <= wallTop.get(key(x, z));
+    for (const column of rim) {
+      for (let y = column.top + 1; y <= wallTop.get(key(column.x, column.z)); y += 1) {
+        const states = { wall_post_bit: true };
+        for (const [name, dx, dz] of WALL_SIDES) {
+          states[name] = wallAt(column.x + dx, y, column.z + dz) ? 'short' : 'none';
+        }
+        steps.push({ op: 'block', at: { x: column.x, y, z: column.z }, block: theme.rim.block, states });
+      }
+    }
+  }
+
   // Trees keep their footprint inside the island and away from liquid and each other.
   const trees = [];
   for (const tree of theme.trees ?? []) {
@@ -325,7 +353,7 @@ export function buildIslandBlueprint({ archipelagoCenter, island }) {
       if (scatter.spaced && NEIGHBOURS.some(([dx, dz]) => occupied.has(key(column.x + dx, column.z + dz)))) {
         continue;
       }
-      steps.push({ op: 'block', at: { x: column.x, y: column.top + 1, z: column.z }, block: random.pick(scatter.blocks) });
+      steps.push({ op: 'block', at: { x: column.x, y: column.top + 1, z: column.z }, block: random.pick(scatter.blocks), ...(scatter.states ? { states: { ...scatter.states } } : {}) });
       occupied.add(cell);
     }
   }

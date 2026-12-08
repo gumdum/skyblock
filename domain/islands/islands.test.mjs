@@ -306,3 +306,66 @@ test('the Sulfur Caves island: sulfur and cinnabar ground, a geyser under its sp
   }
   assert.ok(geysers >= 50, `most springs get a geyser (${geysers} of 60)`);
 });
+
+test('the Sulfur Caves wall closes the whole edge, stands 1.5 blocks over the ground beside it, and joins up', () => {
+  for (let seed = 1; seed <= 60; seed += 1) {
+    const island = layoutArchipelago(seed * 11, 2).find(candidate => candidate.id === 'sulfur_caves');
+    const blueprint = buildIslandBlueprint({ archipelagoCenter: CENTRE, island });
+    const walls = blueprint.steps.filter(step => step.block === 'minecraft:cinnabar_wall');
+    const world = voxels(blueprint);
+    const wallAt = (x, y, z) => world.get(`${x},${y},${z}`) === 'minecraft:cinnabar_wall';
+    const top = new Map();
+    for (const [at, block] of world) {
+      const [x, y, z] = at.split(',').map(Number);
+      if (block !== 'minecraft:cinnabar_wall' && !NON_SOLID.has(block) && !block.includes('spike')) {
+        top.set(`${x},${z}`, Math.max(top.get(`${x},${z}`) ?? -Infinity, y));
+      }
+    }
+    const ground = (x, z) => top.get(`${x},${z}`);
+    const highestWall = new Map();
+    for (const wall of walls) {
+      const cell = `${wall.at.x},${wall.at.z}`;
+      highestWall.set(cell, Math.max(highestWall.get(cell) ?? -Infinity, wall.at.y));
+      for (const [name, dx, dz] of [['wall_connection_type_east', 1, 0], ['wall_connection_type_west', -1, 0], ['wall_connection_type_south', 0, 1], ['wall_connection_type_north', 0, -1]]) {
+        assert.equal(wall.states[name], wallAt(wall.at.x + dx, wall.at.y, wall.at.z + dz) ? 'short' : 'none');
+      }
+    }
+    // Every column with ground: either a wall column, or every neighbour (diagonals too) has ground.
+    for (const cell of top.keys()) {
+      const [x, z] = cell.split(',').map(Number);
+      const edge = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].some(([dx, dz]) => ground(x + dx, z + dz) === undefined);
+      if (edge) {
+        assert.ok(highestWall.has(cell), `seed ${seed}: edge column ${cell} has no wall`);
+      }
+    }
+    // No ground next to a wall column is within 1 block of the wall's top (a wall stands 1.5).
+    for (const [cell, wallTop] of highestWall) {
+      const [x, z] = cell.split(',').map(Number);
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const beside = ground(x + dx, z + dz);
+        if (beside !== undefined && !highestWall.has(`${x + dx},${z + dz}`)) {
+          assert.ok(wallTop >= beside + 1, `seed ${seed}: wall at ${cell} top ${wallTop}, ground beside ${beside}`);
+        }
+      }
+    }
+    for (const step of blueprint.steps.filter(candidate => candidate.op === 'entity')) {
+      assert.ok(!highestWall.has(`${Math.floor(step.at.x)},${Math.floor(step.at.z)}`), 'no cube starts on the wall');
+    }
+  }
+});
+
+test('sulfur spikes and pointed dripstone are written standing, not hanging', () => {
+  for (const themeId of ['sulfur_caves', 'dripstone_caves']) {
+    let spikes = 0;
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const island = layoutArchipelago(seed * 13, 2).find(candidate => candidate.id === themeId);
+      for (const step of buildIslandBlueprint({ archipelagoCenter: CENTRE, island }).steps) {
+        if (step.block === 'minecraft:sulfur_spike' || step.block === 'minecraft:pointed_dripstone') {
+          assert.deepEqual(step.states, { hanging: false });
+          spikes += 1;
+        }
+      }
+    }
+    assert.ok(spikes > 20, `${themeId} has spikes`);
+  }
+});
