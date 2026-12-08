@@ -19,11 +19,12 @@
    there automatically, and it becomes your respawn point.
 3. Over the next few minutes, 22 biome islands appear around you, closest first.
 
-Your home island has one oak tree, a welcome sign ("Welcome to Gumdum.com Skyblock!"), and a
-chest beside it with a bucket of lava and a block of ice: break the ice on the ground for water,
-and you have the two halves of a cobblestone generator. That is all; everything else is out
-there, so bridge to it. (Islands built before main 0.1.16 have no sign; before 0.13.0, a second
-sign instead of the chest.)
+Your home island has one oak tree, a welcome sign ("Welcome to Gumdum.com Skyblock!"), a sign
+beside it ("Add GumdumSkyblock as friend", main 0.1.23), and a chest with a bucket of lava and
+a block of ice: break the ice on the ground for water, and you have the two halves of a
+cobblestone generator. That is all; everything else is out there, so bridge to it. (Islands
+built before main 0.1.16 have no sign; before 0.13.0, a second sign instead of the chest;
+before 0.1.23, no friend sign.)
 
 ## Survival and Hardcore
 

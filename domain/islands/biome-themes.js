@@ -22,7 +22,9 @@ export const HOME_THEME = Object.freeze({
   // water and lava bridge out to an island!") gave way the same day to a chest beside it: "give
   // new runs a chest on the island ... put in a single bucket with lava in it and 1 block of ice
   // so that they can create a cobble generator" (the ice, broken over ground, leaves water).
-  signs: Object.freeze(['Welcome to\nGumdum.com\nSkyblock!']),
+  // Gumdum, 2026-12-08: "add another sign ... next to the gumdum.com one. Add GumdumSkyblock as
+  // friend" (the server's friend account, the way into the server from a console).
+  signs: Object.freeze(['Welcome to\nGumdum.com\nSkyblock!', 'Add\nGumdumSkyblock\nas friend']),
   chest: Object.freeze([
     Object.freeze({ item: M('lava_bucket'), amount: 1 }),
     Object.freeze({ item: M('ice'), amount: 1 }),

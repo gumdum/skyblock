@@ -105,10 +105,11 @@ test('home spawn stands on ground, in open air, beside exactly one oak', () => {
   }
 });
 
-test('a new home island has its welcome sign and the starter chest side by side near the spawn, facing it; biome islands have neither', () => {
+test('a new home island has its welcome sign, the friend sign, and the starter chest in a row near the spawn, facing it; biome islands have none', () => {
   // Gumdum, 2026-12-07: "Welcome to Gumdum.com Skyblock!", and then "give new runs a chest on the
   // island, remove the sign that says to bridge out to get lava and water ... in the chest put in a
   // single bucket with lava in it and 1 block of ice so that they can create a cobble generator".
+  // Gumdum, 2026-12-08: "add another sign ... next to the gumdum.com one. Add GumdumSkyblock as friend".
   assert.deepEqual([0, 4, 8, 12].map(d => d), [signDirectionFacing(0, 1), signDirectionFacing(-1, 0), signDirectionFacing(0, -1), signDirectionFacing(1, 0)]);
   assert.deepEqual(HOME_THEME.chest.map(entry => ({ ...entry })), [{ item: 'minecraft:lava_bucket', amount: 1 }, { item: 'minecraft:ice', amount: 1 }]);
   const FACING = { north: { x: 0, z: -1 }, south: { x: 0, z: 1 }, east: { x: 1, z: 0 }, west: { x: -1, z: 0 } };
@@ -117,18 +118,25 @@ test('a new home island has its welcome sign and the starter chest side by side 
     const blueprint = buildIslandBlueprint({ archipelagoCenter: CENTRE, island: home });
     const signs = blueprint.steps.filter(step => step.op === 'standing_sign');
     const chests = blueprint.steps.filter(step => step.op === 'chest');
-    assert.equal(signs.length, 1, `seed ${seed}: one welcome sign`);
+    assert.equal(signs.length, 2, `seed ${seed}: the welcome and friend signs`);
     assert.equal(chests.length, 1, `seed ${seed}: one starter chest`);
-    const [sign] = signs;
+    const [sign, friend] = signs;
     const [chest] = chests;
     assert.ok(sign.text.includes('Gumdum.com') && !blueprint.steps.some(step => step.text?.includes('bridge out')));
+    assert.equal(friend.text, 'Add\nGumdumSkyblock\nas friend');
+    assert.ok(friend.text.split('\n').every(line => line.length <= 15), 'each line fits on a sign');
     assert.deepEqual(chest.items, HOME_THEME.chest.map(entry => ({ ...entry })));
-    const [left, right] = [sign.at, chest.at];
-    assert.equal(Math.abs(left.x - right.x) + Math.abs(left.z - right.z), 1, `seed ${seed}: side by side`);
+    const [left, middle, right] = [sign.at, friend.at, chest.at];
+    const step = { x: middle.x - left.x, z: middle.z - left.z };
+    assert.equal(Math.abs(step.x) + Math.abs(step.z), 1, `seed ${seed}: side by side`);
+    assert.deepEqual({ x: right.x - middle.x, z: right.z - middle.z }, step, `seed ${seed}: one straight row`);
+    assert.equal(left.y, middle.y);
     assert.equal(left.y, right.y);
+    assert.equal(friend.direction, sign.direction, `seed ${seed}: both signs face the same way`);
+    assert.equal(friend.block, sign.block);
     const world = voxels(blueprint);
     const centre = blueprint.centre;
-    for (const at of [sign.at, chest.at]) {
+    for (const at of [sign.at, friend.at, chest.at]) {
       assert.ok(Math.hypot(at.x - centre.x, at.z - centre.z) >= 2, `seed ${seed}: not on the spawn`);
       assert.ok(world.get(`${at.x},${at.y - 1},${at.z}`), `seed ${seed}: stands on ground`);
       assert.equal(world.get(`${at.x},${at.y},${at.z}`), undefined, `seed ${seed}: nothing else in its block`);
@@ -145,9 +153,10 @@ test('a new home island has its welcome sign and the starter chest side by side 
     assert.ok(chestFacing, `seed ${seed}: chest facing ${chest.facing}`);
     assert.ok(chestFacing.x * toSpawn(chest.at).x + chestFacing.z * toSpawn(chest.at).z > 0, `seed ${seed}: chest faces the spawn`);
     assert.ok(Math.abs(signFacing.x - chestFacing.x) < 1e-9 && Math.abs(signFacing.z - chestFacing.z) < 1e-9, `seed ${seed}: same way`);
-    // Read left to right from the centre: the sign on the viewer's left, the chest on the right.
+    // Read left to right from the centre: the welcome sign on the viewer's left, then the friend
+    // sign, the chest on the right.
     const out = { x: -chestFacing.x, z: -chestFacing.z };
-    assert.deepEqual({ x: right.x - left.x, z: right.z - left.z }, { x: -out.z + 0, z: out.x + 0 }, `seed ${seed}: left to right`);
+    assert.deepEqual(step, { x: -out.z + 0, z: out.x + 0 }, `seed ${seed}: left to right`);
   }
   for (const island of layoutArchipelago(99).slice(1)) {
     const blueprint = buildIslandBlueprint({ archipelagoCenter: CENTRE, island });
