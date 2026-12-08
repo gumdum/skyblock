@@ -127,7 +127,9 @@ without it.
 
 The main add-on sets `playerssleepingpercentage` to 100 at every start, so each
 player sleeps for themselves (see [Sleeping](playing.md#sleeping)). Changing the rule
-from the console lasts only until the next start.
+from the console lasts only until the next start. The main resource pack replaces the
+vanilla `chat.type.sleeping` and `multiplayer.playersSleeping` lines (`texts/`, English
+only) so they no longer ask everyone to sleep at once.
 
 ### Manual install (no Python)
 

@@ -408,6 +408,11 @@ A message says it is still night on the server, and monsters still roam it. If
 everyone is asleep, the game skips the night as usual and everyone who slept moves on
 to their next day.
 
+Minecraft's own lines asking everyone to sleep at the same time are replaced (main
+0.1.20, for English clients): chat says "*name* went to bed. Everyone sleeps for
+themselves here: no need to wait for the others.", and the bed screen says "Sleeping:
+you'll wake to a new day of your own".
+
 ## Tips
 
 - Plant every sapling. Never fell your last tree.
