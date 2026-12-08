@@ -304,7 +304,14 @@ test('island build plans made before Ice Caves are unchanged (every layout 2 isl
   const hash = createHash('sha256');
   for (const seed of [5, 17, 4242]) {
     for (const island of layoutArchipelago(seed, 2)) {
-      hash.update(JSON.stringify(buildIslandBlueprint({ archipelagoCenter: CENTRE, island })));
+      const blueprint = buildIslandBlueprint({ archipelagoCenter: CENTRE, island });
+      // Stony Peaks' deepslate layers (main 0.1.29) are appended after every older step, so a
+      // build saved part-way resumes at the same step; without them the plan is the old one.
+      const steps = [...blueprint.steps];
+      while (island.id === 'stony_peaks' && steps.at(-1).block?.startsWith('minecraft:deepslate')) {
+        steps.pop();
+      }
+      hash.update(JSON.stringify({ ...blueprint, steps }));
     }
   }
   assert.equal(hash.digest('hex').slice(0, 16), 'd08c4346af32c250');
@@ -462,5 +469,42 @@ test('sulfur spikes and pointed dripstone are written standing, not hanging', ()
       }
     }
     assert.ok(spikes > 20, `${themeId} has spikes`);
+  }
+});
+
+test('the Stony Peaks island: three layers of deepslate at the bottom of every column, its ores the deepslate kind', () => {
+  for (let seed = 1; seed <= 60; seed += 1) {
+    const island = layoutArchipelago(seed * 7, 3).find(candidate => candidate.id === 'stony_peaks');
+    const world = voxels(buildIslandBlueprint({ archipelagoCenter: CENTRE, island }));
+    const columns = new Map();
+    for (const [at, block] of world) {
+      const [x, y, z] = at.split(',').map(Number);
+      if (block === 'minecraft:air') {
+        continue;
+      }
+      const column = columns.get(`${x},${z}`) ?? { bottom: y, top: y };
+      column.bottom = Math.min(column.bottom, y);
+      column.top = Math.max(column.top, y);
+      columns.set(`${x},${z}`, column);
+    }
+    let deepslate = 0;
+    let solid = 0;
+    for (const [at, block] of world) {
+      const [x, y, z] = at.split(',').map(Number);
+      if (block === 'minecraft:air') {
+        continue;
+      }
+      solid += 1;
+      const { bottom, top } = columns.get(`${x},${z}`);
+      const deep = y < bottom + 3 && y < top;
+      if (deep) {
+        assert.ok(block === 'minecraft:deepslate' || /^minecraft:deepslate_[a-z]+_ore$/.test(block), `seed ${seed}: ${block} at ${at} in the deepslate layers`);
+        deepslate += 1;
+      } else {
+        assert.ok(!block.includes('deepslate'), `seed ${seed}: ${block} at ${at} above the deepslate layers`);
+      }
+    }
+    const share = deepslate / solid;
+    assert.ok(share >= 0.2 && share <= 0.6, `seed ${seed}: deepslate is ${Math.round(share * 100)}% of the island`);
   }
 });

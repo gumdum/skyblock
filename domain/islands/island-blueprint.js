@@ -54,6 +54,17 @@ function coreBlockAt(theme, y) {
   return theme.core;
 }
 
+// The deepslate kind of each ore, for ores that land in a theme's deepslate layers.
+const DEEPSLATE_ORES = Object.freeze(new Map(
+  ['coal', 'iron', 'copper', 'gold', 'redstone', 'lapis', 'diamond', 'emerald']
+    .map(name => [`minecraft:${name}_ore`, `minecraft:deepslate_${name}_ore`]),
+));
+
+// Deepslate layers (Stony Peaks): the bottom `layers` blocks of a column, never its top block.
+function deepslateTop(theme, column) {
+  return Math.min(column.bottom + theme.deepslate.layers - 1, column.top - 1);
+}
+
 // What goes under a column whose blocks would otherwise fall into the void.
 function supportBlockAt(theme, y) {
   const core = coreBlockAt(theme, y);
@@ -460,6 +471,25 @@ export function buildIslandBlueprint({ archipelagoCenter, island }) {
     for (const column of places.slice(0, count)) {
       const y = mob.inPool ? column.pool.level : column.top + 1;
       steps.push({ op: 'entity', at: { x: column.x + 0.5, y, z: column.z + 0.5 }, type: mob.type, ...(mob.event ? { event: mob.event } : {}) });
+    }
+  }
+
+  // Deepslate layers go after everything else, so every step before them is the same as in a
+  // plan made before they were added: a build saved part-way resumes at the same step. The
+  // hidden ores that fell in them come back as their deepslate kind.
+  if (theme.deepslate) {
+    const buried = steps.filter(step => step.op === 'block' && DEEPSLATE_ORES.has(step.block));
+    for (const column of columns.values()) {
+      const to = deepslateTop(theme, column);
+      if (to >= column.bottom) {
+        steps.push({ op: 'fill', from: { x: column.x, y: column.bottom, z: column.z }, to: { x: column.x, y: to, z: column.z }, block: theme.deepslate.block });
+      }
+    }
+    for (const ore of buried) {
+      const column = columns.get(key(ore.at.x, ore.at.z));
+      if (ore.at.y <= deepslateTop(theme, column)) {
+        steps.push({ ...ore, block: DEEPSLATE_ORES.get(ore.block) });
+      }
     }
   }
 

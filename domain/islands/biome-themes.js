@@ -211,9 +211,13 @@ export const BIOME_THEMES = Object.freeze([
       { block: M('diamond_ore'), count: [1, 1] },
     ],
     peak: { height: [3, 6] },
+    // Gumdum, 2026-12-08: "the stone mountain area should have about 2 levels near the bottom of
+    // deepslate if not 3". The bottom three blocks of every column are deepslate, the way stone
+    // gives way to deepslate deep down, and an ore that lands in them is its deepslate kind.
+    deepslate: { block: M('deepslate'), layers: 3 },
     trees: [], scatter: [],
     mobs: [{ type: M('goat'), count: [1, 2] }],
-    provides: ['iron', 'coal', 'copper', 'emerald', 'lapis', 'diamond', 'stone'],
+    provides: ['iron', 'coal', 'copper', 'emerald', 'lapis', 'diamond', 'stone', 'deepslate'],
   },
   {
     id: 'lush_caves', name: 'Lush Caves', ring: 'any', radius: [8, 11], depth: 0.9,

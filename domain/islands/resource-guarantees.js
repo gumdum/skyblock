@@ -8,7 +8,7 @@ export const REQUIRED_RESOURCES = Object.freeze({
   lava: [M('lava')],
   ice: [M('ice'), M('packed_ice')],
   sand: [M('sand')],
-  iron: [M('iron_ore')],
+  iron: [M('iron_ore'), M('deepslate_iron_ore')],
   sugar_cane: [M('reeds')],
   'sapling:oak': [M('oak_leaves')],
   'sapling:spruce': [M('spruce_leaves')],
