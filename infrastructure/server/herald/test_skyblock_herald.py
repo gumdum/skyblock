@@ -202,6 +202,145 @@ class HeraldTests(unittest.TestCase):
                 herald.WebhookChannel(bad)
 
 
+def snowflake(at):
+    return str((int(at * 1000) - herald.DISCORD_EPOCH_MS) << 22)
+
+
+def discord_message(content, at, name="Sam", **extra):
+    return {"id": snowflake(at), "type": 0, "content": content,
+            "author": {"id": "42", "username": name.lower(), "global_name": name}, **extra}
+
+
+class FakeInbox:
+    def __init__(self):
+        self.batches = []
+
+    def poll(self):
+        return (self.batches.pop(0) if self.batches else []), herald.CHAT_POLL_EVERY
+
+
+class RecordingSay:
+    def __init__(self):
+        self.lines = []
+
+    def say(self, name, text):
+        self.lines.append((name, text))
+        return True
+
+
+class RecordingChatChannel:
+    def __init__(self):
+        self.posts = []
+
+    def post_as(self, player, text, nonce):
+        self.posts.append((player, text))
+        return None
+
+
+class ChatBridgeTests(unittest.TestCase):
+    def make(self, now=1_800_000_000.0, server_up=True):
+        clock = Clock(now)
+        inbox, say, out = FakeInbox(), RecordingSay(), RecordingChatChannel()
+        chat = herald.ChatBridge(inbox, say, out)
+        bot = herald.Herald(herald.PresenceLedger(120), RecordingChannel(), UNIT, clock=clock,
+                            live=herald.LiveRoster(server_up), chat=chat)
+        return bot, inbox, say, out, clock
+
+    def test_game_chat_goes_to_discord_under_the_player_name_and_not_to_the_herald_channel(self):
+        bot, _, _, out, clock = self.make()
+        bot.observe(report({"event": "chat", "name": "Pat", "message": "anyone got *sand*?"}, at=clock.now))
+        bot.tick()
+        self.assertEqual(out.posts, [("Pat", "anyone got \\*sand\\*?")])
+        self.assertEqual(bot.channel.posts, [])
+
+    def test_replayed_game_chat_is_not_posted(self):
+        bot, _, _, out, clock = self.make()
+        bot.quiet_before = clock.now
+        bot.observe(report({"event": "chat", "name": "Pat", "message": "old"}, at=clock.now - 30))
+        bot.tick()
+        self.assertEqual(out.posts, [])
+
+    def test_discord_messages_reach_the_game_and_bots_and_webhooks_do_not(self):
+        bot, inbox, say, _, clock = self.make()
+        inbox.batches.append([
+            discord_message("hello <@99> <:wave:123456789012345678>", clock.now - 1,
+                            mentions=[{"id": "99", "username": "pat", "global_name": "Pat"}]),
+            discord_message("from the bridge", clock.now - 1, webhook_id="1"),
+            discord_message("beep", clock.now - 1) | {"author": {"id": "7", "username": "herald", "bot": True}},
+            discord_message("old news", clock.now - 3600),
+            discord_message("", clock.now - 1, attachments=[{"content_type": "image/png"}]),
+        ])
+        bot.tick()
+        self.assertEqual(say.lines, [("Sam", "hello @Pat :wave:"), ("Sam", "[image]")])
+
+    def test_nothing_reaches_the_game_while_the_server_is_down(self):
+        bot, inbox, say, _, clock = self.make(server_up=False)
+        inbox.batches.append([discord_message("anyone on?", clock.now)])
+        bot.tick()
+        self.assertEqual(say.lines, [])
+
+    def test_discord_text_is_flattened_and_capped_for_the_game(self):
+        line = herald.discord_line_for_game(discord_message("line one\nline two §c red " + "x" * 400, 1_800_000_000.0))
+        self.assertEqual(line[0], "Sam")
+        self.assertTrue(line[1].startswith("line one line two red "))
+        self.assertLessEqual(len(line[1]), herald.CHAT_TO_GAME_MAX)
+        self.assertIsNone(herald.discord_line_for_game(discord_message("joined", 1, type=7)))
+
+    def test_inbox_starts_at_the_newest_message_and_then_reads_after_it(self):
+        urls = []
+
+        class Response:
+            status = 200
+
+            def __init__(self, body):
+                self.body = body
+
+            def read(self):
+                return self.body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        replies = [b'[{"id": "500"}]', b'[{"id": "502"}, {"id": "501"}]']
+
+        def opener(request, timeout):
+            urls.append(request.full_url)
+            self.assertEqual(request.get_header("Authorization"), "Bot token")
+            return Response(replies.pop(0))
+
+        inbox = herald.DiscordInbox("token", "123456789012345678", opener=opener)
+        self.assertEqual(inbox.poll()[0], [])
+        self.assertEqual([m["id"] for m in inbox.poll()[0]], ["501", "502"])
+        self.assertTrue(urls[0].endswith("?limit=1"))
+        self.assertTrue(urls[1].endswith("?after=500&limit=50"))
+        self.assertEqual(inbox.after, "502")
+
+    def test_webhook_posts_as_the_player_unless_discord_forbids_the_name(self):
+        seen = []
+
+        class Ok:
+            status = 204
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        def opener(request, timeout):
+            seen.append(json.loads(request.data))
+            return Ok()
+
+        channel = herald.WebhookChannel("https://discord.com/api/webhooks/123456789012345678/" + "a" * 68, "Skyblock", opener=opener)
+        channel.post_as("Pat", "hi @everyone", "n")
+        channel.post_as("DiscordFan", "hi", "n")
+        self.assertEqual((seen[0]["username"], seen[0]["content"], seen[0]["allowed_mentions"]), ("Pat", "hi @everyone", {"parse": []}))
+        self.assertEqual((seen[1]["username"], seen[1]["content"]), ("Skyblock", "**DiscordFan**: hi"))
+
+
 class MemoryFile:
     def __init__(self):
         self.documents = []

@@ -204,8 +204,15 @@ def main(argv: list[str] | None = None) -> int:
         print("dry run: level.dat not written")
         return 0
 
-    directory = os.path.dirname(os.path.abspath(args.level_dat))
-    stat = os.stat(args.level_dat)
+    write_atomically(args.level_dat, new_data)
+    print(f"wrote {args.level_dat}")
+    return 0
+
+
+def write_atomically(path: str, new_data: bytes) -> None:
+    """Replace the file in one step, keeping its mode and, when allowed, its owner."""
+    directory = os.path.dirname(os.path.abspath(path))
+    stat = os.stat(path)
     fd, temp_path = tempfile.mkstemp(prefix=".level.dat.", dir=directory)
     try:
         with os.fdopen(fd, "wb") as handle:
@@ -217,13 +224,11 @@ def main(argv: list[str] | None = None) -> int:
             os.chown(temp_path, stat.st_uid, stat.st_gid)
         except PermissionError:
             pass
-        os.replace(temp_path, args.level_dat)
+        os.replace(temp_path, path)
     except BaseException:
         if os.path.exists(temp_path):
             os.unlink(temp_path)
         raise
-    print(f"wrote {args.level_dat}")
-    return 0
 
 
 if __name__ == "__main__":

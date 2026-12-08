@@ -13,7 +13,8 @@ For each add-on the build writes, under infrastructure/packaging/out/ (git-ignor
     <name>_bp-<version>.mcpack, <name>_rp-<version>.mcpack
     <name>-<version>.mcaddon                      that add-on's packs; double-click to install
 
-Every Skyblock feature is its own add-on, so the downloads people use carry the whole set. The
+Every Skyblock feature is its own add-on, so the downloads people use carry the whole set (all
+but add-ons marked "suite": false in their addon.json). The
 add-on with a world-template/ (gumdum_skyblock_main) names the set and its version:
     gumdum_skyblock-<version>.mcaddon             every add-on's packs
     gumdum_skyblock-<version>.mcworld             a ready void world with every pack inside
@@ -247,8 +248,11 @@ def build_suite(folders: list[Path], results: list[dict]) -> dict:
         return {}
     host_folder, host = hosts[0]
     version = host["version"]
-    # The host add-on comes first in the world's pack lists; the rest follow by name.
-    ordered = [host] + [result for folder, result in zip(folders, results) if folder != host_folder]
+    # The host add-on comes first in the world's pack lists; the rest follow by name. An add-on
+    # whose addon.json says "suite": false (one that needs a server-side setup, such as Beta APIs
+    # and the herald for gumdum_skyblock_chat) is built on its own but left out of the set.
+    ordered = [host] + [result for folder, result in zip(folders, results)
+                        if folder != host_folder and result["addon"].get("suite", True) is not False]
     bps = [(result["bp_dir"], result["bp"]) for result in ordered if result["bp_dir"]]
     rps = [(result["rp_dir"], result["rp"]) for result in ordered if result["rp_dir"]]
     stem = f"{SUITE}-{version}"

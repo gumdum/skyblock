@@ -1,0 +1,7 @@
+{
+  "name": "gumdum_skyblock_chat",
+  "title": "Gumdum Skyblock Chat",
+  "entry": "presentation/composition/chat/main.js",
+  "version_file": "presentation/composition/chat/version.js",
+  "suite": false
+}

@@ -1,0 +1,37 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "gumdum_skyblock_chat BP",
+    "description": "Gumdum Skyblock Chat: hands players' chat to the Skyblock Herald for Discord. Needs the Beta APIs experiment and the herald.",
+    "uuid": "e9bcf97e-ad8f-4c42-acf9-c9ef05f6ec47",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      60
+    ]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "cb9d4a85-8b19-4cce-a8bf-9b951fcae577",
+      "version": [
+        0,
+        1,
+        0
+      ],
+      "entry": "scripts/presentation/composition/chat/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.12.0-beta"
+    }
+  ]
+}
