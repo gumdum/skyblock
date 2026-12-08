@@ -22,6 +22,17 @@ const LOOK_TICKS = 20;
 const SECONDS_PER_MINUTE = 60;
 
 const bare = id => String(id ?? '').replace(/^minecraft:/, '');
+
+// The block at a spot, or undefined above or below the world: a player in the void below it (or a
+// spectator under the floor) must not throw, or the whole second's look, minute, and underwater
+// count is lost for them.
+function blockAt(dimension, location) {
+  const range = dimension?.heightRange;
+  if (!location || (range && (location.y < range.min || location.y >= range.max))) {
+    return undefined;
+  }
+  return dimension.getBlock(location);
+}
 const horizontal = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function createAchievementSenses({ world, system, log, sink }) {
@@ -99,13 +110,13 @@ export function createAchievementSenses({ world, system, log, sink }) {
     }
     consider(equipped(player, 'Offhand'));
     const effects = (player.getEffects?.() ?? []).map(effect => bare(effect.typeId));
-    const feet = player.dimension.getBlock(player.location)?.typeId;
+    const feet = blockAt(player.dimension, player.location)?.typeId;
     return { kind: Evidence.LOOK, items: [...items], armor, named: [...named], potions: [...potions], effects, inLava: LAVA.has(feet) };
   }
 
   function headUnderWater(player) {
     const head = player.getHeadLocation?.() ?? player.location;
-    return WATER.has(player.dimension.getBlock(head)?.typeId);
+    return WATER.has(blockAt(player.dimension, head)?.typeId);
   }
 
   function everySecond() {

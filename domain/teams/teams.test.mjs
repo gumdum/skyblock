@@ -90,6 +90,15 @@ test('warps belong to the archipelago they were set on, and only Survival island
   const mine = { claim, roster, settings };
   const list = visitList({ viewerId: 'v', islands: [mine, other], isOnline: id => id === 'b' });
   assert.deepEqual(list.map(entry => entry.ownerName), ['Bea', 'Olive'], 'online owners first');
+  // A player on two teams sees both islands, even one whose owner has not set a warp yet.
+  const both = { slot: 6, ownerId: 'c', ownerName: 'Cara', retired: false };
+  const teamOfB = { ...other, roster: { ...emptyRoster('b'), members: [{ playerId: 'v', name: 'Vic', role: 'member' }] } };
+  const teamOfC = { claim: both, roster: { ...emptyRoster('c'), members: [{ playerId: 'v', name: 'Vic', role: 'member' }] }, settings: normalizeIslandSettings({ ownerId: 'c' }) };
+  const two = visitList({ viewerId: 'v', islands: [teamOfB, teamOfC], isOnline: () => false });
+  assert.deepEqual(two.map(entry => `${entry.ownerName}:${entry.team}:${entry.warp ? 'warp' : 'none'}`), ['Bea:true:warp', 'Cara:true:none']);
+  assert.deepEqual(visitList({ viewerId: 'x', islands: [teamOfC], isOnline: () => false }), [], 'no warp and not on the team: not listed');
+  const banned = { ...teamOfC, settings: normalizeIslandSettings({ ownerId: 'c', bans: [{ playerId: 'v', name: 'Vic' }] }) };
+  assert.deepEqual(visitList({ viewerId: 'v', islands: [banned], isOnline: () => false }), [], 'a ban keeps it off the list');
 });
 
 test('warm-up: stand still for WARMUP_TICKS; moving cancels; a cooldown follows', () => {

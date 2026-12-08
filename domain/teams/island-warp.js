@@ -129,18 +129,26 @@ export function warpTarget({ viewerId, claim, roster, settings }) {
   return settings.open || isOnTeam(roster, viewerId) ? warp : null;
 }
 
-// The Visit Islands list: islands whose owners are online first, then by name.
+// The Visit Islands list: islands whose owners are online first, then by name. Every island of a
+// team the viewer is on is listed (Gumdum, 2026-12-08: a player on two teams saw only one, because
+// the other owner had started over and had no warp on the new islands yet); one with no warp to
+// land on comes with warp null, to say so rather than to warp.
 export function visitList({ viewerId, islands, isOnline }) {
   return islands
-    .map(({ claim, roster, settings }) => ({ claim, warp: warpTarget({ viewerId, claim, roster, settings }), team: isOnTeam(roster, viewerId) }))
-    .filter(entry => entry.warp)
+    .filter(({ claim }) => claim && claim.ownerId !== viewerId)
+    .map(({ claim, roster, settings }) => ({
+      claim,
+      warp: warpTarget({ viewerId, claim, roster, settings }),
+      team: isOnTeam(roster, viewerId) && !isBanned(settings, viewerId),
+    }))
+    .filter(entry => entry.warp || entry.team)
     .map(entry => ({
       ownerId: entry.claim.ownerId,
       ownerName: entry.claim.ownerName || 'Unknown',
       slot: entry.claim.slot,
       online: Boolean(isOnline(entry.claim.ownerId)),
       team: entry.team,
-      warp: entry.warp,
+      warp: entry.warp ?? null,
     }))
     .sort((a, b) => Number(b.online) - Number(a.online) || a.ownerName.localeCompare(b.ownerName));
 }

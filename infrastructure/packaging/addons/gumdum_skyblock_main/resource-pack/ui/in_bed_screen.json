@@ -1,7 +1,27 @@
 {
   "namespace": "bed",
-  "in_bed_screen_content/wake_up_label_panel": {
-    "text": "gumdum.bed.sleeping",
-    "bindings": []
+  "in_bed_screen_content": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "remove",
+        "control_name": "wake_up_label_panel"
+      },
+      {
+        "array_name": "controls",
+        "operation": "insert_back",
+        "value": [
+          {
+            "gumdum_sleeping_label": {
+              "type": "label",
+              "size": [ "default", 49 ],
+              "offset": [ 0, "15.0%" ],
+              "text": "gumdum.bed.sleeping",
+              "color": "$main_header_text_color"
+            }
+          }
+        ]
+      }
+    ]
   }
 }

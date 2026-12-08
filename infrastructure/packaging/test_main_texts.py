@@ -34,11 +34,22 @@ class MainTextsTests(unittest.TestCase):
 
     def test_the_bed_caption_shows_our_line_not_the_game_count(self):
         # The vanilla caption is the game's live #wake_up_label_panel text ("waiting for N other
-        # players"); the override points it at our own line and drops that binding.
+        # players"). A "parent/child" key does not reach a control inside a controls array (main
+        # 0.1.21 still showed the count), so the label is removed by name and our own label, with
+        # no binding, is added in its place through the screen's modifications.
         screen = json.loads((PACK / "ui" / "in_bed_screen.json").read_text(encoding="utf-8"))
         self.assertEqual(screen["namespace"], "bed")
-        label = screen["in_bed_screen_content/wake_up_label_panel"]
-        self.assertEqual(label, {"text": "gumdum.bed.sleeping", "bindings": []})
+        self.assertEqual(set(screen), {"namespace", "in_bed_screen_content"})
+        changes = screen["in_bed_screen_content"]["modifications"]
+        self.assertEqual(changes[0], {"array_name": "controls", "operation": "remove", "control_name": "wake_up_label_panel"})
+        self.assertEqual(changes[1]["array_name"], "controls")
+        self.assertEqual(changes[1]["operation"], "insert_back")
+        [control] = changes[1]["value"]
+        [(name, label)] = control.items()
+        self.assertNotEqual(name, "wake_up_label_panel")
+        self.assertEqual(label["type"], "label")
+        self.assertEqual(label["text"], "gumdum.bed.sleeping")
+        self.assertNotIn("bindings", label)
 
     def test_the_chat_line_names_only_the_sleeper(self):
         # The game passes the sleeper's name and a count; the replacement uses the name alone.

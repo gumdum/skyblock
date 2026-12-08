@@ -47,6 +47,11 @@ export function createTeamsForms({ ui, forms, system, world, visits, controls, m
     }
   }
 
+  // "your" for the player's own team, else "<Owner>'s".
+  function chatName(player, roster) {
+    return roster.ownerId === player.id ? 'your' : `${roster.ownerName || visits.ownerNameOf(roster.ownerId)}'s`;
+  }
+
   function attempt(player, action) {
     try {
       return action() ?? true;
@@ -59,6 +64,7 @@ export function createTeamsForms({ ui, forms, system, world, visits, controls, m
   async function open(player) {
     const managed = visits.managedIsland(player.id, player.location, player.dimension.id);
     const teams = visits.chatTeamsOf(player.id);
+    const chatWith = teams.length ? visits.currentChatTeam(player.id) : null;
     const isOnline = ownerId => world.getPlayers().some(other => other.id === ownerId);
     const list = visits.visitList(player.id, isOnline);
     const canReturn = Boolean(controls.hasReturn?.(player));
@@ -71,11 +77,18 @@ export function createTeamsForms({ ui, forms, system, world, visits, controls, m
         icon: ICON.manage,
         run: () => islandPage(player, managed),
       }] : []),
-      ...(teams.length ? [{ label: '§lTeam Chat§r\n§8Message your team', icon: ICON.chat, run: () => chatPage(player) }] : []),
-      ...list.map(entry => ({
+      ...(teams.length ? [{ label: `§lTeam Chat§r\n§8Talking to ${chatName(player, chatWith)} team`, icon: ICON.chat, run: () => chatPage(player) }] : []),
+      ...list.map(entry => (entry.warp ? {
         label: `§l${entry.ownerName}'s Island§r\n${entry.team ? '§3Your team' : entry.online ? '§2● Online' : '§8Offline'}`,
         icon: entry.team ? ICON.team : ICON.island,
         run: () => controls.startWarp(player, entry.ownerId),
+      } : {
+        label: `§l${entry.ownerName}'s Island§r\n§8Your team · no warp set`,
+        icon: ICON.team,
+        run: () => {
+          player.sendMessage(say(`§f${entry.ownerName}'s§7 island has no warp yet. The owner or a co-owner sets one under §fManage Island§7 while standing on it.`));
+          later(() => open(player));
+        },
       })),
       { label: 'Back', run: () => module.backToBook(player) },
     ];
@@ -88,7 +101,7 @@ export function createTeamsForms({ ui, forms, system, world, visits, controls, m
         ? (canReturn ? '§fMy Island§7 takes you home from anywhere; §fReturn§7 goes back to where you warped from.' : '§fMy Island§7 takes you home from anywhere.')
         : (canReturn ? '§7Press §fReturn§7 to go back to where you warped from.' : '§7Hardcore islanders find their own way home.'),
       '',
-      list.length ? `§7Open islands  §f${list.length}` : '§8No open islands have a warp yet.',
+      list.some(entry => entry.warp) ? `§7Open islands  §f${list.filter(entry => entry.warp).length}` : '§8No open islands have a warp yet.',
     ].join('\n');
     await menu(player, '§l§bVisit Islands', body, buttons);
   }
@@ -211,7 +224,7 @@ export function createTeamsForms({ ui, forms, system, world, visits, controls, m
       return;
     }
     const current = visits.currentChatTeam(player.id);
-    const name = roster => (roster.ownerId === player.id ? 'your' : `${roster.ownerName || visits.ownerNameOf(roster.ownerId)}'s`);
+    const name = roster => chatName(player, roster);
     const buttons = [
       { label: '§lMessage Team§r\n§8Type a line for your team', icon: ICON.chat, run: () => writeMessage(player) },
       ...teams.filter(team => team.ownerId !== current.ownerId).map(team => ({
