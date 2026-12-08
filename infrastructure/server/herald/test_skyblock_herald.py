@@ -262,6 +262,7 @@ class ChatBridgeTests(unittest.TestCase):
 
     def test_discord_messages_reach_the_game_and_bots_and_webhooks_do_not(self):
         bot, inbox, say, _, clock = self.make()
+        bot.observe(entry("Player connected: Pat, xuid: 1", at=clock.now - 5))
         inbox.batches.append([
             discord_message("hello <@99> <:wave:123456789012345678>", clock.now - 1,
                             mentions=[{"id": "99", "username": "pat", "global_name": "Pat"}]),
@@ -273,9 +274,15 @@ class ChatBridgeTests(unittest.TestCase):
         bot.tick()
         self.assertEqual(say.lines, [("Sam", "hello @Pat :wave:"), ("Sam", "[image]")])
 
-    def test_nothing_reaches_the_game_while_the_server_is_down(self):
-        bot, inbox, say, _, clock = self.make(server_up=False)
+    def test_nothing_reaches_the_game_while_nobody_is_online(self):
+        bot, inbox, say, _, clock = self.make()
         inbox.batches.append([discord_message("anyone on?", clock.now)])
+        bot.tick()
+        self.assertEqual(say.lines, [])
+        bot.observe(entry("Player connected: Pat, xuid: 1", at=clock.now))
+        bot.observe(entry("Stopping server...", at=clock.now + 1))
+        inbox.batches.append([discord_message("still there?", clock.now + 1)])
+        clock.now += herald.CHAT_POLL_EVERY
         bot.tick()
         self.assertEqual(say.lines, [])
 

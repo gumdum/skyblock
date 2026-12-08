@@ -631,7 +631,8 @@ class ChatLine:
 
 class ChatBridge:
     """Players' chat goes to `channel` under each player's name; new Discord messages from
-    `inbox` are shown in the game through `say`, only while the server is up."""
+    `inbox` are shown in the game through `say`, only while someone is online to read them (an
+    empty server answers every line with a console error)."""
 
     def __init__(self, inbox, say, channel):
         self.inbox, self.say, self.channel = inbox, say, channel
@@ -647,13 +648,13 @@ class ChatBridge:
             self.outbox.popleft()
             log("chat outbox full, dropped a line")
 
-    def tick(self, now, server_up):
+    def tick(self, now, anyone_online):
         if self.inbox is not None and now >= self.next_poll:
             messages, wait = self.inbox.poll()
             self.next_poll = now + wait
             for message in messages:
                 line = discord_line_for_game(message)
-                if line and server_up and now - snowflake_time(message["id"]) <= CHAT_STALE_AFTER:
+                if line and anyone_online and now - snowflake_time(message["id"]) <= CHAT_STALE_AFTER:
                     self.say.say(*line)
         while self.channel is not None and self.outbox and now >= self.retry_at:
             line = self.outbox[0]
@@ -729,7 +730,7 @@ class Herald:
         now = self.clock()
         self.publish_live(now)
         if self.chat is not None:
-            self.chat.tick(now, self.live.server_up if self.live is not None else True)
+            self.chat.tick(now, self.live.server_up and bool(self.live.present) if self.live is not None else True)
         self.queue(self.ledger.due(now))
         while self.outbox and now >= self.retry_at:
             announcement = self.outbox[0]
