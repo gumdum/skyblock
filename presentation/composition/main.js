@@ -36,6 +36,7 @@ import { createRandom } from '../../domain/shared/value-objects/seeded-random.js
 import { createIslandPurger } from '../../application/use-cases/island-reset/island-purger.js';
 import { createTouchTracker } from '../../application/use-cases/island-reset/touch-tracker.js';
 import { blueprintOf } from '../../application/services/archipelago-geometry.js';
+import { createTickWatch } from '../../application/services/tick-watch.js';
 import { isComplete, retire, expireArchive, isCleared } from '../../domain/ownership/archipelago.js';
 import { normalizeSettings, updateIntervalTicks } from '../../domain/players/player-settings.js';
 import { DeathOutcome, PlayMode } from '../../domain/players/play-mode.js';
@@ -448,6 +449,23 @@ function createRuntime() {
 
 function startLoops(runtime) {
   const { worker, purger, touches, journey, milestones, gateway, registry, hudState, hudSegments, log, lobby, playTime, personalSleep, sleeper, wildlife, viewing, forms } = runtime;
+
+  // Slow ticks go to the log with what island building and clearing were doing at the worst one.
+  const tickWatch = createTickWatch({
+    now: () => Date.now(),
+    log,
+    context: () => {
+      const job = worker.currentJob();
+      const clearing = purger.currentJob();
+      const players = world.getPlayers().length;
+      return [
+        `${players} player${players === 1 ? '' : 's'}`,
+        job ? `building ${job.islandId}@${job.slot} ${job.phase} ${job.index}/${job.total}` : 'no island building',
+        clearing ? `clearing slot ${clearing.slot} ${clearing.phase} ${clearing.index}/${clearing.total}` : null,
+      ].filter(Boolean).join('; ');
+    },
+  });
+  system.runInterval(() => tickWatch.tick(), 1);
 
   runtime.publishAllFacts();
   registry.requestDiscovery();

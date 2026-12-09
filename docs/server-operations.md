@@ -125,6 +125,20 @@ testforblock <x> <y> <z> <block>
 tickingarea remove inspect
 ```
 
+## Slow ticks
+
+Since main 0.1.31 the main add-on times every game tick. When ticks take 250 ms or more
+(a healthy tick takes 50 ms), it writes at most one warning every 10 seconds:
+
+```text
+[Scripting] [Gumdum Skyblock] Slow ticks: 3 in the last 10 s, worst 840 ms, 1290 ms behind; at the worst: 2 players; building ice_caves@74 writing 120/884
+```
+
+It says how many ticks were slow, the slowest, how far the server fell behind, and what
+the add-on was doing at the slowest one: players online, the island being built (or
+none), and any slot being cleared. Line these up with `Player connected`, `Built`, and
+expedition lines to see what slows the server. Nothing is logged while ticks are healthy.
+
 ## Report lines
 
 The add-on writes one line to the server log for each notable event:
