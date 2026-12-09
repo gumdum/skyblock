@@ -132,6 +132,9 @@ vanilla `chat.type.sleeping` and `multiplayer.playersSleeping` lines (`texts/`, 
 only) so they no longer ask everyone to sleep at once. The bed screen's caption is the
 game's live `#wake_up_label_panel` text, not a text line, so `ui/in_bed_screen.json`
 points it at the pack's own `gumdum.bed.sleeping` line (main 0.1.21).
+Since the Deep Freeze drop (1.26.70) the bed screen is the game's new screen, which reads
+its "Night will be skipped when N more players sleep" caption from the
+`hbui.Bedtime.messageWaitingForOthers*` lines; the pack replaces those too (main 0.1.30).
 
 ### Manual install (no Python)
 

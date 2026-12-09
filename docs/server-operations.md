@@ -13,7 +13,10 @@
   a chunk unloads. It never writes into an unloaded chunk.
 - Progress is saved as it goes. After a restart, building resumes where it
   stopped, and animals are never spawned twice.
-- A player's whole set of islands takes about a minute on a quiet server.
+- The home island is built at full speed, since its owner waits in the lobby. The
+  other islands are built more slowly, 24 steps a tick with a 5-second rest between
+  islands, so a whole set takes a few minutes. Until main 0.1.30 a set was built in
+  about ten seconds, and the server warned players that it was running slowly.
 
 ## How retired islands are cleared
 

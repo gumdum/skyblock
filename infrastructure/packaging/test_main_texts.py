@@ -7,7 +7,16 @@ from pathlib import Path
 
 PACK = Path(__file__).resolve().parent / "addons" / "gumdum_skyblock_main" / "resource-pack"
 TEXTS = PACK / "texts"
-REPLACED = ("chat.type.sleeping", "multiplayer.playersSleeping", "gumdum.bed.sleeping")
+REPLACED = (
+    "chat.type.sleeping",
+    "multiplayer.playersSleeping",
+    "gumdum.bed.sleeping",
+    # The Ore UI bed screen (Deep Freeze, 1.26.70) reads its caption from these.
+    "hbui.Bedtime.messageWaitingForOthersSingularNight",
+    "hbui.Bedtime.messageWaitingForOthersPluralNight",
+    "hbui.Bedtime.messageWaitingForOthersSingularThunderstorm",
+    "hbui.Bedtime.messageWaitingForOthersPluralThunderstorm",
+)
 
 
 def entries(path: Path) -> dict:
@@ -30,7 +39,7 @@ class MainTextsTests(unittest.TestCase):
     def test_no_line_asks_players_to_sleep_together(self):
         for path in TEXTS.glob("*.lang"):
             for key, value in entries(path).items():
-                self.assertNotRegex(value, re.compile(r"same time|more players|players sleeping", re.I), f"{path.name} {key}")
+                self.assertNotRegex(value, re.compile(r"same time|more players|other player|players sleeping|will be skipped", re.I), f"{path.name} {key}")
 
     def test_the_bed_caption_shows_our_line_not_the_game_count(self):
         # The vanilla caption is the game's live #wake_up_label_panel text ("waiting for N other

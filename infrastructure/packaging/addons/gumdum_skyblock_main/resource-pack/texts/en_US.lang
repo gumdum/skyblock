@@ -5,3 +5,10 @@ multiplayer.playersSleeping=Sleeping: you'll wake to a new day of your own
 ## The bed screen's caption is filled in by the game, not from a text line; ui/in_bed_screen.json
 ## points it at this line instead.
 gumdum.bed.sleeping=Sleeping: you'll wake to a new day of your own
+## Since the Deep Freeze drop (1.26.70) the bed screen is the game's new screen, which reads its
+## "Night will be skipped when N more players sleep" caption from these lines, not from
+## ui/in_bed_screen.json.
+hbui.Bedtime.messageWaitingForOthersSingularNight=Sleeping: you'll wake to a new day of your own
+hbui.Bedtime.messageWaitingForOthersPluralNight=Sleeping: you'll wake to a new day of your own
+hbui.Bedtime.messageWaitingForOthersSingularThunderstorm=Resting out the storm: everyone sleeps for themselves here
+hbui.Bedtime.messageWaitingForOthersPluralThunderstorm=Resting out the storm: everyone sleeps for themselves here

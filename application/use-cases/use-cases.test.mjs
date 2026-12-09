@@ -141,6 +141,37 @@ test('a restart mid-island resumes from saved progress without respawning animal
   assert.equal(env.world.entities.length, expectedEntities);
 });
 
+test('biome islands build slowly with a rest between them; a waiting home skips the rest', () => {
+  const env = fakePorts();
+  const journey = createPlayerJourney(env.ports);
+  journey.start({ playerId: 'p1', name: 'Pat', mode: PlayMode.SURVIVAL });
+  const built = [];
+  const worker = createBuildWorker(env.ports, { stepsPerTick: 120, backgroundStepsPerTick: 24, restTicks: 100, onIslandBuilt: event => built.push(`${event.archipelago.slot}:${event.islandId}`) });
+  runUntil(worker, env, () => built.length === 2);
+  assert.deepEqual(built, ['1:home', `1:${env.ports.archipelagos.get(1).islands[1].id}`]);
+
+  // Straight after a biome island the worker rests, writing nothing.
+  const writes = env.world.writes;
+  for (let index = 0; index < 50; index += 1) {
+    env.advance();
+    assert.equal(worker.tick(), 'resting');
+  }
+  assert.equal(env.world.writes, writes);
+
+  // A second player's home is built at once, rest or not, at full speed.
+  journey.start({ playerId: 'p2', name: 'Sam', mode: PlayMode.SURVIVAL });
+  const ticks = runUntil(worker, env, () => built.includes('2:home'));
+  assert.ok(ticks < 20, `home took ${ticks} ticks`);
+
+  // A biome island never writes more than the background budget in one tick.
+  for (let index = 0; index < 400; index += 1) {
+    const before = env.world.writes;
+    env.advance();
+    worker.tick();
+    assert.ok(env.world.writes - before <= 24);
+  }
+});
+
 test('an unloaded chunk mid-write sends the worker back to waiting, then it finishes', () => {
   const env = fakePorts();
   createPlayerJourney(env.ports).start({ playerId: 'p1', name: 'Pat', mode: PlayMode.SURVIVAL });

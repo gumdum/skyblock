@@ -18,7 +18,8 @@ import { ACHIEVEMENTS } from '../../domain/achievements/achievement-catalog.js';
 import { MINECRAFT_LATER, MINECRAFT_LEFT_OUT } from '../../domain/achievements/minecraft-achievements.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const read = path => readFileSync(join(ROOT, path), 'utf8');
+// Git for Windows checks text files out with CRLF (core.autocrlf), so lines are compared without the \r.
+const read = path => readFileSync(join(ROOT, path), 'utf8').replace(/\r\n/g, '\n');
 const KIND = { collect: 'Collect', craft: 'Craft', build: 'Build' };
 
 test('docs/challenges.md lists every challenge, daily reward, and kit item exactly', () => {
