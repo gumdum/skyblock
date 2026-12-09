@@ -55,6 +55,9 @@ export function fromCapture(spec, centre, [x, y, z]) {
 //   items       [{ at, item, amount, lore, slot, data }] put in containers
 //   carts       [{ at, table }] chest minecarts on their rails, filled from vanilla loot tables
 //   mobs        [{ at, type, event }] the structure's own mobs
+//   walls       the block of the walls round it (barrier, invisible, unless one deep underground
+//               is to stay dark: bedrock, as rock would be)
+//   roof        a block laid over the whole reading, one above its top, or none
 //   spots       { <layout key>: [[x, y, z], ...] } where its monsters (or sea life) appear
 //   layoutExtra(centre, seed, at) and stepsExtra(centre, seed, at): anything else, with `at`
 //               mapping a reading spot into the copy
@@ -92,9 +95,13 @@ export function capturedBlueprint(spec) {
         // A floor of bedrock under the reading, then the reading itself.
         fill({ ...min, y: min.y - 1 }, { ...max, y: min.y - 1 }, BEDROCK),
       ];
-      // Invisible walls round it, so no water in the reading (a sea, a pond, a spring in a cave)
-      // pours off its edges into the void, and nobody walks off one.
-      steps.push(...ring({ ...min, x: min.x - 1, z: min.z - 1 }, { ...max, x: max.x + 1, z: max.z + 1 }, 'minecraft:barrier'));
+      // Walls round it, so no water in the reading (a sea, a pond, a spring in a cave) pours off its
+      // edges into the void, and nobody walks off one. They are invisible barrier, or, round a
+      // reading deep underground, bedrock, so no daylight comes in at caves its edges cut open.
+      steps.push(...ring({ ...min, x: min.x - 1, z: min.z - 1 }, { ...max, x: max.x + 1, z: max.z + 1 }, frozen.walls ?? 'minecraft:barrier'));
+      if (frozen.roof) {
+        steps.push(...layer({ ...min, x: min.x - 1, y: max.y + 1, z: min.z - 1 }, { ...max, x: max.x + 1, y: max.y + 1, z: max.z + 1 }, frozen.roof));
+      }
       for (const tile of tiles) {
         steps.push(structure({ ...min, x: min.x + tile.dx, z: min.z + tile.dz }, tile.id));
       }
@@ -116,6 +123,16 @@ export function capturedBlueprint(spec) {
       return steps;
     },
   });
+}
+
+// One layer, in fills Bedrock accepts (at most 32768 blocks each): split along z.
+function layer(lo, hi, id) {
+  const rows = Math.max(1, Math.floor(32768 / (hi.x - lo.x + 1)));
+  const steps = [];
+  for (let z = lo.z; z <= hi.z; z += rows) {
+    steps.push(fill({ ...lo, z }, { ...hi, z: Math.min(hi.z, z + rows - 1) }, id));
+  }
+  return steps;
 }
 
 // The four sides of a box, one block thick, in fills Bedrock accepts.

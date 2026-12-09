@@ -267,8 +267,9 @@ closes them again):
 | Ocean Monument | you rank up Master | the game's own ocean monument on the sea floor: three elder guardians, guardians that keep coming, wet sponges, and eight gold blocks in its core, with cod, squid, and dolphins in the sea round it. Bring water breathing |
 | Woodland Mansion | you rank up Master | the game's own woodland mansion in the dark forest: three floors of rooms, ten vindicators and two evokers (a Totem of Undying each), and five chests of loot |
 | Stronghold | you rank up Master | the game's own stronghold: the End portal room with its silverfish spawner, a two-storey library, and the corridors between: bring 12 Eyes of Ender to open the End |
+| Ancient City | you rank up Master | the game's own ancient city deep in the dark: the great portal frame, halls of deepslate bricks, sculk, and 17 chests of loot. Its shriekers summon the Warden if you are noisy. The rock stays, but the ore in it can be mined |
 
-One more gate stands barred for later: the ancient city. The real Nether already has its fortresses and bastions, and the End has
+Every gate is open now. The real Nether already has its fortresses and bastions, and the End has
 its End cities and gateways, so those need no gate.
 
 ## Waypoints
@@ -390,7 +391,7 @@ fresh start brings a fresh set (every one is listed in
 
 ## Achievements
 
-**Realm Book → Achievements** lists 98 achievements: 26 of Skyblock's own (your first
+**Realm Book → Achievements** lists 106 achievements: 34 of Skyblock's own (your first
 sapling to fall, generator tiers, ranks, expeditions, your team) and 72 of Minecraft's.
 Like milestones they belong to your run: a Start Over in Survival or a death in
 Hardcore starts them over from a blank slate (a Survival death keeps them). Each pays

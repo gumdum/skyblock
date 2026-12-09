@@ -255,3 +255,31 @@ export const mansion = capturedBlueprint({
   ],
   mobs: MANSION_ILLAGERS,
 });
+
+// An ancient city in the deep dark (the last gate, Gumdum, 2026-12-09: "find an ancient city"): its
+// middle, 142 blocks square round the great portal frame of reinforced deepslate, with the halls,
+// towers, and houses of deepslate bricks and tiles round it, gray wool and soul lanterns, sculk
+// and its catalysts, sensors, and 44 shriekers, every one able to summon the warden, as the game
+// made them. The city is bigger than a copy's square, so the crop is the part round the portal;
+// its rock runs on to the walls. Players arrive on the floor west of the middle, facing the portal.
+//
+// Its 17 chests hold the city's own loot: on the throwaway each was pulled from with a hopper,
+// and every one gave chests/ancient_city (no ice box among them). It is deep in the rock, so its
+// walls and a roof over it are bedrock: no daylight comes in where the crop cuts a cave open.
+export const ANCIENT_CITY_CHESTS = Object.freeze([
+  [22, -37, 514], [26, -44, 384], [27, -48, 501], [56, -44, 391], [60, -50, 385], [62, -50, 510],
+  [87, -49, 511], [91, -48, 383], [109, -49, 435], [114, -50, 410], [140, -50, 410], [141, -50, 477],
+  [141, -50, 516], [143, -50, 430], [145, -50, 469], [145, -50, 508], [147, -44, 424],
+].map(Object.freeze));
+export const ANCIENT_CITY_PORTAL = Object.freeze({ from: Object.freeze([80, -35, 438]), to: Object.freeze([80, -28, 459]) });
+export const ancientCity = capturedBlueprint({
+  name: 'ancient_city',
+  capture: [80, -51, 448],
+  crop: { from: [9, -55, 377], to: [150, -14, 518] },
+  arrival: [61, -50, 447],
+  yaw: -90,
+  exitPad: [[58, -51, 446], [58, -51, 447], [58, -51, 448]],
+  containers: ANCIENT_CITY_CHESTS.map(at => ({ at, table: 'chests/ancient_city' })),
+  walls: 'minecraft:bedrock',
+  roof: 'minecraft:bedrock',
+});

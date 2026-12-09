@@ -598,7 +598,7 @@ test('achievements: the first visit, a sapling falling on a team island, a Gold 
   await until(() => fake.shownForms.some(form => plain(form.title) === 'Skyblock'));
   const page = fake.shownForms.findLast(form => plain(form.title) === 'Achievements');
   const summary = plain(page.parts.find(part => part.type === 'body').args[0]);
-  assert.match(summary, /Earned  \d+\/98  Gold  1/);
+  assert.match(summary, /Earned  \d+\/106  Gold  1/);
   const skyblock = plain(fake.shownForms.findLast(form => plain(form.title) === 'Skyblock').parts.find(part => part.type === 'body').args[0]);
   assert.match(skyblock, /\+ Something to Grow On  Bronze/);
   assert.match(skyblock, /- Breaking New Ground  Silver \+25 XP/);

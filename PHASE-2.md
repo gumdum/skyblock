@@ -271,7 +271,7 @@ add-on.
   lagoon and beach, the monument's look underwater, the three elder guardians and
   their mining fatigue, guardians coming while inside, the sponge room, the gold in
   the core, and the sand refusing to break.
-- [ ] Later expeditions: woodland mansion, then ancient city.
+- [x] Later expeditions: woodland mansion (expeditions 0.14.0), then ancient city (0.15.0).
 - [ ] Gumdum checks the visuals in game with Vibrant Visuals on, on a PC and a
   phone (morning, noon, sunset, night, and looking down off an island edge), and
   once with it off to confirm nothing changes. Then tune the numbers.
@@ -1647,3 +1647,56 @@ main 0.1.10 in the Pack Stack, no warning or error, and Expedition Island rebuil
 - Placed and read back on the throwaway: 99.907% identical to the reading; the rest is the
   game's own settling (grass under blocks turning to dirt, falling gravel, flowing water,
   wall and stem connections).
+
+### Ancient City, the last gate (Gumdum asked for it, 2026-12-09; built in expeditions 0.15.0)
+
+- Gumdum: "Go ahead and make the last expedition. Do it the same way you did the others. create a
+  throwaway server and find an ancient city. Allow for one level of mining like we did in the
+  mineshaft". Taken as the Mineshaft's rule: the rock is locked (`NATURAL_ROCK`), the ore in it is
+  there to take. Master rank, as the 2026-12-04 gate plan had it. Every gate is open now.
+- Throwaway: BDS 1.26.70.3 (the live server's version) in the operator's own folder on the host,
+  port 19250, a default world, with a throwaway-only reader pack (`capture:grid`, `capture:find`,
+  `capture:map`, `capture:count`, `capture:inv`); it was removed afterwards. Every command went
+  over one SSH session (Gumdum, 2026-12-09: "make sure your connecting to the server with just one
+  multiplex connection"); Windows' OpenSSH cannot pass sessions through a ControlMaster socket
+  (`mm_send_fd: Broken pipe`, each call quietly opened a new connection), so one long-lived
+  `ssh host bash -s` was fed commands instead.
+- `locate structure ancient_city` found one at 88 456. The city's own blocks run about 194 x 240,
+  more than a copy's square, so the reading is its middle: 142 x 42 x 142 round the great portal
+  frame (reinforced deepslate at x 80, y -35 to -28, z 438 to 459), from y -55 (three layers of
+  deepslate under the sculk floor) to -14 (rock over the highest of the city). It holds 17 chests,
+  44 sculk shriekers (every one `can_summon`, a block state, so the copy keeps it), and 52
+  catalysts; no mobs, spawners, or double chests.
+- Each chest was pulled from with a hopper on the throwaway: all 17 gave `chests/ancient_city`
+  (echo shards, enchanted books, the ward trim, discs; no ice box among them).
+- The crop cuts caves open at its edges, and a copy has the open sky over it, so its walls and a
+  roof over the whole square are bedrock (`walls` and `roof` in `capturedBlueprint`), not the usual
+  invisible barrier: the deep dark stays dark. Players arrive on the floor west of the middle
+  (61, -50, 447) facing the portal, with the exit arch three blocks behind.
+- Mobs: nothing wild spawns; a Warden its shriekers summon stays (`keepsMobs`). On the throwaway a
+  summoned warden stayed and a summoned zombie was removed at once.
+- Placed by the add-on on the throwaway (a build of d78cb6b plus this change, all nine add-ons,
+  no errors): built in 5.3 seconds, 64 structure tiles one a tick; read back 99.889% identical to
+  the reading. The rest is the game settling (gravel over caves falling, 50 items it knocked
+  loose, sculk veins and walls reconnecting, a little water flowing) and the exit arch. All 17
+  chests held the city's loot. The roof and walls are whole.
+- MANUAL VALIDATION: PENDING (no player can join a throwaway): a shrieker summoning the Warden
+  in a copy, and how dark the copy looks to a player.
+
+### An achievement for every expedition (Gumdum, 2026-12-09; achievements 0.2.3)
+
+- Gumdum: "do we have at least one achievement per expedition? if not, we need to add one...the
+  vanilla achievements should be present already". Minecraft's already cover eight: Village
+  (Welcome Home, Skyblock's), Igloo (Zombie Doctor), Pillager Outpost (I've got a bad feeling
+  about this), Shipwreck (Ahoy!, Me Gold!), Trial Chamber (Revaulting), Ocean Monument (The Deep
+  End, Dry Spell), Woodland Mansion (Feeling Ill), Stronghold (The End?).
+- Eight new Skyblock achievements for the rest, each from evidence the add-on already sees (no
+  new companion facts), and each possible in every team's copy whatever its loot rolled: Crying
+  Shame (carry crying obsidian: Ruined Portal), Dungeon Crawler (enter the Dungeon), Shine Bright
+  (carry an amethyst shard: Amethyst Geode), Unearthed (brush suspicious gravel: Trail Ruins),
+  Creepy Crawlies (kill a cave spider: Mineshaft), Defused (break TNT: Desert Temple), Trip
+  Hazard (break a tripwire: Jungle Temple), Echoes of the Deep (carry an echo shard: Ancient
+  City). 106 in all, 34 Skyblock. `EXPEDITION_ACHIEVEMENTS` names each expedition's; a test fails
+  if an expedition has none.
+- MANUAL VALIDATION: PENDING: that brushing suspicious gravel reports a block interaction with
+  the brush (Unearthed), and that breaking a tripwire reports `minecraft:trip_wire`.

@@ -44,7 +44,7 @@ Every feature is its own add-on, and they all share the Gumdum Realm Book.
 | | Add-on | What it adds | Read more |
 |---|---|---|---|
 | 🏝️ | `gumdum_skyblock_main` | The game mode: your own islands, Survival and Hardcore, the Realm Book, milestones. The others need it. | [How to play](playing.md) |
-| 🏅 | `gumdum_skyblock_achievements` | 98 achievements, Skyblock's and Minecraft's, kept for good, each paying XP once | [Achievements](achievements.md) |
+| 🏅 | `gumdum_skyblock_achievements` | 106 achievements, Skyblock's and Minecraft's, kept for good, each paying XP once | [Achievements](achievements.md) |
 | 🏆 | `gumdum_skyblock_challenges` | Challenges, daily rewards, and the starter kit | [Challenges](challenges.md) |
 | ⛏️ | `gumdum_skyblock_generators` | Cobblestone generators that make ore, in five tiers | [Ore generators](generators.md) |
 | 🛡️ | `gumdum_skyblock_protection` | Only you and your team can build on your islands; invites and roles | [Your team](playing.md#your-team) |

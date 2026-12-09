@@ -176,7 +176,7 @@ test('Expedition Island: pads, arrival, the bridge, and a solid gate veil', () =
   assert.equal(gateSignText('jungle_temple').replace(/§./g, ''), 'Jungle Temple\nBuilder rank');
   assert.equal(gateSignText('monument'), 'Ocean Monument\nMaster rank');
   assert.equal(gateSignText('mansion'), 'Woodland Mansion\nMaster rank');
-  assert.equal(gateSignText('ancient_city'), 'Ancient City\nComing later');
+  assert.equal(gateSignText('ancient_city'), 'Ancient City\nMaster rank');
 });
 
 test('every blueprint stays inside its square and within Bedrock fill limits', () => {
@@ -396,11 +396,15 @@ test('every expedition stands on one block of locked ground over bedrock', () =>
         }
       }
     }
-    // The mineshaft's ore is there to take (its rock is locked).
-    const ground = [...kinds].filter(kind => natural.test(kind) && !(id === 'mineshaft' && kind.endsWith('_ore')));
+    // The mineshaft's and the ancient city's ore is there to take (their rock is locked).
+    const oreFree = ['mineshaft', 'ancient_city'].includes(id);
+    const ground = [...kinds].filter(kind => natural.test(kind) && !(oreFree && kind.endsWith('_ore')));
     assert.ok(ground.length > 0, `${id} has real ground`);
     for (const kind of ground) {
       assert.equal(isLockedGround(findExpedition(id), {}, { x: 0, y: 0, z: 0 }, kind), true, `${id}: ${kind} is locked`);
+    }
+    for (const kind of [...kinds].filter(kind => oreFree && kind.endsWith('_ore'))) {
+      assert.equal(isLockedGround(findExpedition(id), {}, { x: 0, y: 0, z: 0 }, kind), false, `${id}: ${kind} can be mined`);
     }
     const steps = BLUEPRINTS[id].steps(instanceCentre(1), findExpedition(id), 42);
     assert.ok(steps.some(step => step.op === 'fill' && step.block === BEDROCK), `${id} stands on bedrock`);
@@ -553,7 +557,8 @@ test('the dungeon floats in the void with its spawner in the middle, for a mob f
 
 // Reads a capture (infrastructure/packaging/captures/<name>.grid): the block at a generated-world
 // spot, as 'minecraft:<type>'.
-function readCapture(name) {
+// A reading's block at [x, y, z]: its id, or with `whole` its id, states, and waterlogging.
+function readCapture(name, { whole = false } = {}) {
   const lines = readFileSync(new URL(`../../infrastructure/packaging/captures/${name}.grid`, import.meta.url), 'utf8').split('\n');
   let head;
   const palette = [];
@@ -578,7 +583,10 @@ function readCapture(name) {
   const [x2, y2, z2] = head.to;
   const sy = y2 - y1 + 1;
   const sz = z2 - z1 + 1;
-  return ([x, y, z]) => palette[indices[((Math.floor(x) - x1) * sy + (Math.floor(y) - y1)) * sz + (Math.floor(z) - z1)]].split('|')[0];
+  return ([x, y, z]) => {
+    const key = palette[indices[((Math.floor(x) - x1) * sy + (Math.floor(y) - y1)) * sz + (Math.floor(z) - z1)]];
+    return whole ? key : key.split('|')[0];
+  };
 }
 
 test('the pillager outpost is a real plains outpost, read from the game, with its captain, allay, and golem', async () => {
@@ -845,7 +853,7 @@ test('every copy of the game\'s own structures: its reading, chests, mobs, arriv
   const { captureTiles, CAPTURE_TILE } = await import('./blueprints/captured.js');
   const copies = Object.entries(BLUEPRINTS).filter(([, blueprint]) => blueprint.spec);
   assert.ok(copies.length >= 5, 'the copies');
-  const open = /^minecraft:(air|water|short_grass|tall_grass|fern|.*_flower|dandelion|poppy|.*tulip|oxeye_daisy|azure_bluet|cornflower|wildflowers|leaf_litter|snow_layer|seagrass|deadbush|bush)$/;
+  const open = /^minecraft:(air|water|short_grass|tall_grass|fern|.*_flower|dandelion|poppy|.*tulip|oxeye_daisy|azure_bluet|cornflower|wildflowers|leaf_litter|snow_layer|seagrass|deadbush|bush|sculk_vein)$/;
   const fluid = /^minecraft:(air|water|lava|flowing_water)$/;
   const containers = /^minecraft:(chest|trapped_chest|barrel|dispenser|brewing_stand)$/;
   for (const [id, blueprint] of copies) {
@@ -908,8 +916,10 @@ test('every copy of the game\'s own structures: its reading, chests, mobs, arriv
     assert.equal(tiles.length, Math.ceil(size[0] / CAPTURE_TILE) * Math.ceil(size[1] / CAPTURE_TILE));
     const box = blueprint.cropBox(centre);
     assert.ok(box.min.y - 1 >= INSTANCE_FLOOR_Y && box.max.y <= INSTANCE_CEILING_Y, `${id}: within the square's heights`);
-    // Invisible walls all round, so its water stays in and nobody walks off an edge.
-    const walls = steps.filter(step => step.op === 'fill' && step.block === 'minecraft:barrier');
+    // Walls all round (invisible, or bedrock deep underground), so its water stays in and nobody
+    // walks off an edge.
+    const wall = spec.walls ?? 'minecraft:barrier';
+    const walls = steps.filter(step => step.op === 'fill' && step.block === wall && step.from.y >= box.min.y && step.to.y <= box.max.y);
     for (const [axis, value] of [['x', box.min.x - 1], ['x', box.max.x + 1], ['z', box.min.z - 1], ['z', box.max.z + 1]]) {
       const side = walls.filter(step => step.from[axis] === value && step.to[axis] === value);
       assert.equal(side.reduce((sum, step) => sum + step.to.y - step.from.y + 1, 0), box.max.y - box.min.y + 1, `${id}: a wall the whole height at ${axis} ${value}`);
@@ -957,4 +967,54 @@ test('the woodland mansion: its loot chests, the alliums and saplings, its illag
   }
   assert.equal(findExpedition('mansion').title, 'Woodland Mansion');
   assert.equal(findExpedition('mansion').unlock.tier, 'master');
+});
+
+test('the ancient city: its chests, its shriekers, its portal, a closed roof, and ore to mine in locked rock', async () => {
+  const { ancientCity, ANCIENT_CITY_CHESTS, ANCIENT_CITY_PORTAL } = await import('./blueprints/copies.js');
+  const city = findExpedition('ancient_city');
+  const centre = instanceCentre(1);
+  const steps = ancientCity.steps(centre, city, 1);
+  assert.deepEqual(steps.filter(step => step.op === 'loot').map(step => step.table), Array(17).fill('chests/ancient_city'));
+  const read = readCapture('ancient_city');
+  const whole = readCapture('ancient_city', { whole: true });
+  const { from, to } = CAPTURED.ancient_city.crop;
+  let chests = 0;
+  let shriekers = 0;
+  let portal = 0;
+  for (let x = from[0]; x <= to[0]; x += 1) {
+    for (let y = from[1]; y <= to[1]; y += 1) {
+      for (let z = from[2]; z <= to[2]; z += 1) {
+        const id = read([x, y, z]);
+        if (id === 'minecraft:chest') {
+          chests += 1;
+          assert.ok(ANCIENT_CITY_CHESTS.some(at => at.join() === [x, y, z].join()), `the chest at ${[x, y, z]} gets the city's loot`);
+        } else if (id === 'minecraft:sculk_shrieker') {
+          shriekers += 1;
+          assert.equal(JSON.parse(whole([x, y, z]).split('|')[1]).can_summon, true, `the shrieker at ${[x, y, z]} can summon the warden`);
+        } else if (id === 'minecraft:reinforced_deepslate') {
+          portal += 1;
+        }
+      }
+    }
+  }
+  assert.equal(chests, 17);
+  assert.equal(shriekers, 44);
+  assert.equal(read(ANCIENT_CITY_PORTAL.from), 'minecraft:reinforced_deepslate');
+  assert.equal(read(ANCIENT_CITY_PORTAL.to), 'minecraft:reinforced_deepslate');
+  assert.ok(portal >= 50, 'the great portal frame');
+  // Deep in the rock: bedrock walls and a bedrock roof over the walls too, so no daylight gets in.
+  const box = ancientCity.cropBox(centre);
+  const roof = steps.filter(step => step.op === 'fill' && step.block === BEDROCK && step.from.y === box.max.y + 1);
+  assert.equal(roof.reduce((sum, step) => sum + volume(step), 0), (box.max.x - box.min.x + 3) * (box.max.z - box.min.z + 3));
+  assert.ok(!steps.some(step => step.block === 'minecraft:barrier'));
+  // One level of mining, as in the mineshaft: the rock stays, the ore goes.
+  assert.equal(isLockedGround(city, {}, box.min, 'minecraft:deepslate'), true);
+  assert.equal(isLockedGround(city, {}, box.min, 'minecraft:tuff'), true);
+  assert.equal(isLockedGround(city, {}, box.min, 'minecraft:deepslate_diamond_ore'), false);
+  assert.equal(isLockedGround(city, {}, box.min, 'minecraft:sculk'), false, "the city's own blocks are there to take");
+  // The warden its shriekers summon stays; nothing else wild does.
+  assert.equal(removesSpawnedMob(city, { isMob: true, isMonster: true, ours: false, cause: 'Spawned', typeId: 'minecraft:warden' }), false);
+  assert.equal(removesSpawnedMob(city, { isMob: true, isMonster: true, ours: false, cause: 'Spawned', typeId: 'minecraft:zombie' }), true);
+  assert.equal(city.unlock.tier, 'master');
+  assert.equal(GATE_ORDER.filter(id => !findExpedition(id)).length, 0, 'every gate leads somewhere now');
 });

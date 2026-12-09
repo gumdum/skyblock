@@ -67,5 +67,10 @@
       [[-8170, 79, 608], [-8169, 79, 608]],
       [[-8170, 79, 614], [-8169, 79, 614]]
     ]
+  },
+  "ancient_city": {
+    "grid": "ancient_city",
+    "source": "BDS 1.26.70.3 throwaway, default world, ancient city at 88 456 (its portal at x 80), read 2026-12-09",
+    "crop": { "from": [9, -55, 377], "to": [150, -14, 518] }
   }
 }

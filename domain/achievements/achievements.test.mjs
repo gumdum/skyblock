@@ -10,7 +10,8 @@ import { describeEvidence, isFullyGrown } from './evidence-facts.js';
 import {
   MINECRAFT_ACHIEVEMENTS, MINECRAFT_LATER, MINECRAFT_LEFT_OUT, ADAPTED_FROM_MINECRAFT, MINECRAFT_TOTAL,
 } from './minecraft-achievements.js';
-import { SKYBLOCK_ACHIEVEMENTS } from './skyblock-achievements.js';
+import { EXPEDITION_ACHIEVEMENTS, SKYBLOCK_ACHIEVEMENTS } from './skyblock-achievements.js';
+import { EXPEDITIONS } from '../expeditions/expedition-catalog.js';
 
 const M = name => `minecraft:${name}`;
 const NOW = 1_765_000_000_000;
@@ -29,12 +30,12 @@ function feed(record, ...evidence) {
 const fresh = () => emptyAchievementRecord('p');
 const look = fields => ({ kind: Evidence.LOOK, items: [], armor: [], named: [], potions: [], effects: [], inLava: false, ...fields });
 
-test('release 1 holds 26 Skyblock and 72 Minecraft achievements with unique ids, names, and known medals', () => {
-  assert.equal(SKYBLOCK_ACHIEVEMENTS.length, 26);
+test('release 1 holds 34 Skyblock and 72 Minecraft achievements with unique ids, names, and known medals', () => {
+  assert.equal(SKYBLOCK_ACHIEVEMENTS.length, 34);
   assert.equal(MINECRAFT_ACHIEVEMENTS.length, 72);
-  assert.equal(ACHIEVEMENTS.length, 98);
-  assert.equal(new Set(ACHIEVEMENTS.map(entry => entry.id)).size, 98);
-  assert.equal(new Set(ACHIEVEMENTS.map(entry => entry.name)).size, 98);
+  assert.equal(ACHIEVEMENTS.length, 106);
+  assert.equal(new Set(ACHIEVEMENTS.map(entry => entry.id)).size, 106);
+  assert.equal(new Set(ACHIEVEMENTS.map(entry => entry.name)).size, 106);
   assert.deepEqual(achievementsIn('skyblock'), [...SKYBLOCK_ACHIEVEMENTS]);
   for (const entry of ACHIEVEMENTS) {
     assert.ok(Object.values(Medal).includes(entry.medal), entry.id);
@@ -64,8 +65,8 @@ test('medals follow the approved table: XP 10, 25, 50, and the hard Minecraft on
   }
   assert.equal(MINECRAFT_ACHIEVEMENTS.filter(entry => entry.medal === Medal.BRONZE).length, 63);
   const skyblockMedals = SKYBLOCK_ACHIEVEMENTS.map(entry => entry.medal);
-  assert.deepEqual([Medal.BRONZE, Medal.SILVER, Medal.GOLD].map(medal => skyblockMedals.filter(entry => entry === medal).length), [12, 8, 6]);
-  assert.equal(totalXp(), 63 * 10 + 3 * 25 + 6 * 50 + 12 * 10 + 8 * 25 + 6 * 50);
+  assert.deepEqual([Medal.BRONZE, Medal.SILVER, Medal.GOLD].map(medal => skyblockMedals.filter(entry => entry === medal).length), [17, 11, 6]);
+  assert.equal(totalXp(), 63 * 10 + 3 * 25 + 6 * 50 + 17 * 10 + 11 * 25 + 6 * 50);
 });
 
 test('field conditions: lists, minimums, one of each group, one whole set, every, and counts', () => {
@@ -173,11 +174,11 @@ test('generator facts: the first block earns Cobble Together, the first ore both
 
 test('Seen It All gathers different expeditions over time; Breaking New Ground counts only your own islands', () => {
   const ids = findAchievement('seen_it_all').rule.values;
-  assert.equal(ids.length, 15);
+  assert.equal(ids.length, 16);
   const entered = ids.map(expeditionId => ({ kind: Evidence.EXPEDITION, event: 'entered', expeditionId }));
   const almost = feed(fresh(), ...entered.slice(0, -1), entered[0], { kind: Evidence.EXPEDITION, event: 'treasure', expeditionId: ids.at(-1) });
   assert.ok(!hasEarned(almost.record, 'seen_it_all'));
-  assert.deepEqual(entryOf(almost.record, findAchievement('seen_it_all')).progress, { have: 14, need: 15 });
+  assert.deepEqual(entryOf(almost.record, findAchievement('seen_it_all')).progress, { have: 15, need: 16 });
   assert.ok(feed(almost.record, entered.at(-1)).earned.includes('seen_it_all'));
 
   const placed = Array.from({ length: 1000 }, (_, index) => ({ kind: Evidence.PLACE, block: M('dirt'), own: index % 2 === 0 }));
@@ -272,4 +273,28 @@ test('secret achievements stay hidden until earned', () => {
   assert.equal(entryOf(record, secret).name, 'Clean Slate');
   assert.equal(entryOf(record, secret).earnedAt, NOW);
   assert.equal(entryOf(fresh(), findAchievement('bad_feeling')).what, 'Drink an Ominous Bottle');
+});
+
+test('every expedition has at least one achievement of its own, and each is earned by what happens there', () => {
+  assert.deepEqual(Object.keys(EXPEDITION_ACHIEVEMENTS).sort(), EXPEDITIONS.map(entry => entry.id).sort());
+  for (const [expeditionId, ids] of Object.entries(EXPEDITION_ACHIEVEMENTS)) {
+    assert.ok(ids.length >= 1, `${expeditionId} has an achievement`);
+    for (const id of ids) {
+      assert.ok(findAchievement(id), `${expeditionId}: ${id} is an achievement`);
+    }
+  }
+  const M = name => `minecraft:${name}`;
+  const earns = (id, evidence) => feed(fresh(), evidence).earned.includes(id);
+  assert.ok(earns('crying_shame', look({ items: [M('crying_obsidian')] })));
+  assert.ok(!earns('crying_shame', look({ items: [M('obsidian')] })));
+  assert.ok(earns('dungeon_crawler', { kind: Evidence.EXPEDITION, event: 'entered', expeditionId: 'dungeon' }));
+  assert.ok(!earns('dungeon_crawler', { kind: Evidence.EXPEDITION, event: 'entered', expeditionId: 'mineshaft' }));
+  assert.ok(earns('shine_bright', look({ items: [M('amethyst_shard')] })));
+  assert.ok(earns('unearthed', { kind: Evidence.USE_ON, block: M('suspicious_gravel'), item: M('brush') }));
+  assert.ok(!earns('unearthed', { kind: Evidence.USE_ON, block: M('suspicious_gravel'), item: null }), 'with a brush');
+  assert.ok(earns('creepy_crawlies', { kind: Evidence.KILL, type: M('cave_spider'), monster: true, projectile: null, distance: 2, headgear: null }));
+  assert.ok(!earns('creepy_crawlies', { kind: Evidence.KILL, type: M('spider'), monster: true, projectile: null, distance: 2, headgear: null }));
+  assert.ok(earns('defused', { kind: Evidence.BREAK, block: M('tnt'), states: {}, own: false }), 'anywhere, the desert temple too');
+  assert.ok(earns('trip_hazard', { kind: Evidence.BREAK, block: M('trip_wire'), states: {}, own: false }));
+  assert.ok(earns('echoes_of_the_deep', look({ items: [M('echo_shard')] })));
 });

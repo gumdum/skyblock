@@ -179,6 +179,17 @@ export const EXPEDITIONS = Object.freeze([
     lockedBlocks: NATURAL_GROUND,
     design: COPIED,
   }),
+  // The last gate (Gumdum, 2026-12-09: "make the last expedition ... find an ancient city. Allow
+  // for one level of mining like we did in the mineshaft"): its rock is locked as the Mineshaft's
+  // is, and the ore in it is there to take. Nothing wild spawns in the deep dark; the warden its
+  // shriekers summon is its own.
+  expedition('ancient_city', 'Ancient City', BUILT, tierRank('master'), {
+    blurb: 'A real ancient city, copied from the game, deep in the dark under the deepslate: the great portal frame of reinforced deepslate, halls and towers of deepslate bricks, soul lanterns, and sculk everywhere, with its catalysts, sensors, and shriekers. Seventeen chests hold its loot. Move quietly: make too much noise near the shriekers and they summon the Warden. The rock cannot be mined; the ore in it can.',
+    gateBlock: 'minecraft:reinforced_deepslate', veil: 'minecraft:cyan_stained_glass',
+    keepsMobs: Object.freeze(['minecraft:warden']),
+    lockedBlocks: NATURAL_ROCK,
+    design: COPIED,
+  }),
 ]);
 
 export function findExpedition(id) {

@@ -4,8 +4,8 @@
 
 Skyblock has two kinds of goals that earn themselves, with no button to press:
 
-- **🏅 Achievements** (the `gumdum_skyblock_achievements` add-on): **98** of them,
-  26 Skyblock ones and 72 from Minecraft. They **belong to your run**: every new
+- **🏅 Achievements** (the `gumdum_skyblock_achievements` add-on): **106** of them,
+  34 Skyblock ones and 72 from Minecraft. They **belong to your run**: every new
   run starts with a blank slate, after a **Start Over** in Survival or a **death in
   Hardcore**. Dying in Survival keeps them. Each pays a little XP every time you earn
   it: 🥉 Bronze 10 points, 🥈 Silver 25, 🥇 Gold 50 (experience points, not levels).
@@ -30,9 +30,11 @@ still earn it, and its XP waits for you to come back.
 
 Looking for goals with prizes? See [🏆 Challenges](challenges.md): 31 more.
 
-## 🏝️ Skyblock achievements (26)
+## 🏝️ Skyblock achievements (34)
 
-"Your islands" means islands you own or are on the team of.
+"Your islands" means islands you own or are on the team of. Every
+[expedition](expeditions.md) has at least one achievement of its own, Skyblock's or
+Minecraft's (see [By expedition](#-by-expedition)).
 
 | Achievement | How to earn it | Medal |
 |---|---|---|
@@ -57,11 +59,40 @@ Looking for goals with prizes? See [🏆 Challenges](challenges.md): 31 more.
 | Completionist | Finish all 31 challenges in one run | 🥇 Gold |
 | Iron Will | Rank Up the Master tier in Hardcore | 🥇 Gold |
 | Gatecrasher | Enter your first expedition | 🥉 Bronze |
-| Seen It All | Enter all 15 expeditions | 🥇 Gold |
+| Seen It All | Enter all 16 expeditions | 🥇 Gold |
 | Welcome Home | Take a villager home from the Village | 🥈 Silver |
+| Crying Shame | Carry crying obsidian (the Ruined Portal's frame has some) | 🥉 Bronze |
+| Dungeon Crawler | Enter the Dungeon expedition | 🥉 Bronze |
+| Shine Bright | Carry an amethyst shard (the Amethyst Geode's clusters drop them) | 🥉 Bronze |
+| Unearthed | Brush suspicious gravel (the Trail Ruins have plenty) | 🥉 Bronze |
+| Creepy Crawlies | Kill a cave spider (the Mineshaft's spawners make them) | 🥉 Bronze |
+| Defused | Break a block of TNT (the Desert Temple's trap has nine) | 🥈 Silver |
+| Trip Hazard | Break a tripwire (the Jungle Temple's arrow trap has two; shears cut one without setting it off) | 🥈 Silver |
+| Echoes of the Deep | Carry an echo shard (the Ancient City's chests hold them) | 🥈 Silver |
 | Better Together | Join a team, or invite someone to yours | 🥉 Bronze |
 | Clean Slate *(secret)* | Begin a fresh run after Start Over or a Hardcore death | 🥉 Bronze |
 | Into the Void *(secret)* | Fall into the void | 🥉 Bronze |
+
+### 🧭 By expedition
+
+| Expedition | Its achievements |
+|---|---|
+| Village | Welcome Home |
+| Ruined Portal | Crying Shame |
+| Dungeon | Dungeon Crawler |
+| Amethyst Geode | Shine Bright |
+| Igloo | Zombie Doctor (cure the basement's zombie villager) |
+| Trail Ruins | Unearthed |
+| Mineshaft | Creepy Crawlies |
+| Pillager Outpost | I've got a bad feeling about this (the captain drops an Ominous Bottle) |
+| Shipwreck | Ahoy!, Me Gold! |
+| Desert Temple | Defused |
+| Jungle Temple | Trip Hazard |
+| Trial Chamber | Revaulting |
+| Ocean Monument | The Deep End, Dry Spell |
+| Woodland Mansion | Feeling Ill |
+| Stronghold | The End? |
+| Ancient City | Echoes of the Deep |
 
 ## ⛏️ Minecraft achievements (72)
 

@@ -164,9 +164,9 @@ test('the page view: groups with counts, Gold medals, XP, and this run\'s milest
   state.online.delete('pat');
   achievements.record('pat', { kind: 'kill', type: M('wither') });
   const view = achievements.overview('pat');
-  assert.deepEqual(view.groups.map(group => `${group.name} ${group.earned}/${group.total}`), ['Skyblock 0/26', 'Minecraft 2/72']);
+  assert.deepEqual(view.groups.map(group => `${group.name} ${group.earned}/${group.total}`), ['Skyblock 0/34', 'Minecraft 2/72']);
   assert.equal(view.earned, 2);
-  assert.equal(view.total, 98);
+  assert.equal(view.total, 106);
   assert.equal(view.golds, 1);
   assert.deepEqual([view.xpPaid, view.xpOwed], [10, 50]);
   assert.deepEqual(view.milestones.map(entry => entry.title), ['Found a diamond in the sky']);

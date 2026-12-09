@@ -16,6 +16,7 @@ export const CHALLENGES_TO_ACCEPT = 10;
 const skyblock = (id, name, what, medal, rule, extra = {}) =>
   Object.freeze({ id, name, what, medal, group: 'skyblock', secret: extra.secret === true, rule, how: null });
 
+const M = name => `minecraft:${name}`;
 const rankUp = tier => on(Evidence.CHALLENGES, { ranks: [tier] });
 const generatorTier = tier => on(Evidence.GENERATOR, { tier: min(tier) });
 
@@ -43,7 +44,39 @@ export const SKYBLOCK_ACHIEVEMENTS = Object.freeze([
   skyblock('gatecrasher', 'Gatecrasher', 'Enter your first expedition', BRONZE, on(Evidence.EXPEDITION, { event: 'entered' })),
   skyblock('seen_it_all', 'Seen It All', `Enter all ${EXPEDITIONS.length} expeditions`, GOLD, distinct(Evidence.EXPEDITION, { event: 'entered' }, 'expeditionId', EXPEDITIONS.map(entry => entry.id))),
   skyblock('welcome_home', 'Welcome Home', 'Take a villager home from the Village', SILVER, on(Evidence.EXPEDITION, { event: 'villager' })),
+  // One for every expedition the game's own achievements leave out (Gumdum, 2026-12-09: "do we
+  // have at least one achievement per expedition? if not, we need to add one"). Each is something
+  // every team's copy lets you do, read from what the add-on already sees.
+  skyblock('crying_shame', 'Crying Shame', 'Carry crying obsidian', BRONZE, on(Evidence.LOOK, { items: [M('crying_obsidian')] })),
+  skyblock('dungeon_crawler', 'Dungeon Crawler', 'Enter the Dungeon expedition', BRONZE, on(Evidence.EXPEDITION, { event: 'entered', expeditionId: 'dungeon' })),
+  skyblock('shine_bright', 'Shine Bright', 'Carry an amethyst shard', BRONZE, on(Evidence.LOOK, { items: [M('amethyst_shard')] })),
+  skyblock('unearthed', 'Unearthed', 'Brush suspicious gravel', BRONZE, on(Evidence.USE_ON, { block: [M('suspicious_gravel')], item: [M('brush')] })),
+  skyblock('creepy_crawlies', 'Creepy Crawlies', 'Kill a cave spider', BRONZE, on(Evidence.KILL, { type: [M('cave_spider')] })),
+  skyblock('defused', 'Defused', 'Break a block of TNT', SILVER, on(Evidence.BREAK, { block: [M('tnt')] })),
+  skyblock('trip_hazard', 'Trip Hazard', 'Break a tripwire', SILVER, on(Evidence.BREAK, { block: [M('trip_wire')] })),
+  skyblock('echoes_of_the_deep', 'Echoes of the Deep', 'Carry an echo shard', SILVER, on(Evidence.LOOK, { items: [M('echo_shard')] })),
   skyblock('better_together', 'Better Together', 'Join a team, or invite someone to yours', BRONZE, on(Evidence.TEAM)),
   skyblock('clean_slate', 'Clean Slate', 'Begin a fresh run after Start Over or a Hardcore death', BRONZE, on(Evidence.RUN, { run: min(2) }), { secret: true }),
   skyblock('into_the_void', 'Into the Void', 'Fall into the void', BRONZE, on(Evidence.DEATH, { cause: 'void' }), { secret: true }),
 ]);
+
+// The achievements that belong to each expedition, Skyblock's own and Minecraft's: every
+// expedition has at least one (a test keeps it so for any expedition added later).
+export const EXPEDITION_ACHIEVEMENTS = Object.freeze({
+  village: Object.freeze(['welcome_home']),
+  ruined_portal: Object.freeze(['crying_shame']),
+  dungeon: Object.freeze(['dungeon_crawler']),
+  amethyst_geode: Object.freeze(['shine_bright']),
+  camp: Object.freeze(['zombie_doctor']),
+  trail_ruins: Object.freeze(['unearthed']),
+  mineshaft: Object.freeze(['creepy_crawlies']),
+  pillager_outpost: Object.freeze(['bad_feeling']),
+  shipwreck: Object.freeze(['ahoy', 'me_gold']),
+  desert_temple: Object.freeze(['defused']),
+  jungle_temple: Object.freeze(['trip_hazard']),
+  trial_chamber: Object.freeze(['revaulting']),
+  monument: Object.freeze(['the_deep_end', 'dry_spell']),
+  mansion: Object.freeze(['feeling_ill']),
+  stronghold: Object.freeze(['the_end_question']),
+  ancient_city: Object.freeze(['echoes_of_the_deep']),
+});

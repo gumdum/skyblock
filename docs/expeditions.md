@@ -54,13 +54,14 @@ coloured pad to see what it leads to and whether it is open for you.
 | 🔱 Ocean Monument | you rank up Master | **the game's own** ocean monument on the sand of the sea floor, 22 blocks down, with the open sea round it: you arrive on a small deck on the surface. Three **elder guardians** keep it where the game put them (they give mining fatigue, as in the overworld), guardians keep coming while you are there (about one every 20 seconds, never within 24 blocks of you, up to 6), wet sponges fill its sponge rooms, and eight **gold blocks** sit in its core. Cod, squid, and dolphins swim the sea round it and come back while you are there. Bring water breathing |
 | 🏚️ Woodland Mansion | you rank up Master | **the game's own** woodland mansion deep in the dark forest: three floors of rooms on its cobblestone foundation, red-carpet halls, a storage room of empty double chests, the allium room, and a room of dark oak saplings. **Ten vindicators and two evokers** keep it where the game put them; evokers summon vexes and drop a **Totem of Undying**. Five chests hold the mansion's own loot. You arrive on the porch facing the front door |
 | 👁️ Stronghold | you rank up Master | **the game's own** stronghold deep in the deepslate: the End portal room with its twelve frames over the lava and its **silverfish spawner**, a two-storey **library** with its chests, and the corridors between, where silverfish hide in the bricks. You arrive in the portal room. Bring 12 Eyes of Ender to open the End |
+| 🕯️ Ancient City | you rank up Master | **the game's own** ancient city deep in the deep dark: the middle of the city, 142 blocks square round its **great portal frame** of reinforced deepslate, with halls, towers, and houses of deepslate bricks and tiles, gray wool, soul lanterns, and **sculk** everywhere, with its catalysts, sensors, and **44 shriekers**. **17 chests** hold the city's own loot (echo shards, enchanted books, the ward armor trim, music discs). Make too much noise and the shriekers summon the **Warden**. You arrive on the floor west of the portal. The rock can't be mined; the ore in it can |
 
 - A gate opens when you **Rank Up** its tier on the Challenges page: finish every
   challenge of the tier, then pay its levels (Sprout 10, Settler 20, Builder 30,
   Master 40). See [⭐ Rank Up](challenges.md#-rank-up).
 - Gates belong to your **current run**: a Hardcore restart closes them until you
   finish the challenges and rank up again.
-- One more gate stands **barred with iron bars** for a later release: the ancient city.
+- Every gate is open: the Ancient City was the last (since expeditions 0.15.0).
 - The real **Nether** already has its fortresses and bastions, and the **End** has its
   End cities and gateways, so those need no gate.
 
@@ -88,7 +89,8 @@ coloured pad to see what it leads to and whether it is open for you.
   grass, dirt, and sand included. Buried expeditions have a **stairway** down that ends at the
   structure's wall; break through it yourself. The Dungeon floats in the void
   instead, so mind your step.
-- The **Mineshaft** keeps its ore: its rock can't be broken, but the ore in it can.
+- The **Mineshaft** and the **Ancient City** keep their ore: their rock can't be broken, but
+  the ore in it can.
 - The copies of the game's own structures (since expeditions 0.13.0) replace the
   older hand-built ones: a copy built before then is cleared when the server next
   starts, and its team gets the new one on their next trip.
@@ -161,6 +163,7 @@ The Village's villagers can come home with you, two at a time:
   - the **Dungeon**'s monsters from its spawner, the **Stronghold**'s silverfish from
     its spawner (and from its infested bricks), the **Mineshaft**'s cave spiders from
     its spawners, and the **Trial Chamber**'s from its trial spawners;
+  - the **Ancient City**'s Warden, when its shriekers summon one;
   - the **Mineshaft**'s zombies, skeletons, spiders, and creepers (up to 4), coming
     from the ends of tunnels away from where you arrive while someone is inside, about
     one every half minute. Like monsters anywhere, they only appear where it is
