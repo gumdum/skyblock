@@ -328,8 +328,15 @@ export function buildIslandBlueprint({ archipelagoCenter, island }) {
       trees.push({ x: column.x, z: column.z, footprint });
       occupied.add(key(column.x, column.z));
       planted += 1;
-      for (const block of treeBlocks(tree.kind, random.fork(`tree-${column.x}-${column.z}`))) {
-        steps.push({ op: 'block', at: { x: column.x + block.dx, y: column.top + block.dy, z: column.z + block.dz }, block: block.block });
+      // `hearts`: how many of these trees get a creaking heart (Pale Garden's first pale oak).
+      const options = tree.hearts && planted <= tree.hearts ? { heart: true } : {};
+      for (const block of treeBlocks(tree.kind, random.fork(`tree-${column.x}-${column.z}`), options)) {
+        // onGround (a fallen log): on the ground of its own column, if it has dry ground.
+        const under = block.onGround ? columns.get(key(column.x + block.dx, column.z + block.dz)) : column;
+        if (!under || (block.onGround && (under.pool || poolCells.has(key(under.x, under.z))))) {
+          continue;
+        }
+        steps.push({ op: 'block', at: { x: column.x + block.dx, y: under.top + block.dy, z: column.z + block.dz }, block: block.block, ...(block.states ? { states: { ...block.states } } : {}) });
         if (block.dy === 1) {
           occupied.add(key(column.x + block.dx, column.z + block.dz));
         }

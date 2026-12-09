@@ -17,7 +17,7 @@
    you want to play: **Survival** or **Hardcore**.
 2. While you choose, your home island is built. When it is ready you are carried
    there automatically, and it becomes your respawn point.
-3. Over the next few minutes, 23 biome islands appear around you, closest first.
+3. Over the next few minutes, 25 biome islands appear around you, closest first.
 
 Your home island has one oak tree, a welcome sign ("Welcome to Gumdum.com Skyblock!"), a sign
 beside it ("Add GumdumSkyblock as friend", main 0.1.23), and a chest with a bucket of lava and
@@ -349,11 +349,14 @@ out, 70 to 190 blocks away. Every gap is at least 25 blocks: you have to bridge 
 | Lush Caves, Dripstone Caves | Moss, azalea, dripleaf, axolotls; dripstone, copper, iron, lava |
 | Sulfur Caves | Sulfur and cinnabar ground, sulfur spikes, a spring with a geyser that erupts now and then and throws you up into the air, sulfur cubes kept in by a tall cinnabar wall round the edge (break a gap to bridge out) |
 | Ice Caves | Packed ice and calcite ground, glowing ice crystals, icicles hanging underneath (they can drop when the light is bright, and they grow), patches of snow, some blue ice (feed it to a sulfur cube to freeze water), a crevasse of water under brittle ice that cracks when you stand on it, deepslate, and pockets of deepslate and stone with iron, coal and copper. Frostbites and strays come in the dark; frostbites drop the ice balls that brew a Potion of Freezing |
+| Dappled Forest | The forest where it is always autumn: poplars with red, orange, or yellow leaves (a poplar sapling grows into any of the three), a fallen poplar, a spruce now and then, leaf litter, bushes, brown mushrooms, foxes, rabbits, and farm animals in their cold colours |
+| Pale Garden | Pale oaks hung with pale moss, pale moss ground and carpets, eyeblossoms that open at night. One pale oak has a **creaking heart** in its trunk: every night it calls out the **Creaking**, which only moves while nobody is looking at it and cannot be hurt. Break the heart (it drops resin) and its Creaking crumbles; leave it and the Creaking goes back at dawn. Pale oak saplings grow in a 2 by 2 square |
 
 Every sapling type, water, lava, ice, sand, iron, and sugar cane is guaranteed
-somewhere in every player's islands. Ice Caves is the newest island (main 0.1.26) and Sulfur
-Caves came just before it (main 0.1.22): a run keeps the islands it began with, so one begun
-before Sulfur Caves has 21 and one begun before Ice Caves has 22.
+somewhere in every player's islands. Dappled Forest and Pale Garden are the newest islands
+(main 0.1.35), after Ice Caves (main 0.1.26) and Sulfur Caves (main 0.1.22). A run begun
+before an island arrived does not get it by itself; the server's operator can add the missing
+islands to a live run (they appear round the ones you have, none of which move).
 
 **Frogs come in three colours**, as in the overworld: orange on most islands, white
 on warm ones (Desert, Badlands, Jungle, Bamboo Jungle, Savanna, Mangrove Swamp), and

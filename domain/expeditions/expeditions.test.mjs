@@ -981,10 +981,17 @@ test('the ancient city: its chests, its shriekers, its portal, a closed roof, an
   let chests = 0;
   let shriekers = 0;
   let portal = 0;
+  // The deep dark round the city (Gumdum, 2026-12-09: "the deep dark should be part of the
+  // ancient city, make sure the surrounding area of the ancient city contains sensors, shriekers,
+  // deepslate"): counted in the copy as the game made it.
+  const deepDark = new Map();
   for (let x = from[0]; x <= to[0]; x += 1) {
     for (let y = from[1]; y <= to[1]; y += 1) {
       for (let z = from[2]; z <= to[2]; z += 1) {
         const id = read([x, y, z]);
+        if (/^minecraft:(sculk.*|deepslate)$/.test(id)) {
+          deepDark.set(id, (deepDark.get(id) ?? 0) + 1);
+        }
         if (id === 'minecraft:chest') {
           chests += 1;
           assert.ok(ANCIENT_CITY_CHESTS.some(at => at.join() === [x, y, z].join()), `the chest at ${[x, y, z]} gets the city's loot`);
@@ -999,6 +1006,10 @@ test('the ancient city: its chests, its shriekers, its portal, a closed roof, an
   }
   assert.equal(chests, 17);
   assert.equal(shriekers, 44);
+  assert.equal(deepDark.get('minecraft:sculk_sensor'), 208, 'sculk sensors');
+  assert.equal(deepDark.get('minecraft:sculk_catalyst'), 52, 'sculk catalysts');
+  assert.ok(deepDark.get('minecraft:sculk') > 25000 && deepDark.get('minecraft:sculk_vein') > 10000, 'sculk and its veins');
+  assert.ok(deepDark.get('minecraft:deepslate') > 300000, 'the deepslate the city stands in');
   assert.equal(read(ANCIENT_CITY_PORTAL.from), 'minecraft:reinforced_deepslate');
   assert.equal(read(ANCIENT_CITY_PORTAL.to), 'minecraft:reinforced_deepslate');
   assert.ok(portal >= 50, 'the great portal frame');

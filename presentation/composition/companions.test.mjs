@@ -637,8 +637,8 @@ test('score sheets: as a player leaves, every add-on reports its part for the we
   assert.equal(main.xp_level, 7);
   assert.ok(['survival', 'hardcore'].includes(main.mode));
   assert.ok(main.runs >= 1 && main.played_days >= 1);
-  assert.deepEqual(main.milestones.total, 31);
-  assert.deepEqual(main.islands.total, 23);
+  assert.deepEqual(main.milestones.total, 33);
+  assert.deepEqual(main.islands.total, 25);
   assert.ok(main.last_seen_at > 0, 'leaving saves when Sam was last here');
   assert.deepEqual(main.gear.head, {
     id: 'minecraft:iron_helmet', name: 'Iron Helmet', count: 1,

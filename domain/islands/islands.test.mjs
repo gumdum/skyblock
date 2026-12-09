@@ -8,7 +8,7 @@ import { buildIslandBlueprint, FALLING_BLOCKS, signDirectionFacing } from './isl
 import { BIOME_THEMES, HOME_THEME } from './biome-themes.js';
 import { missingResources, EARLY_RESOURCES } from './resource-guarantees.js';
 import { maxExtent } from './island-shape.js';
-import { TREE_KINDS, treeBlocks } from './tree-shapes.js';
+import { TREE_KINDS, treeBlocks, POPLAR_LEAVES, POPLAR_LOG, CREAKING_HEART, CREAKING_HEART_STATES } from './tree-shapes.js';
 import { createRandom } from '../shared/value-objects/seeded-random.js';
 
 const CENTRE = { x: 2048, y: 64, z: -1024 };
@@ -39,7 +39,9 @@ test('layouts are deterministic, keep every gap, and keep essentials close', () 
     for (const island of islands.slice(1)) {
       const distance = Math.hypot(island.offset.dx, island.offset.dz);
       const [, max] = island.essential ? ESSENTIAL_DISTANCE : SCATTER_DISTANCE;
-      assert.ok(distance <= max + 1, `${island.id} at ${distance}`);
+      // Islands a later layout adds may go a little past the ring when it is full (addIsland).
+      const added = (BIOME_THEMES.find(theme => theme.id === island.themeId).layout ?? 1) > 1;
+      assert.ok(distance <= (added ? 320 : max + 1), `${island.id} at ${distance}`);
     }
     assert.equal(new Set(islands.map(island => island.id)).size, islands.length);
   }
@@ -165,7 +167,8 @@ test('a new home island has its welcome sign, the friend sign, and the starter c
 });
 
 test('every tree kind produces logs and its own leaves', () => {
-  for (const kind of TREE_KINDS) {
+  // A fallen poplar is a stump and a trunk lying on the ground: logs, no leaves.
+  for (const kind of TREE_KINDS.filter(candidate => !candidate.startsWith('fallen_'))) {
     const blocks = treeBlocks(kind, createRandom(7));
     assert.ok(blocks.length > 8, kind);
     assert.ok(blocks.every(block => block.dy >= 1), `${kind} grows downward`);
@@ -318,9 +321,7 @@ test('island build plans made before Ice Caves are unchanged (every layout 2 isl
 });
 
 test('layout 3 adds Ice Caves around layout 2 without moving an island, keeping every gap', () => {
-  assert.equal(LAYOUT_VERSION, 3);
-  assert.equal(themesForLayout(3).length, BIOME_THEMES.length);
-  assert.equal(BIOME_THEMES.length, 23);
+  assert.equal(themesForLayout(3).length, 23);
   for (let seed = 1; seed <= 400; seed += 1) {
     const before = new Map(layoutArchipelago(seed * 6007, 2).map(island => [island.id, island]));
     const after = layoutArchipelago(seed * 6007, 3);
@@ -334,6 +335,108 @@ test('layout 3 adds Ice Caves around layout 2 without moving an island, keeping 
     assert.ok(ice && !ice.essential);
     assert.ok(minimumGap(after) >= MIN_EDGE_GAP, `seed ${seed} gap ${minimumGap(after)}`);
     assert.ok(Math.hypot(ice.offset.dx, ice.offset.dz) <= 320, 'well inside the slot');
+  }
+});
+
+// Fingerprints of layout 3 archipelagos (home and 23 biome islands) taken before Dappled Forest
+// and Pale Garden (layout 4) were added, for the same reason as the layout 1 ones.
+const LAYOUT_3_FINGERPRINTS = Object.freeze({
+  1: 'fea2666d13a9d905', 2: 'b135cc90eeec9cac', 3: '40efbf2c6734075e', 42: '98652251ee921475', 777: '21880e45ecf6628e',
+  31337: '7b66cd55164cce39', 99991: '41e5ffc3996bd86c', 123456789: '0bdfe3548d43f5ed', 2654435761: '661b735a77f72de5',
+  4294967295: 'b4ed5dab1efaba26',
+});
+
+test('layout 3 archipelagos never move: the 23 islands made before Dappled Forest and Pale Garden', () => {
+  for (const [seed, fingerprint] of Object.entries(LAYOUT_3_FINGERPRINTS)) {
+    const islands = layoutArchipelago(Number(seed), 3);
+    assert.equal(createHash('sha256').update(JSON.stringify(islands)).digest('hex').slice(0, 16), fingerprint, `seed ${seed}`);
+    assert.equal(islands.length, 24);
+    assert.ok(!islands.some(island => ['dappled_forest', 'pale_garden'].includes(island.id)));
+  }
+});
+
+test('island build plans made before Dappled Forest and Pale Garden are unchanged (every layout 3 island, three seeds)', () => {
+  const hash = createHash('sha256');
+  for (const seed of [5, 17, 4242]) {
+    for (const island of layoutArchipelago(seed, 3)) {
+      hash.update(JSON.stringify(buildIslandBlueprint({ archipelagoCenter: CENTRE, island })));
+    }
+  }
+  assert.equal(hash.digest('hex').slice(0, 16), 'f5d7db97c753abd6');
+});
+
+test('layout 4 adds Dappled Forest and Pale Garden around layout 3 without moving an island, keeping every gap', () => {
+  assert.equal(LAYOUT_VERSION, 4);
+  assert.equal(themesForLayout(4).length, BIOME_THEMES.length);
+  assert.equal(BIOME_THEMES.length, 25);
+  for (let seed = 1; seed <= 400; seed += 1) {
+    const before = new Map(layoutArchipelago(seed * 6007, 3).map(island => [island.id, island]));
+    const after = layoutArchipelago(seed * 6007, 4);
+    assert.equal(after.length, before.size + 2);
+    for (const island of after) {
+      if (!['dappled_forest', 'pale_garden'].includes(island.id)) {
+        assert.deepEqual(island, before.get(island.id), `seed ${seed} ${island.id} moved`);
+      }
+    }
+    for (const id of ['dappled_forest', 'pale_garden']) {
+      const added = after.find(island => island.id === id);
+      assert.ok(added && !added.essential, `seed ${seed} ${id}`);
+      assert.ok(Math.hypot(added.offset.dx, added.offset.dz) <= 320, 'well inside the slot');
+    }
+    assert.ok(minimumGap(after) >= MIN_EDGE_GAP, `seed ${seed} gap ${minimumGap(after)}`);
+  }
+});
+
+test('the Dappled Forest island: poplars in all three autumn colours, a fallen poplar, leaf litter, bushes', () => {
+  const colours = new Set();
+  let fallen = 0;
+  for (let seed = 1; seed <= 60; seed += 1) {
+    const island = layoutArchipelago(seed * 7, 4).find(candidate => candidate.id === 'dappled_forest');
+    const blueprint = buildIslandBlueprint({ archipelagoCenter: CENTRE, island });
+    const world = voxels(blueprint);
+    const blocks = new Set(world.values());
+    const leaves = POPLAR_LEAVES.filter(leaf => blocks.has(leaf));
+    assert.ok(leaves.length >= 1, `seed ${seed} poplar leaves`);
+    leaves.forEach(leaf => colours.add(leaf));
+    assert.ok(blocks.has(POPLAR_LOG), `seed ${seed} poplar logs`);
+    const lying = blueprint.steps.filter(step => step.block === POPLAR_LOG && step.states?.pillar_axis && step.states.pillar_axis !== 'y');
+    for (const log of lying) {
+      const { x, y, z } = log.at;
+      assert.ok(!NON_SOLID.has(world.get(`${x},${y - 1},${z}`) ?? 'minecraft:air'), `seed ${seed} the fallen log at ${x},${y},${z} lies on the ground`);
+    }
+    fallen += lying.length >= 2 ? 1 : 0;
+    assert.ok(blocks.has('minecraft:leaf_litter'), `seed ${seed} leaf litter`);
+    assert.ok(blocks.has('minecraft:grass_block'), `seed ${seed} grass`);
+  }
+  assert.equal(colours.size, 3, 'red, orange, and yellow poplars all turn up');
+  assert.ok(fallen >= 55, `nearly every island has a fallen poplar (${fallen} of 60)`);
+});
+
+test('the Pale Garden island: pale oaks hung with moss, pale moss ground, and one working creaking heart', () => {
+  for (let seed = 1; seed <= 60; seed += 1) {
+    const island = layoutArchipelago(seed * 7, 4).find(candidate => candidate.id === 'pale_garden');
+    const blueprint = buildIslandBlueprint({ archipelagoCenter: CENTRE, island });
+    const world = voxels(blueprint);
+    const blocks = new Set(world.values());
+    for (const block of ['pale_oak_log', 'pale_oak_leaves', 'pale_moss_block', 'pale_hanging_moss']) {
+      assert.ok(blocks.has(`minecraft:${block}`), `seed ${seed} ${block}`);
+    }
+    const hearts = blueprint.steps.filter(step => step.block === CREAKING_HEART);
+    assert.equal(hearts.length, 1, `seed ${seed} one heart`);
+    const [heart] = hearts;
+    assert.deepEqual(heart.states, { ...CREAKING_HEART_STATES });
+    const { x, y, z } = heart.at;
+    // It works only between two pale oak logs on its own axis.
+    assert.equal(world.get(`${x},${y - 1},${z}`), 'minecraft:pale_oak_log', `seed ${seed} log under the heart`);
+    assert.equal(world.get(`${x},${y + 1},${z}`), 'minecraft:pale_oak_log', `seed ${seed} log over the heart`);
+    for (const [at, block] of world) {
+      if (block === 'minecraft:pale_hanging_moss') {
+        const [mx, my, mz] = at.split(',').map(Number);
+        const above = world.get(`${mx},${my + 1},${mz}`);
+        assert.ok(above === 'minecraft:pale_oak_leaves' || above === 'minecraft:pale_hanging_moss', `seed ${seed} moss hangs from leaves`);
+      }
+    }
+    assert.ok(!blueprint.steps.some(step => step.op === 'entity'), 'the heart calls the Creaking; nothing is placed');
   }
 });
 

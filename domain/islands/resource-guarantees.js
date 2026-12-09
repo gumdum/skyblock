@@ -19,6 +19,8 @@ export const REQUIRED_RESOURCES = Object.freeze({
   'sapling:cherry': [M('cherry_leaves')],
   'sapling:mangrove': [M('mangrove_leaves')],
   'sapling:azalea': [M('azalea_leaves'), M('azalea_leaves_flowered')],
+  'sapling:pale_oak': [M('pale_oak_leaves')],
+  'sapling:poplar': [M('red_poplar_leaves'), M('orange_poplar_leaves'), M('yellow_poplar_leaves')],
 });
 
 // Needed close to home: without these nobody gets a bucket or a cobblestone generator.

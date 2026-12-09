@@ -35,6 +35,7 @@ import { WILDLIFE } from '../../domain/islands/island-wildlife.js';
 import { createRandom } from '../../domain/shared/value-objects/seeded-random.js';
 import { createIslandPurger } from '../../application/use-cases/island-reset/island-purger.js';
 import { createTouchTracker } from '../../application/use-cases/island-reset/touch-tracker.js';
+import { createIslandUpgrade } from '../../application/use-cases/island-upgrade/island-upgrade.js';
 import { blueprintOf } from '../../application/services/archipelago-geometry.js';
 import { createTickWatch } from '../../application/services/tick-watch.js';
 import { createMainSheets } from '../../application/use-cases/player-sheets/main-sheets.js';
@@ -148,6 +149,7 @@ function createRuntime() {
   const viewing = createHardcoreViewing({ ...ports, viewers: createViewerRepository(store, log) });
   const wildlife = createIslandWildlife({ ...ports, wildlifeWorld: createWildlifeWorld({ world, log }), random: createRandom(Date.now() >>> 0) });
   const playTime = createPlayTime(ports);
+  const islandUpgrade = createIslandUpgrade(ports, { blueprintOf });
   const personalSleep = createPersonalSleep(ports);
   const sleeper = createSleepGateway({ log });
   const touches = createTouchTracker(ports);
@@ -434,6 +436,21 @@ function createRuntime() {
           log.info(`set-days: ${set.name} islandDay=${set.islandDay} hardcoreDays=${set.hardcoreDays ?? '-'}`);
         } catch (error) {
           log.warn(`set-days: ${error.message ?? error}`);
+        }
+      } else if (id === 'skyblock:add-islands') {
+        // name[|apply]: the islands newer layouts bring, for one player's live run. Without
+        // apply it only says what would be added and where; apply saves it and building starts.
+        const [name, mode] = message.split('|');
+        try {
+          const applying = mode === 'apply';
+          const planned = applying ? islandUpgrade.apply(name) : islandUpgrade.plan(name);
+          log.info(`add-islands: ${planned.name} slot ${planned.slot} layout ${planned.from} -> ${planned.to}, ${planned.islands.length} to add${applying ? ', saved' : ' (dry run; add |apply to save)'}`);
+          for (const island of planned.islands) {
+            const { x, y, z } = island.spawn;
+            log.info(`add-islands: ${island.id} spawn=${Math.floor(x)},${y},${Math.floor(z)} bounds=${island.bounds.min.x},${island.bounds.min.z}..${island.bounds.max.x},${island.bounds.max.z}${island.clashes.length ? ` CLASHES with player chunks ${island.clashes.join(' ')}` : ''}`);
+          }
+        } catch (error) {
+          log.warn(`add-islands: ${error.message ?? error}`);
         }
       } else if (id === 'skyblock:set-best-hardcore') {
         // name|days: a best Hardcore run from before the game kept one, for the website's Hall of Fame.

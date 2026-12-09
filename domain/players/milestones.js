@@ -22,7 +22,7 @@ export function visitMilestoneId(themeId) {
 
 export function milestoneTitle(id) {
   if (id === ALL_ISLANDS_MILESTONE) {
-    // A run has 21 or 22 biome islands, by when it began (layout 1 or 2).
+    // A run has 21 to 25 biome islands, by when it began (layouts 1 to 4) and any it was given since.
     return 'Set foot on every biome island';
   }
   if (id.startsWith(VISIT_PREFIX)) {

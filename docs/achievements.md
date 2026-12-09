@@ -9,7 +9,7 @@ Skyblock has two kinds of goals that earn themselves, with no button to press:
   run starts with a blank slate, after a **Start Over** in Survival or a **death in
   Hardcore**. Dying in Survival keeps them. Each pays a little XP every time you earn
   it: 🥉 Bronze 10 points, 🥈 Silver 25, 🥇 Gold 50 (experience points, not levels).
-- **🏆 Milestones** (part of Skyblock itself): **31** per run, for reaching biome
+- **🏆 Milestones** (part of Skyblock itself): **33** per run, for reaching biome
   islands, key firsts, and Hardcore streaks. Every fresh start brings a fresh set.
 
 **📖 See yours:** Gumdum Realm Book → **Achievements**: Skyblock, Minecraft, and this
@@ -191,16 +191,17 @@ another player's or a pet's actions), or they cannot happen in a sky world with 
 oceans, ruins, dolphins, or sculk: The Haggler; Buy Low, Sell High; Master Trader; Star trader; Treasure Hunter; Atlantis?; Sail the 7 Seas; Let It Go!; Echolocation; Sneak 100; Caves and Cliffs; Map Room; Freight Station; Smelt Everything!; Crafters Crafting Crafters; Disenchanted; Diamonds to you!; Where have you been?; So I Got That Going for Me; Birthday Song; Super Sonic. Minecraft's Adventuring Time is in the
 Skyblock list, adapted to the biome islands.
 
-## 🏆 Milestones (31 per run)
+## 🏆 Milestones (33 per run)
 
-There are **31**, earned again on every run. A new run, after Start Over or a Hardcore
+There are **33**, earned again on every run. A new run, after Start Over or a Hardcore
 death, starts from zero.
 
-### 🗺️ Explorer: reach every biome island (24)
+### 🗺️ Explorer: reach every biome island (26)
 
-Set foot on an island to earn it. A new run has all 23. A run keeps the islands it began
-with: one begun before the Sulfur Caves island arrived has 21, and one begun before the Ice
-Caves island arrived has 22. Its last milestone needs only its own islands.
+Set foot on an island to earn it. A new run has all 25. A run begun before an island
+arrived has only the islands it began with (21 before Sulfur Caves, 22 before Ice Caves, 23
+before Dappled Forest and Pale Garden) unless the operator adds the missing ones. The last
+milestone needs only the run's own islands, and once earned it stays earned.
 
 | # | Milestone |
 |---|---|
@@ -227,7 +228,9 @@ Caves island arrived has 22. Its last milestone needs only its own islands.
 | 21 | 🪨 Reached the Dripstone Caves island |
 | 22 | 🧪 Reached the Sulfur Caves island |
 | 23 | 🧊 Reached the Ice Caves island |
-| 24 | 🏆 **Set foot on every biome island** |
+| 24 | 🍂 Reached the Dappled Forest island |
+| 25 | 🌫️ Reached the Pale Garden island |
+| 26 | 🏆 **Set foot on every biome island** |
 
 ### ⭐ Firsts (4)
 

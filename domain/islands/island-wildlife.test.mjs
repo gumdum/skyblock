@@ -119,3 +119,19 @@ test('Sulfur Caves brings back sulfur cubes in herds of 2 to 4, in any light, an
   assert.equal(herdFor({ themeId: 'sulfur_caves', groundTypeId: M('water'), ...day, present: none, random: fixed() }), null);
   assert.ok(wildlifeTypes().includes(M('sulfur_cube')));
 });
+
+test('Dappled Forest brings cold farm animals, foxes, and rabbits; Pale Garden brings no animal', () => {
+  const types = wildlifeOf('dappled_forest').map(entry => entry.type);
+  for (const name of ['sheep', 'chicken', 'pig', 'cow', 'fox', 'rabbit']) {
+    assert.ok(types.includes(M(name)), name);
+  }
+  const herds = [0, 0.2, 0.4, 0.6].map(roll => herdFor({ themeId: 'dappled_forest', groundTypeId: M('grass_block'), ...day, present: none, random: fixed(roll) }));
+  const farm = herds.filter(herd => ['chicken', 'pig', 'cow'].map(M).includes(herd.type));
+  assert.ok(farm.length >= 2);
+  for (const herd of farm) {
+    assert.deepEqual({ ...herd.properties }, { 'minecraft:climate_variant': 'cold' }, `${herd.type} in its cold colours`);
+  }
+  assert.equal(herdFor({ themeId: 'dappled_forest', groundTypeId: M('grass_block'), ...day, present: none, random: fixed(0.999) }).type, M('rabbit'));
+  assert.deepEqual(wildlifeOf('pale_garden'), [], 'the Creaking comes from its heart, nothing else lives there');
+  assert.equal(herdFor({ themeId: 'pale_garden', groundTypeId: M('pale_moss_block'), daytime: false, present: none, random: fixed() }), null);
+});

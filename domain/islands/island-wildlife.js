@@ -51,7 +51,7 @@ export const WILDLIFE = Object.freeze({
 // The colour Bedrock gives farm animals in a warm or cold biome, set as their climate property.
 const CLIMATE_PROPERTY = 'minecraft:climate_variant';
 const WARM_FARM_THEMES = new Set(['badlands', 'jungle', 'bamboo_jungle', 'savanna']);
-const COLD_FARM_THEMES = new Set(['taiga']);
+const COLD_FARM_THEMES = new Set(['taiga', 'dappled_forest']);
 const FARM_ANIMALS = new Set(['minecraft:cow', 'minecraft:pig', 'minecraft:chicken']);
 // The wolf coat each biome gives (the wolf's own spawn events).
 const WOLF_EVENTS = Object.freeze({ oak_forest: 'minecraft:spawn_wild_woods', taiga: 'minecraft:spawn_wild_pale' });
@@ -119,6 +119,12 @@ export const WILDLIFE_BY_THEME = Object.freeze({
   // caves. They are animals (their family is animal), so like the other animals they are kept.
   sulfur_caves: Object.freeze([animal('sulfur_cube', 150, [2, 4], null, null)]),
   ice_caves: Object.freeze([frostbite, stray]),
+  // Dappled Forest (Gumdum, 2026-12-09), as the minecraft.wiki lists its Bedrock spawns: sheep 12
+  // (2 to 3), chickens 10 (2 to 4), pigs 10 (1 to 3), and cows 8 (2 to 3), the farm animals in
+  // their cold colours; foxes 4 (2 to 4) and rabbits 4 (2 to 4).
+  dappled_forest: Object.freeze([...FARM, animal('fox', 4, [2, 4], null), animal('rabbit', 4, [2, 4], RABBIT_GROUND)]),
+  // Pale Garden: no animal spawns there in the game. The Creaking comes from its tree's heart.
+  pale_garden: Object.freeze([]),
 });
 
 // The home island is a Plains island.

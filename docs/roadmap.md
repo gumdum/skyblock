@@ -77,6 +77,12 @@
   writes the website's players file. Players can leave themselves out with **Show me on
   gumdum.com**; an expedition counts as cleared once its achievements are earned; the best
   Hardcore run outlives a death.
+- Dappled Forest and Pale Garden islands (main 0.1.35, 2026-12-09): 25 biome islands, the
+  Pale Garden with a creaking heart that calls out the Creaking at night, and the console's
+  `skyblock:add-islands` to give a live run the islands it began without, no reset needed.
+- The Deep Dark and the Warm Ocean live in expeditions: the Ancient City copy holds its
+  sculk, 208 sculk sensors, 52 catalysts, 44 shriekers, and its deepslate; the Shipwreck sits
+  on a warm coral reef with every coral, sea pickles, and its fish, dolphins, and turtles.
 
 ## Planned
 
@@ -86,6 +92,15 @@ its own `gumdum_skyblock_<name>` add-on.
 ### Growth
 
 - Island upgrades and an island level.
+
+### Biome islands not built yet
+
+Checked against every overworld biome on 2026-12-09. Most are variants of an island that
+is already there: Flower Forest, Sunflower Plains, Old Growth Birch Forest, Wooded and
+Eroded Badlands, Sparse Jungle, Savanna Plateau, Windswept Hills, Windswept Gravelly Hills,
+Windswept Forest, Windswept Savanna, Grove, Snowy Slopes, Frozen Peaks, Jagged Peaks,
+River, Frozen River, Snowy Beach, Stony Shore, and the cold, frozen, and deep oceans. Old
+Growth and Snowy Taiga are covered by the two spruce islands (Gumdum, 2026-12-09).
 
 ### Separate add-ons
 

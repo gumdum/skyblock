@@ -58,6 +58,28 @@ export function normalizeArchipelago(source) {
   });
 }
 
+// Brings a run up to the newest layout without a reset (Gumdum, 2026-12-09: "IWCDrizille's
+// hardcore and Gumdum1975 needs these 2 new biomes added to his world without resetting", and
+// "every island they lack"). A later layout only adds islands round the ones before it, never
+// moving one (archipelago-layout.js), so the islands already built stay where they are; the new
+// ones join the list as pending, in build order, and the build worker builds them. A retired run
+// and one already on the newest layout come back unchanged.
+export function islandsToAdd(archipelago) {
+  if (archipelago.retired || archipelago.layout >= LAYOUT_VERSION) {
+    return [];
+  }
+  const have = new Set(archipelago.islands.map(island => island.id));
+  return layoutArchipelago(archipelago.seed, LAYOUT_VERSION).map(island => island.id).filter(id => !have.has(id));
+}
+
+export function upgradeArchipelago(archipelago) {
+  if (archipelago.retired || archipelago.layout >= LAYOUT_VERSION) {
+    return archipelago;
+  }
+  const added = islandsToAdd(archipelago).map(id => ({ id, status: IslandStatus.PENDING, progress: 0 }));
+  return normalizeArchipelago({ ...archipelago, layout: LAYOUT_VERSION, islands: [...archipelago.islands, ...added] });
+}
+
 // Next island to build: whichever is already under way, otherwise the first pending one in
 // layout order (home first). Retired archipelagos are never built further.
 export function nextIslandToBuild(archipelago) {
@@ -139,7 +161,8 @@ export function markCleared(archipelago) {
   return normalizeArchipelago({ ...archipelago, purge: { state: PurgeState.CLEARED, index: 0 } });
 }
 
-// The biome islands (not home) this run has: 21 in layout 1, 22 since layout 2.
+// The biome islands (not home) this run has: 21 in layout 1, 22 in layout 2, 23 in layout 3,
+// 25 since layout 4.
 export function biomeIslandIds(archipelago) {
   return archipelago.islands.map(island => island.id).filter(id => id !== 'home');
 }

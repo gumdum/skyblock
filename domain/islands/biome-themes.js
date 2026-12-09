@@ -298,6 +298,50 @@ export const BIOME_THEMES = Object.freeze([
     mobs: [],
     provides: ['packed_ice', 'calcite', 'blue_ice', 'snow', 'ice_crystal', 'brittle_ice', 'icicle', 'deepslate', 'iron', 'coal', 'copper', 'water'],
   },
+  // Gumdum, 2026-12-09: "we need to add 2 biomes the autumn biome with the poplar trees, and the
+  // pale oak biome". Both are part of layout 4, so archipelagos laid out before them keep their
+  // islands exactly where they are, and older runs get them through an operator upgrade.
+  //
+  // Dappled Forest (minecraft:dappled_forest, Bedrock 26.50), the forest where it is always
+  // autumn: poplars with red, orange, or yellow leaves, a few spruces, fallen poplars, leaf litter
+  // and bushes over grass and coarse dirt, and brown mushrooms. Java's red shrub is not in Bedrock
+  // 1.26.70.3 (the server's block names, read 2026-12-09), so the plain bush stands in for it;
+  // shelf mushrooms are left off the fallen logs until their facing is checked in game. The grass
+  // keeps the void world's Plains colour: a script cannot change a spot's biome. Its farm animals
+  // come in their cold colours (island-wildlife.js), with foxes and rabbits, as the game spawns them.
+  {
+    id: 'dappled_forest', name: 'Dappled Forest', ring: 'any', radius: [9, 12], depth: 0.9, layout: 4,
+    surface: M('grass_block'), subsurface: M('dirt'), core: M('stone'),
+    surfaceMix: [{ block: M('grass_block'), weight: 5 }, { block: M('coarse_dirt'), weight: 1 }],
+    trees: [{ kind: 'poplar', count: [2, 3] }, { kind: 'fallen_poplar', count: [1, 1] }, { kind: 'spruce', count: [0, 1] }],
+    scatter: [
+      { blocks: [M('leaf_litter')], density: 0.2 },
+      { blocks: [M('bush')], density: 0.05 },
+      { blocks: [M('short_grass')], density: 0.1 },
+      { blocks: [M('brown_mushroom')], density: 0.03 },
+    ],
+    mobs: [{ type: M('fox'), count: [1, 2] }, { type: M('sheep'), count: [1, 2] }],
+    provides: ['sapling:poplar', 'sapling:spruce', 'leaf_litter', 'bush', 'mushrooms'],
+  },
+  // Pale Garden (minecraft:pale_garden): pale oaks hung with pale moss over pale moss ground,
+  // pale moss carpets, and eyeblossoms (they open at night). Gumdum, 2026-12-09, asked for "the
+  // tree sapling mob" too: the Creaking. One pale oak holds a natural creaking heart between its
+  // logs, which wakes at night and calls the Creaking out, and puts it away at dawn, as in a real
+  // Pale Garden ("Creaking heart in a tree"). Nothing else lives there: the game spawns no
+  // animals in the biome, so none is placed and none is topped up.
+  {
+    id: 'pale_garden', name: 'Pale Garden', ring: 'any', radius: [9, 12], depth: 0.9, layout: 4,
+    surface: M('pale_moss_block'), subsurface: M('dirt'), core: M('stone'),
+    surfaceMix: [{ block: M('pale_moss_block'), weight: 3 }, { block: M('grass_block'), weight: 2 }],
+    trees: [{ kind: 'pale_oak', count: [2, 3], hearts: 1 }],
+    scatter: [
+      { blocks: [M('pale_moss_carpet')], density: 0.2 },
+      { blocks: [M('closed_eyeblossom'), M('open_eyeblossom')], density: 0.06 },
+      { blocks: [M('short_grass')], density: 0.06 },
+    ],
+    mobs: [],
+    provides: ['sapling:pale_oak', 'pale_moss', 'pale_hanging_moss', 'eyeblossom', 'creaking_heart', 'resin'],
+  },
 ]);
 
 export function themeById(id) {

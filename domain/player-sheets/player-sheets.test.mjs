@@ -30,8 +30,8 @@ test('main\'s part counts days, runs, milestones and islands the way the game do
   assert.equal(sheet.runs, 1);
   assert.deepEqual(sheet.milestones, { earned: 3, total: MILESTONES_TOTAL });
   assert.deepEqual(sheet.islands, { reached: 1, total: ISLANDS_TOTAL }, 'every-island is a milestone, not an island');
-  assert.equal(MILESTONES_TOTAL, 31);
-  assert.equal(ISLANDS_TOTAL, 23);
+  assert.equal(MILESTONES_TOTAL, 33);
+  assert.equal(ISLANDS_TOTAL, 25);
   assert.equal(sheet.seen_now, true);
   assert.equal(sheet.xp_level, 14);
   assert.deepEqual(Object.keys(sheet.gear), GEAR_SLOTS);

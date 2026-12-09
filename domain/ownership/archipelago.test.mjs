@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { biomeIslandIds, builtCount, createArchipelago, isComplete, isHomeBuilt, IslandStatus, markBuilt, nextIslandToBuild, normalizeArchipelago, recordProgress, retire } from './archipelago.js';
+import { biomeIslandIds, builtCount, createArchipelago, isComplete, isHomeBuilt, islandsToAdd, IslandStatus, markBuilt, nextIslandToBuild, normalizeArchipelago, recordProgress, retire, upgradeArchipelago } from './archipelago.js';
+import { layoutArchipelago } from '../islands/archipelago-layout.js';
 import { allocateSlot, slotCenter, spiralCoordinate, SLOT_SPACING } from '../island-grid/archipelago-slots.js';
 import { resolveDeath } from '../island-reset/retire-and-restart.js';
 import { newProfile, startRun } from '../players/player-profile.js';
@@ -66,13 +67,48 @@ test('a hardcore death retires the matching archipelago; a survival death leaves
 
 test('new archipelagos keep their layout version; older ones without one are layout 1', () => {
   const made = createArchipelago({ slot: 3, ownerId: 'p', ownerName: 'P', seed: 99, createdDay: 1 });
-  assert.equal(made.layout, 3);
-  assert.equal(biomeIslandIds(made).length, 23);
-  assert.ok(biomeIslandIds(made).includes('sulfur_caves'));
-  assert.ok(biomeIslandIds(made).includes('ice_caves'));
+  assert.equal(made.layout, 4);
+  assert.equal(biomeIslandIds(made).length, 25);
+  for (const id of ['sulfur_caves', 'ice_caves', 'dappled_forest', 'pale_garden']) {
+    assert.ok(biomeIslandIds(made).includes(id), id);
+  }
   assert.deepEqual(normalizeArchipelago(JSON.parse(JSON.stringify(made))), made);
   const { layout, ...older } = made;
-  assert.equal(layout, 3);
+  assert.equal(layout, 4);
   assert.equal(normalizeArchipelago(older).layout, 1);
   assert.equal(normalizeArchipelago({ ...older, layout: 2 }).layout, 2, 'a layout 2 run stays layout 2');
+});
+
+// A run as it was saved when it began on an older layout, every island built.
+function olderRun(layout, seed = 31337) {
+  const islands = layoutArchipelago(seed, layout).map(island => ({ id: island.id, status: IslandStatus.BUILT, progress: 0 }));
+  return normalizeArchipelago({ slot: 7, ownerId: 'p', ownerName: 'P', seed, layout, createdDay: 1, retired: false, islands });
+}
+
+test('an older run gets every island it lacks, pending, without touching the ones it has', () => {
+  const expected = { 1: ['sulfur_caves', 'ice_caves', 'dappled_forest', 'pale_garden'], 2: ['ice_caves', 'dappled_forest', 'pale_garden'], 3: ['dappled_forest', 'pale_garden'] };
+  for (const layout of [1, 2, 3]) {
+    const before = olderRun(layout);
+    assert.deepEqual([...islandsToAdd(before)].sort(), [...expected[layout]].sort(), `layout ${layout}`);
+    const after = upgradeArchipelago(before);
+    assert.equal(after.layout, 4);
+    assert.deepEqual(after.islands.slice(0, before.islands.length), before.islands, 'the islands it had stay as they were');
+    const added = after.islands.slice(before.islands.length);
+    assert.deepEqual(added.map(island => island.id).sort(), [...expected[layout]].sort());
+    assert.ok(added.every(island => island.status === IslandStatus.PENDING && island.progress === 0));
+    assert.deepEqual(new Set(biomeIslandIds(after)), new Set(biomeIslandIds(createArchipelago({ slot: 8, ownerId: 'q', seed: 31337 }))), 'the same islands as a new run on the same seed');
+    assert.equal(isComplete(before), true);
+    assert.equal(isComplete(after), false);
+    assert.equal(nextIslandToBuild(after).id, added[0].id, 'building starts again with the new islands');
+    assert.deepEqual(normalizeArchipelago(JSON.parse(JSON.stringify(after))), after);
+  }
+});
+
+test('an upgrade leaves alone a retired run and one already on the newest layout', () => {
+  const ended = retire(olderRun(2), 1);
+  assert.equal(upgradeArchipelago(ended), ended);
+  assert.deepEqual(islandsToAdd(ended), []);
+  const current = createArchipelago({ slot: 9, ownerId: 'r', seed: 5 });
+  assert.equal(upgradeArchipelago(current), current);
+  assert.deepEqual(islandsToAdd(current), []);
 });
