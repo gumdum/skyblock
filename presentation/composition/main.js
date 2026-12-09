@@ -417,6 +417,7 @@ function createRuntime() {
           log.warn(`islands: no archipelago in slot ${message}`);
           return;
         }
+        log.info(`islands: ${archipelago.slot} owner=${archipelago.ownerName} seed=${archipelago.seed} layout=${archipelago.layout} retired=${archipelago.retired}`);
         for (const island of archipelago.islands) {
           const blueprint = blueprintOf(archipelago, island.id);
           const { x, y, z } = blueprint.spawn;

@@ -111,7 +111,7 @@ is ignored):
 | Command | What it does |
 |---|---|
 | `scriptevent skyblock:status` | Logs how many island sets exist, how many are still building, how many retired sets wait to be cleared, and the current build and clearing jobs |
-| `scriptevent skyblock:islands <slot>` | Logs every island in a slot with its status, spawn point, and bounds |
+| `scriptevent skyblock:islands <slot>` | Logs the slot's owner, seed, and layout, then every island in it with its status, spawn point, and bounds |
 | `scriptevent skyblock:pause` | Pauses island building and clearing (progress is saved) |
 | `scriptevent skyblock:resume` | Resumes island building and clearing |
 | `scriptevent skyblock:days` | Logs every active run: name, mode, days played, island day, and Hardcore days |
