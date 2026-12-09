@@ -325,6 +325,7 @@ export const world = {
   },
   beforeEvents: {
     playerBreakBlock: signal(), playerInteractWithBlock: signal(), playerInteractWithEntity: signal(), playerPlaceBlock: signal(),
+    playerLeave: signal(),
   },
   getDimension: () => overworld,
   // Bedrock jigsaw structures: the fake only records them.

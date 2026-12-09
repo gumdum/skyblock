@@ -605,6 +605,58 @@ test('achievements: the first visit, a sapling falling on a team island, a Gold 
   assert.match(skyblock, /- \?\?\?  Bronze/, 'Clean Slate is still a secret for Sam');
 });
 
+test('score sheets: as a player leaves, every add-on reports its part for the website', async () => {
+  // A worn, enchanted, renamed helmet: the sheet keeps its standard name, never the anvil name.
+  const helmet = Object.assign(new fake.ItemStack('minecraft:iron_helmet', 1), {
+    nameTag: 'Lucky Hat',
+    getComponent: name => ({
+      'minecraft:enchantable': { getEnchantments: () => [{ type: { id: 'protection' }, level: 2 }, { type: { id: 'binding' }, level: 1 }] },
+      'minecraft:durability': { damage: 15, maxDurability: 165 },
+    })[name],
+  });
+  sam.equipment.set('Head', helmet);
+  sam.level = 7;
+  const lines = [];
+  console.log = (...args) => lines.push(args.join(' '));
+  fake.world.beforeEvents.playerLeave.fire({ player: sam });
+  fake.world.afterEvents.playerLeave.fire({ playerId: sam.id, playerName: sam.name });
+  await fake.advanceTicks(2);
+  console.log = () => {};
+  const parts = {};
+  for (const line of lines.filter(text => text.startsWith('GUMDUM_SKYBLOCK_REPORT v=1 '))) {
+    const report = JSON.parse(line.slice('GUMDUM_SKYBLOCK_REPORT v=1 '.length));
+    if (report.event === 'sheet' && report.id === sam.id) {
+      parts[report.part] = report;
+    }
+  }
+  assert.deepEqual(Object.keys(parts).sort(), ['achievements', 'challenges', 'generator', 'main', 'team']);
+  const { main, challenges, achievements, generator, team } = parts;
+  assert.equal(main.name, 'Sam');
+  assert.equal(main.hidden, false);
+  assert.equal(main.seen_now, true);
+  assert.equal(main.xp_level, 7);
+  assert.ok(['survival', 'hardcore'].includes(main.mode));
+  assert.ok(main.runs >= 1 && main.played_days >= 1);
+  assert.deepEqual(main.milestones.total, 31);
+  assert.deepEqual(main.islands.total, 23);
+  assert.ok(main.last_seen_at > 0, 'leaving saves when Sam was last here');
+  assert.deepEqual(main.gear.head, {
+    id: 'minecraft:iron_helmet', name: 'Iron Helmet', count: 1,
+    enchantments: [{ name: 'Protection', level: 2 }, { name: 'Curse of Binding', level: 1 }],
+    durability: { remaining: 150, max: 165 },
+  });
+  assert.ok(!JSON.stringify(main).includes('Lucky Hat'));
+  assert.equal(challenges.challenges.total, 31);
+  assert.ok(challenges.rank.tier >= 0 && challenges.daily_streak >= 0);
+  assert.equal(achievements.achievements.total, achievements.achievements.skyblock.total + achievements.achievements.minecraft.total);
+  assert.ok(achievements.achievements.earned > 0 && achievements.achievements.latest.length > 0);
+  assert.equal(achievements.expeditions.total, 16);
+  assert.deepEqual(generator.base, { tier: 1, name: 'Pebble' });
+  assert.equal(team.team.owner_id, pat.id);
+  assert.equal(team.team.role, 'member');
+  assert.equal(team.team.size, 2);
+});
+
 test.after(() => {
   console.log = realLog;
   console.warn = realWarn;

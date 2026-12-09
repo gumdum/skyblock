@@ -19,6 +19,10 @@ import {
   PLAYER_FACT_ROUTE, ARCHIPELAGO_FACT_ROUTE, FACTS_REQUEST_ROUTE, isFromScript, parsePlayerFact, parseArchipelagoFact,
 } from '../../../application/ports/skyblock-companion-contract.js';
 import { createGenerators } from '../../../application/use-cases/generators/generators.js';
+import { createSheetPublisher } from '../../../application/use-cases/player-sheets/sheet-publisher.js';
+import { generatorSheet } from '../../../domain/player-sheets/generator-sheet.js';
+import { SheetPart } from '../../../domain/player-sheets/sheet.js';
+import { scheduleSheets } from '../../events/sheet-schedule.js';
 import { WATCH_TICKS, isGeneratorBlock, formedNaturally } from '../../../domain/generators/generator-spot.js';
 import { createFormRunner } from '../../forms/form-runner.js';
 import { createGeneratorsForms } from '../../forms/generators-forms.js';
@@ -42,13 +46,15 @@ const keyOf = (dimensionId, { x, y, z }) => `${dimensionId}|${x}|${y}|${z}`;
 function start() {
   const store = createJsonStore({ world, log });
   const bus = createCompanionBus({ system, log });
+  const generatorRecords = createGeneratorRecordRepository(store, log);
+  const reporter = createConsoleReporter();
   const generators = createGenerators({
-    generatorRecords: createGeneratorRecordRepository(store, log),
+    generatorRecords,
     playerFacts: createMemoryRepository(fact => fact.playerId),
     claims: createMemoryRepository(fact => fact.slot),
     carried: createCarried({ world, ItemStack, log }),
     random: { next: () => Math.random() },
-    reporter: createConsoleReporter(),
+    reporter,
     companionBus: bus,
   });
   const module = createCompanionModule({
@@ -200,4 +206,15 @@ function start() {
       }
     }
   }, WATCH_INTERVAL_TICKS);
+  // This add-on's part of the gumdum.com score sheets: the generator's tier this run.
+  scheduleSheets({
+    world,
+    system,
+    log,
+    publisher: createSheetPublisher({ reporter }, {
+      part: SheetPart.GENERATOR,
+      sheetOf: playerId => generatorSheet(generatorRecords.get(playerId)),
+      knownIds: () => generatorRecords.all().map(record => record.playerId),
+    }),
+  });
 }

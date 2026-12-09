@@ -12,7 +12,11 @@ import { createChallengeRecordRepository } from '../../../infrastructure/persist
 import { createCompanionBus } from '../../../infrastructure/bedrock/script-events/companion-bus.js';
 import { createExperience, createInventories, createSurroundings } from '../../../infrastructure/bedrock/players/challenge-gateways.js';
 import { createCalendar } from '../../../infrastructure/bedrock/world/calendar.js';
-import { createConsoleLog } from '../../../infrastructure/server/report-line.js';
+import { createConsoleLog, createConsoleReporter } from '../../../infrastructure/server/report-line.js';
+import { createSheetPublisher } from '../../../application/use-cases/player-sheets/sheet-publisher.js';
+import { challengesSheet } from '../../../domain/player-sheets/challenges-sheet.js';
+import { SheetPart } from '../../../domain/player-sheets/sheet.js';
+import { scheduleSheets } from '../../events/sheet-schedule.js';
 import { PLAYER_FACT_ROUTE, FACTS_REQUEST_ROUTE, HUD_SEGMENT_ROUTE, isFromScript, parsePlayerFact } from '../../../application/ports/skyblock-companion-contract.js';
 import { createChallenges } from '../../../application/use-cases/challenges/challenges.js';
 import { createFormRunner } from '../../forms/form-runner.js';
@@ -38,10 +42,12 @@ world.afterEvents.worldLoad.subscribe(() => {
 function start() {
   const store = createJsonStore({ world, log });
   const bus = createCompanionBus({ system, log });
+  const challengeRecords = createChallengeRecordRepository(store, log);
+  const calendar = createCalendar();
   const challenges = createChallenges({
-    challengeRecords: createChallengeRecordRepository(store, log),
+    challengeRecords,
     playerFacts: createMemoryRepository(fact => fact.playerId),
-    calendar: createCalendar(),
+    calendar,
     inventories: createInventories({ world, ItemStack, log }),
     surroundings: createSurroundings({ world, BlockVolume, log }),
     experience: createExperience({ world }),
@@ -150,4 +156,16 @@ function start() {
     }
   }, CHECK_INTERVAL_TICKS);
   world.afterEvents.playerLeave.subscribe(({ playerId }) => reminder.forget(playerId));
+
+  // This add-on's part of the gumdum.com score sheets: rank, challenges, and the daily streak.
+  scheduleSheets({
+    world,
+    system,
+    log,
+    publisher: createSheetPublisher({ reporter: createConsoleReporter() }, {
+      part: SheetPart.CHALLENGES,
+      sheetOf: playerId => challengesSheet(challengeRecords.get(playerId), calendar.today()),
+      knownIds: () => challengeRecords.all().map(record => record.playerId),
+    }),
+  });
 }

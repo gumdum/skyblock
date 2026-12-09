@@ -19,6 +19,10 @@ import {
   parseChallengeFact, parseMilestoneFact, parseGeneratorFact, parseExpeditionFact,
 } from '../../../application/ports/skyblock-companion-contract.js';
 import { createAchievements } from '../../../application/use-cases/achievements/achievements.js';
+import { createSheetPublisher } from '../../../application/use-cases/player-sheets/sheet-publisher.js';
+import { achievementsSheet } from '../../../domain/player-sheets/achievements-sheet.js';
+import { SheetPart } from '../../../domain/player-sheets/sheet.js';
+import { scheduleSheets } from '../../events/sheet-schedule.js';
 import { xpOf } from '../../../domain/achievements/achievement-catalog.js';
 import { createFormRunner } from '../../forms/form-runner.js';
 import { createAchievementsForms, createAnnouncements } from '../../forms/achievements-forms.js';
@@ -40,8 +44,10 @@ world.afterEvents.worldLoad.subscribe(() => {
 function start() {
   const store = createJsonStore({ world, log });
   const bus = createCompanionBus({ system, log });
+  const achievementRecords = createAchievementRecordRepository(store, log);
+  const reporter = createConsoleReporter();
   const achievements = createAchievements({
-    achievementRecords: createAchievementRecordRepository(store, log),
+    achievementRecords,
     playerFacts: createMemoryRepository(fact => fact.playerId),
     claims: createMemoryRepository(fact => fact.slot),
     rosters: createMemoryRepository(fact => fact.ownerId),
@@ -49,7 +55,7 @@ function start() {
     time: { now: () => Date.now() },
     experience: createExperiencePoints({ world }),
     announcements: createAnnouncements({ world, log, xpOf }),
-    reporter: createConsoleReporter(),
+    reporter,
   });
   const module = createCompanionModule({
     system,
@@ -127,4 +133,16 @@ function start() {
     visit(player.id);
   }
   bus.publish(FACTS_REQUEST_ROUTE, 'refresh');
+
+  // This add-on's part of the gumdum.com score sheets: achievements and expeditions cleared.
+  scheduleSheets({
+    world,
+    system,
+    log,
+    publisher: createSheetPublisher({ reporter }, {
+      part: SheetPart.ACHIEVEMENTS,
+      sheetOf: playerId => achievementsSheet(achievementRecords.get(playerId)),
+      knownIds: () => achievementRecords.all().map(record => record.playerId),
+    }),
+  });
 }

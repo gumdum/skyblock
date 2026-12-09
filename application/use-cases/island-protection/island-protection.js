@@ -14,6 +14,8 @@ import { requirePorts } from '../../ports/ports.js';
 export function createIslandProtection(ports) {
   requirePorts(ports, ['claims', 'rosters', 'companionBus']);
   const { claims, rosters, companionBus } = ports;
+  // Optional: told (before, after) whenever a team changes, for the score sheets.
+  const teamChanged = ports.teamChanged ?? null;
   const invites = new Map(); // `${ownerId}|${playerId}` -> invite
 
   function knownOwnerName(ownerId) {
@@ -30,8 +32,10 @@ export function createIslandProtection(ports) {
   }
 
   function save(roster) {
+    const before = rosters.get(roster.ownerId);
     rosters.save(roster);
     publish(roster);
+    teamChanged?.(before, roster);
     return roster;
   }
 

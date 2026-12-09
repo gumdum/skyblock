@@ -71,6 +71,12 @@
   0.10.0 publish the new milestone, generator, and expedition facts (companion contract
   1.5.0). Built 2026-12-06; not yet on Gumdum's server (see
   [Achievements](achievements.md)).
+- Score sheets and leaderboards on gumdum.com (2026-12-09; main 0.1.33, achievements
+  0.3.0, challenges 0.2.0, generators 0.2.0, protection 0.3.0): every add-on reports its
+  part of each player's sheet, and the [Skyblock Herald](herald.md#players-file-for-the-website)
+  writes the website's players file. Players can leave themselves out with **Show me on
+  gumdum.com**; an expedition counts as cleared once its achievements are earned; the best
+  Hardcore run outlives a death.
 
 ## Planned
 
@@ -79,7 +85,7 @@ its own `gumdum_skyblock_<name>` add-on.
 
 ### Growth
 
-- Island upgrades, island level, and a leaderboard.
+- Island upgrades and an island level.
 
 ### Separate add-ons
 

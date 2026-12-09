@@ -19,6 +19,10 @@ Environment:
     SKYBLOCK_HERALD_LIVE_FILE      where to write the live-status file (default
                                    $STATE_DIRECTORY/live.json when systemd sets STATE_DIRECTORY,
                                    otherwise no file is written)
+    SKYBLOCK_HERALD_PLAYERS_FILE   where to write the players file for the website's Skyblock
+                                   pages (contract skyblock-players-v1; default
+                                   $STATE_DIRECTORY/players.json, otherwise no file). What it has
+                                   heard is kept beside it in players-state.json (owner only).
 
 Chat bridge (each half is off unless its settings are present):
     SKYBLOCK_HERALD_CHAT_WEBHOOK_URL  webhook of the chat channel; players' chat lines (the pack's
@@ -45,6 +49,9 @@ import urllib.request
 from collections import deque
 from dataclasses import dataclass, field
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from skyblock_players import WRITE_GAP, PlayersExporter, load_state  # noqa: E402
+
 SERVER_NAME = "Gumdum Skyblock"
 REPORT_MARKER = "GUMDUM_SKYBLOCK_REPORT v=1 "
 TEST_PLAYER_NAMES = {"Build Test"}
@@ -62,7 +69,7 @@ _UNIT_DOWN = re.compile(r"(?:Stopping [\w.@-]+\.service\b|[\w.@-]+\.service: Mai
 
 @dataclass(frozen=True)
 class Event:
-    kind: str              # connected | disconnected | down | started | report
+    kind: str              # connected | disconnected | down | started | report | sheet
     at: float
     player: str | None = None
     report: dict = field(default_factory=dict)
@@ -101,6 +108,9 @@ def parse_entry(entry, unit):
             report = json.loads(body[marker + len(REPORT_MARKER):])
         except json.JSONDecodeError:
             return None
+        if isinstance(report, dict) and report.get("event") == "sheet":
+            # A part of a player's score sheet, keyed by player id (skyblock_players.py).
+            return Event("sheet", at, None, report) if _clean_name(report.get("id")) else None
         name = _clean_name(report.get("name"))
         if not isinstance(report, dict) or not name or name in TEST_PLAYER_NAMES:
             return None
@@ -680,9 +690,10 @@ class Herald:
     """`quiet_before`: events older than this (replayed from before the herald started) update who
     is online but are never announced. `live` and `live_file` are optional."""
 
-    def __init__(self, ledger, channel, unit, clock=time.time, live=None, live_file=None, quiet_before=0.0, chat=None):
+    def __init__(self, ledger, channel, unit, clock=time.time, live=None, live_file=None, quiet_before=0.0, chat=None, players=None):
         self.ledger, self.channel, self.unit, self.clock = ledger, channel, unit, clock
         self.live, self.live_file, self.quiet_before, self.chat = live, live_file, quiet_before, chat
+        self.players = players
         self.deduper = Deduper()
         self.outbox = deque()
         self.retry_at = 0.0
@@ -698,6 +709,10 @@ class Herald:
             return
         event = parse_entry(entry, self.unit)
         if event is None:
+            return
+        if self.players is not None:
+            self.note_players(event)
+        if event.kind == "sheet":
             return
         if self.live is not None and self.live.apply(event):
             self.live_dirty = True
@@ -717,6 +732,20 @@ class Herald:
             if announcement:
                 self.queue([announcement])
 
+    def note_players(self, event):
+        sheets = self.players.sheets
+        if event.kind == "sheet":
+            if sheets.apply_sheet(event.report, event.at):
+                self.players.touch()
+        elif event.kind in ("connected", "disconnected") and event.player not in TEST_PLAYER_NAMES:
+            sheets.connected(event.player, event.at)
+            self.players.touch()
+        elif event.kind in ("down", "started") and self.live is not None:
+            # Whoever was on until the server stopped was last seen then.
+            for player in self.live.present:
+                sheets.connected(player, event.at)
+            self.players.touch()
+
     def queue(self, announcements):
         for announcement in announcements:
             if announcement.at < self.quiet_before:
@@ -729,6 +758,7 @@ class Herald:
     def tick(self):
         now = self.clock()
         self.publish_live(now)
+        self.publish_players(now)
         if self.chat is not None:
             self.chat.tick(now, self.live.server_up and bool(self.live.present) if self.live is not None else True)
         self.queue(self.ledger.due(now))
@@ -751,6 +781,15 @@ class Herald:
         if self.live_dirty or now - self.live_written >= LIVE_EVERY:
             self.live_file.write(self.live.document(now))
             self.live_dirty, self.live_written = False, now
+
+
+    def publish_players(self, now):
+        # Only once the whole current server run has been read, so "online" is the truth.
+        if self.players is None or self.live is None or not self.live.caught_up:
+            return
+        if self.players.due(now):
+            online = set(self.live.present) if self.live.server_up else set()
+            self.players.publish(now, online)
 
 
 class JournalStream:
@@ -808,6 +847,13 @@ def live_path():
     return os.path.join(state.split(":")[0], "live.json") if state else None
 
 
+def players_paths():
+    explicit = setting("SKYBLOCK_HERALD_PLAYERS_FILE")
+    state = setting("STATE_DIRECTORY")
+    path = explicit or (os.path.join(state.split(":")[0], "players.json") if state else None)
+    return (path, os.path.join(os.path.dirname(path) or ".", "players-state.json")) if path else (None, None)
+
+
 def chat_bridge(dry_run):
     """The chat bridge from the settings, or None when neither half is set up."""
     webhook, channel_id = setting("SKYBLOCK_HERALD_CHAT_WEBHOOK_URL"), setting("SKYBLOCK_HERALD_CHAT_CHANNEL_ID")
@@ -832,15 +878,25 @@ def main():
     started_at = time.time()
     since = active_since(unit)
     path = live_path()
+    players_path, state_path = players_paths()
+    players, had_state = None, True
+    if players_path:
+        sheets, had_state = load_state(state_path)
+        players = PlayersExporter(players_path, state_path, sheets, log=log)
     herald = Herald(PresenceLedger(grace), channel, unit, live=LiveRoster(server_up=since is not None),
-                    live_file=LiveFile(path) if path else None, quiet_before=started_at, chat=chat)
+                    live_file=LiveFile(path) if path else None, quiet_before=started_at, chat=chat, players=players)
     # Replay the current server run (a few seconds early, to include its start) so the herald
-    # knows who is already online. Replayed events are never announced.
-    stream = JournalStream(unit, since=None if since is None else since - 5)
+    # knows who is already online. Replayed events are never announced. The first time the players
+    # file is kept, the whole journal is read instead, for when each player was last on.
+    replay_from = None if since is None else since - 5
+    if players is not None and not had_state:
+        replay_from = 0
+    stream = JournalStream(unit, since=replay_from)
     mode = 'dry run' if isinstance(channel, LogChannel) else (
         f"posting to Discord as {channel.name} by webhook" if isinstance(channel, WebhookChannel) else 'posting to Discord as the bot')
     log(f"following {unit} ({mode}"
         f"{', live file ' + path if path else ''}"
+        f"{', players file ' + players_path if players_path else ''}"
         f"{', chat to Discord' if chat and chat.channel else ''}{', chat from Discord' if chat and chat.inbox else ''})")
     while True:
         entries = stream.read(1.0)

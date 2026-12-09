@@ -38,6 +38,7 @@ const islandsOfRun = status => (status?.biomeIslands?.length ? status.biomeIslan
 
 export function createRealmBookForms({
   ui, forms, system, journey, modes, settings, registry, onModeChosen, onHardcore, onStartOver, viewing = null, onViewIslands = null, log,
+  onSettingsSaved = null,
 }) {
   const { ActionFormData, ModalFormData, MessageFormData } = ui;
   const later = fn => system.run(fn);
@@ -190,6 +191,10 @@ export function createRealmBookForms({
       .dropdown('Layout', DISPLAY_STYLES.map(style => STYLE_LABELS[style]), { defaultValueIndex: DISPLAY_STYLES.indexOf(current.style) })
       .dropdown('Colour', COLOR_THEMES.map(theme => COLOR_LABELS[theme]), { defaultValueIndex: COLOR_THEMES.indexOf(current.colorTheme) })
       .dropdown('Refresh', speeds.map(speed => SPEED_LABELS[speed]), { defaultValueIndex: speeds.indexOf(current.updateSpeed) })
+      .divider()
+      .header('gumdum.com')
+      .label('§7Your score sheet on the website\'s Skyblock players and leaderboard pages: rank, days, achievements, and what you last wore. Off, the website leaves you out entirely.')
+      .toggle('Show me on gumdum.com', { defaultValue: current.showOnWebsite })
       .submitButton('Save'));
     if (!response || response.canceled) {
       later(() => openSkyblock(player));
@@ -197,7 +202,7 @@ export function createRealmBookForms({
     }
     // Headers, labels, and dividers carry no value; keep only the answers, in order.
     const values = (response.formValues ?? []).filter(value => value !== undefined && value !== null);
-    const [showCoordinates, showIslandDay, showDimension, style, colour, speed] = values;
+    const [showCoordinates, showIslandDay, showDimension, style, colour, speed, showOnWebsite] = values;
     try {
       settings.save(player.id, {
         showCoordinates: Boolean(showCoordinates),
@@ -206,8 +211,10 @@ export function createRealmBookForms({
         style: DISPLAY_STYLES[style] ?? current.style,
         colorTheme: COLOR_THEMES[colour] ?? current.colorTheme,
         updateSpeed: speeds[speed] ?? current.updateSpeed,
+        showOnWebsite: showOnWebsite === undefined ? current.showOnWebsite : Boolean(showOnWebsite),
       });
       player.sendMessage(say('§aDisplay settings saved.'));
+      onSettingsSaved?.(player);
     } catch (error) {
       player.sendMessage(say(`§c${error.message}`));
     }

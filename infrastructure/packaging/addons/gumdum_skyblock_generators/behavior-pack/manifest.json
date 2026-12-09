@@ -6,8 +6,8 @@
     "uuid": "7fe948ee-90ae-4a7d-af2f-068bd4f8f288",
     "version": [
       0,
-      1,
-      5
+      2,
+      0
     ],
     "min_engine_version": [
       1,
@@ -22,8 +22,8 @@
       "uuid": "619912e6-9fd2-45ec-a750-75544645bdf0",
       "version": [
         0,
-        1,
-        5
+        2,
+        0
       ],
       "entry": "scripts/presentation/composition/generators/main.js"
     }

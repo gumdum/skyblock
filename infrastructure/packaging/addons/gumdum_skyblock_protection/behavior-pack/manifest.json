@@ -6,7 +6,7 @@
     "uuid": "0a1dae5f-f714-4707-b8b4-e89b4a30fb02",
     "version": [
       0,
-      2,
+      3,
       0
     ],
     "min_engine_version": [
@@ -22,7 +22,7 @@
       "uuid": "68efa1ae-08c7-4a45-84f3-8753c2d53445",
       "version": [
         0,
-        2,
+        3,
         0
       ],
       "entry": "scripts/presentation/composition/protection/main.js"

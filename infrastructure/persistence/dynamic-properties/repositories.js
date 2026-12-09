@@ -24,6 +24,8 @@ export function createProfileRepository(store) {
       store.write(PROFILE_PREFIX + profile.playerId, profile);
       cache.set(profile.playerId, profile);
     },
+    // Every player with a saved profile (for the score sheets' startup sweep).
+    ids: () => store.keys(PROFILE_PREFIX).map(key => key.slice(PROFILE_PREFIX.length)),
   });
 }
 

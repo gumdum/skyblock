@@ -112,6 +112,7 @@ is ignored):
 | `scriptevent skyblock:resume` | Resumes island building and clearing |
 | `scriptevent skyblock:days` | Logs every active run: name, mode, days played, island day, and Hardcore days |
 | `scriptevent skyblock:set-days <name>\|<runDays>\|<hardcoreDays>` | Sets a player's played days for their current run (Hardcore days may be left empty for a Survival run); used once to estimate runs from before days counted only play time |
+| `scriptevent skyblock:set-best-hardcore <name>\|<days>` | Sets a player's best Hardcore run (any player, by name, in a run or not) for the website's Hardcore Hall of Fame. The game keeps it from main 0.1.33 on; use this once for a known longer run from before. The current run still counts on top |
 | `scriptevent skyblock:debug-build` | Builds a test set of islands in the next free slot, owned by "Build Test"; never announced |
 | `scriptevent skyblock_generators:status` | Logs the ore generators' view: island and player facts heard, each owner's saved tier with its run and slot, the island they own now and the tier a generator there uses, and since startup how many generator blocks were mined, watched, formed, and turned to ore |
 | `scriptevent skyblock_challenges:complete-all <name>` | Marks every challenge done and every tier ranked up on that islander's current run, so every expedition gate opens; gives no items or levels (challenges 0.1.7). The other add-ons hear it as usual, so achievements for finishing challenges and ranking up can follow |
@@ -159,16 +160,46 @@ The add-on writes one line to the server log for each notable event:
 | `start_over` | `name`, `mode`, `islandDay` |
 | `milestone` | `name`, `mode`, `id`, `title` |
 | `achievement` | `name`, `id`, `title`, `medal` (`bronze`, `silver`, or `gold`); from `gumdum_skyblock_achievements` |
+| `sheet` | `part`, `id` (the player's id in this world), and that part's score sheet fields; see [Score sheets](#score-sheets) |
 
 The add-on never contacts the network. Anything that wants these events, such as
 the [Skyblock Herald](herald.md), reads them from the log.
+
+## Score sheets
+
+Since main 0.1.33, achievements 0.3.0, challenges 0.2.0, generators 0.2.0, and
+protection 0.3.0, each add-on writes its part of every player's score sheet for the
+gumdum.com Skyblock pages as a `sheet` report line. Bedrock keeps each add-on's saved
+data private, so only the add-on that keeps a number can report it:
+
+| `part` | From | Fields |
+|---|---|---|
+| `main` | main | `name`, `hidden`, `mode` (the last run's while between runs), `active`, `played_days`, `runs`, `hardcore_deaths`, `start_overs`, `milestones`, `islands`, `best_hardcore_days`, `last_seen_at` (ms), `seen_now`; while the player is here also `xp_level` and `gear` (the six equipment slots). A player with **Show me on gumdum.com** off sends only `name` and `hidden` |
+| `challenges` | challenges | `rank`, `challenges`, `daily_streak` |
+| `achievements` | achievements | `achievements` (with the latest five) and `expeditions` cleared |
+| `generator` | generators | `generator` (tier and name) and `base` (the first tier) |
+| `team` | protection | `team`: the owner's id and name, the player's role, and the team's size, or null |
+
+Each add-on reports a player a few seconds after they join, as they leave, and every
+5 minutes while they are on, spread one player every 2 ticks. Ten seconds after startup
+it also sweeps every player it keeps a record of, one every 2 ticks, so offline players'
+sheets are sent too. Main also reports at once when a player picks a mode, goes
+Hardcore, starts over, dies in Hardcore, or saves their settings; protection reports
+everyone on a team when it changes. Nothing loads chunks, and a report reads only one
+player's records.
+
+The [Skyblock Herald](herald.md#players-file-for-the-website) joins the parts into the
+website's players file. The player id stays in the server log and the Herald's own
+state: the file names players only by gamertag.
 
 ## Saved data
 
 Everything is stored in the world's dynamic properties: one record per player
 (`skyblock:player:<id>`), one per player's island set (`skyblock:arch:<slot>`), the
 chunks players changed in each slot (`skyblock:touched:<slot>`), and the slot counter
-(`skyblock:next_slot`). The companion add-ons keep their own records under their own
+(`skyblock:next_slot`). Since main 0.1.33 a player record also keeps the mode and day
+count of their last run, their best Hardcore run, when they were last on, and the
+**Show me on gumdum.com** setting. The companion add-ons keep their own records under their own
 prefixes; Expeditions, for example, keeps each copy (`gsb_expeditions:instance:<n>`),
 each player's bindings, life, and warning setting (`gsb_expeditions:explorer:<id>`), each
 player's way back (`gsb_expeditions:trip:<id>`), and the island's last built layout

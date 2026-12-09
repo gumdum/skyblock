@@ -6,8 +6,8 @@
     "uuid": "c56f8218-4a41-468f-aefe-6298c78b561a",
     "version": [
       0,
-      1,
-      7
+      2,
+      0
     ],
     "min_engine_version": [
       1,
@@ -22,8 +22,8 @@
       "uuid": "2905197a-2077-483e-9a95-ba90d201a9d0",
       "version": [
         0,
-        1,
-        7
+        2,
+        0
       ],
       "entry": "scripts/presentation/composition/challenges/main.js"
     }

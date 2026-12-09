@@ -76,7 +76,7 @@ and developers.
 | [Achievements](docs/achievements.md) | Players: all 106 achievements and 29 milestones |
 | [Installing](docs/installing.md) | Server owners: void world, packs, upgrades, building from source |
 | [Server operations](docs/server-operations.md) | Operators: console tools, report lines, backups |
-| [Skyblock Herald](docs/herald.md) | Optional: Discord announcements for joins, deaths, milestones, and Gold achievements |
+| [Skyblock Herald](docs/herald.md) | Optional: Discord announcements for joins, deaths, milestones, and Gold achievements; the website's player pages and leaderboard |
 | [Architecture](docs/architecture.md) | Developers: the four DDD layers, add-ons, tests, packaging |
 | [Roadmap](docs/roadmap.md) | What is done and what is planned |
 

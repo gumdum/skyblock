@@ -453,5 +453,51 @@ class LiveStatusTests(unittest.TestCase):
         self.assertIn("--lines=0", calls[1])
 
 
+
+class PlayersFileTests(unittest.TestCase):
+    """The herald joins the add-ons' score sheet parts into the website's players file."""
+
+    def sheet(self, part, at, **fields):
+        return report({"event": "sheet", "part": part, "id": "-4294967295", **fields}, at=at)
+
+    def test_sheet_lines_need_an_id_not_a_name(self):
+        event = herald.parse_entry(self.sheet("challenges", 1_700_000_000.0, daily_streak=2), UNIT)
+        self.assertEqual((event.kind, event.player, event.report["daily_streak"]), ("sheet", None, 2))
+        self.assertIsNone(herald.parse_entry(report({"event": "sheet", "part": "main"}), UNIT))
+
+    def test_players_file_is_written_once_caught_up_with_who_is_online(self):
+        now = 1_796_000_000.0
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "players.json")
+            exporter = herald.PlayersExporter(path, os.path.join(directory, "players-state.json"), log=lambda text: None)
+            clock = Clock(now)
+            bot = herald.Herald(herald.PresenceLedger(120), RecordingChannel(), UNIT, clock=clock,
+                                live=herald.LiveRoster(True), live_file=MemoryFile(), quiet_before=now, players=exporter)
+            bot.observe(entry("Player connected: Pat, xuid: 1", at=now - 300))
+            bot.observe(self.sheet("main", now - 200, name="Pat", hidden=False, mode="hardcore", active=True, played_days=3, runs=2,
+                                   hardcore_deaths=1, start_overs=0, milestones={"earned": 2, "total": 31},
+                                   islands={"reached": 1, "total": 23}, best_hardcore_days=8, last_seen_at=None, seen_now=True,
+                                   xp_level=5, gear={"head": None, "chest": None, "legs": None, "feet": None, "mainhand": None, "offhand": None}))
+            bot.observe(self.sheet("challenges", now - 199, rank={"tier": 0, "title": None}, challenges={"completed": 1, "total": 31}, daily_streak=1))
+            bot.observe(self.sheet("achievements", now - 198, achievements={"earned": 0, "total": 106, "skyblock": {"earned": 0, "total": 34},
+                                   "minecraft": {"earned": 0, "total": 72}, "latest": []}, expeditions={"cleared": 0, "total": 16}))
+            bot.observe(self.sheet("generator", now - 197, generator={"tier": 1, "name": "Pebble"}, base={"tier": 1, "name": "Pebble"}))
+            bot.tick()
+            self.assertFalse(os.path.exists(path))
+            bot.caught_up()
+            bot.tick()
+            with open(path, encoding="utf-8") as stream:
+                document = json.load(stream)
+            pat = document["players"][0]
+            self.assertEqual((pat["gamertag"], pat["online"], pat["last_seen_at"], pat["mode"], pat["best_hardcore_days"]),
+                             ("Pat", True, document["generated_at"], "hardcore", 8))
+            self.assertNotIn("-4294967295", json.dumps(document))
+            bot.observe(entry("Player disconnected: Pat, xuid: 1", at=now + 10))
+            clock.now = now + 10 + herald.WRITE_GAP
+            bot.tick()
+            with open(path, encoding="utf-8") as stream:
+                pat = json.load(stream)["players"][0]
+            self.assertEqual((pat["online"], pat["last_seen_at"]), (False, "2026-11-30T00:53:30Z"))
+
 if __name__ == "__main__":
     unittest.main()

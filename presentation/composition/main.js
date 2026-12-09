@@ -37,6 +37,10 @@ import { createIslandPurger } from '../../application/use-cases/island-reset/isl
 import { createTouchTracker } from '../../application/use-cases/island-reset/touch-tracker.js';
 import { blueprintOf } from '../../application/services/archipelago-geometry.js';
 import { createTickWatch } from '../../application/services/tick-watch.js';
+import { createMainSheets } from '../../application/use-cases/player-sheets/main-sheets.js';
+import { readLiveState } from '../../infrastructure/bedrock/players/equipment-reader.js';
+import { gearOf } from '../../domain/player-sheets/gear.js';
+import { scheduleSheets } from '../events/sheet-schedule.js';
 import { isComplete, retire, expireArchive, isCleared } from '../../domain/ownership/archipelago.js';
 import { normalizeSettings, updateIntervalTicks } from '../../domain/players/player-settings.js';
 import { DeathOutcome, PlayMode } from '../../domain/players/play-mode.js';
@@ -68,6 +72,8 @@ world.afterEvents.worldLoad.subscribe(() => {
     runtime = createRuntime();
     registerEvents({ world, system, runtime });
     startLoops(runtime);
+    // Score sheets for gumdum.com, as report lines the Skyblock Herald turns into the players file.
+    scheduleSheets({ world, system, publisher: runtime.sheets, log, live: runtime.sheetLive, seen: playerId => runtime.sheets.seen(playerId) });
     log.info(`Gumdum Skyblock ${ADDON_VERSION} ready.`);
   } catch (error) {
     log.warn(`Startup failed: ${error?.stack ?? error}`);
@@ -153,6 +159,21 @@ function createRuntime() {
   // Companion add-ons (gumdum_skyblock_<name>) learn about players and islands from these facts.
   const facts = createFactFeed(ports);
   const hudSegments = createHudSegments();
+  // The player's score sheet for gumdum.com: level and gear are read while they are here.
+  const sheets = createMainSheets(ports);
+  const sheetLive = {
+    read(player) {
+      const state = readLiveState(player);
+      return { xpLevel: state.xpLevel, gear: gearOf(state.slots) };
+    },
+  };
+  function reportSheet(player) {
+    try {
+      sheets.report(player.id, sheetLive.read(player));
+    } catch (error) {
+      log.warn(`Could not report ${player.name}'s score sheet: ${error}`);
+    }
+  }
 
   function sendHome(player, spawn, text) {
     gateway.teleport(player.id, spawn);
@@ -198,6 +219,7 @@ function createRuntime() {
       if (mode === PlayMode.HARDCORE) {
         world.sendMessage(say(`§c${HARDCORE_MARK} ${player.name}§r is starting a Hardcore run. Good luck!`));
       }
+      reportSheet(player);
     } catch (error) {
       player.sendMessage(say(`§c${error.message}`));
     }
@@ -210,6 +232,7 @@ function createRuntime() {
       facts.publishPlayer(player.id);
       player.sendMessage(say(`§c${HARDCORE_MARK} You are Hardcore now.§r One life. Make it count.`));
       world.sendMessage(say(`§c${HARDCORE_MARK} ${player.name}§r just went Hardcore!`));
+      reportSheet(player);
     } catch (error) {
       player.sendMessage(say(`§c${error.message}`));
     }
@@ -227,6 +250,7 @@ function createRuntime() {
       toLobby(player);
       player.sendMessage(say('§aA fresh start.§r Your old islands are retired and locked. Pick how you want to play.'));
       world.sendMessage(say(`§e${player.name}§r is starting over on brand-new islands.`));
+      reportSheet(player);
       forms.openWelcome(player);
     } catch (error) {
       player.sendMessage(say(`§c${error.message}`));
@@ -257,6 +281,7 @@ function createRuntime() {
     viewing,
     onViewIslands,
     log,
+    onSettingsSaved: reportSheet,
   });
 
   // A spectator cannot use items, so the Realm Book opens on a double crouch instead (Gumdum,
@@ -348,6 +373,7 @@ function createRuntime() {
           player.sendMessage(say(`§7Your Realm Book can take you to §fView my old islands§7, flying round them as a spectator. While you look, ${CROUCH_HINT} and start a new run.`));
         }
         facts.publishPlayer(player.id);
+        reportSheet(player);
       }
     },
   };
@@ -409,6 +435,16 @@ function createRuntime() {
         } catch (error) {
           log.warn(`set-days: ${error.message ?? error}`);
         }
+      } else if (id === 'skyblock:set-best-hardcore') {
+        // name|days: a best Hardcore run from before the game kept one, for the website's Hall of Fame.
+        const [name, days] = message.split('|');
+        try {
+          const set = sheets.setBestHardcore({ name, days: Number(days) });
+          log.info(`set-best-hardcore: ${set.name} bestHardcoreDays=${set.bestHardcoreDays}`);
+          sheets.report(set.playerId);
+        } catch (error) {
+          log.warn(`set-best-hardcore: ${error.message ?? error}`);
+        }
       } else if (id === 'skyblock:pause' || id === 'skyblock:resume') {
         paused = id === 'skyblock:pause';
         if (paused) {
@@ -437,6 +473,8 @@ function createRuntime() {
     goHome,
     facts,
     hudSegments,
+    sheets,
+    sheetLive,
     publishAllFacts: () => facts.publishAll(world.getPlayers().map(player => player.id)),
     isPaused: () => paused,
     hudState,

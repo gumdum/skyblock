@@ -92,7 +92,11 @@ Hardcore days count the same way. See [Sleeping](#sleeping). From it you can ope
 
 - **Display Settings.** Choose what shows above your hotbar: coordinates, island
   day, and dimension, in one line or stacked, in three colours, at three refresh
-  speeds. Coordinates and island day are on by default.
+  speeds. Coordinates and island day are on by default. Here too is **Show me on
+  gumdum.com** (main 0.1.33, on by default): your score sheet on the website's
+  [Skyblock players](https://www.gumdum.com/skyblock/players) and
+  [leaderboard](https://www.gumdum.com/skyblock/leaderboard) pages. Switch it off and
+  the website leaves you out entirely, within a minute or so. See [On the website](#on-the-website).
 - **Game Mode.** Go Hardcore, or see how long you have lasted.
 - **Milestones.** Your progress list (below).
 - **How to Play.** A short in-game guide.
@@ -398,6 +402,26 @@ Hardcore starts them over from a blank slate (a Survival death keeps them). Each
 experience points every time you earn it: Bronze 10, Silver 25, Gold 50. Gold ones are
 announced to everyone. The page also shows this run's milestones. Every one is listed
 in [🎖️ Achievements](achievements.md).
+
+## On the website
+
+Gumdum's website has a page for every Skyblock player, a "score sheet", and
+leaderboards (main 0.1.33 and the add-ons released with it). Your sheet shows:
+
+- your gamertag, mode, rank, experience level, and team;
+- this run's days (days survived in Hardcore), runs, Hardcore deaths, and Start Overs;
+- this run's achievements (with the latest five), milestones, biome islands reached,
+  challenges, ore generator tier, and expeditions cleared (every achievement of that
+  expedition earned this run, see [🎖️ Achievements](achievements.md));
+- your best Hardcore run ever, which a death never takes away, and your daily streak;
+- **last seen wearing**: your armour and what is in your hands, saved when you join,
+  every 5 minutes while you play, and when you leave. Never your inventory, and never
+  an anvil name.
+
+Between runs (after a Hardcore death, until you pick a mode again) the sheet shows the
+run that just ended. The website never shows your Xbox account details, where you are,
+or anything you say in chat. To be left out, switch off **Show me on gumdum.com** in
+**Display Settings**.
 
 ## Sleeping
 

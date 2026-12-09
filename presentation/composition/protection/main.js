@@ -9,7 +9,11 @@ import { ADDON_VERSION } from './version.js';
 import { createJsonStore } from '../../../infrastructure/persistence/dynamic-properties/json-store.js';
 import { createClaimRepository, createRosterRepository } from '../../../infrastructure/persistence/dynamic-properties/companion-repositories.js';
 import { createCompanionBus } from '../../../infrastructure/bedrock/script-events/companion-bus.js';
-import { createConsoleLog } from '../../../infrastructure/server/report-line.js';
+import { createConsoleLog, createConsoleReporter } from '../../../infrastructure/server/report-line.js';
+import { createSheetPublisher } from '../../../application/use-cases/player-sheets/sheet-publisher.js';
+import { playersOnTeams, teamSheet } from '../../../domain/player-sheets/team-sheet.js';
+import { SheetPart } from '../../../domain/player-sheets/sheet.js';
+import { scheduleSheets } from '../../events/sheet-schedule.js';
 import { ARCHIPELAGO_FACT_ROUTE, FACTS_REQUEST_ROUTE, isFromScript, parseArchipelagoFact } from '../../../application/ports/skyblock-companion-contract.js';
 import { createIslandProtection } from '../../../application/use-cases/island-protection/island-protection.js';
 import { ClaimDecision } from '../../../domain/protection/island-claims.js';
@@ -34,11 +38,23 @@ world.afterEvents.worldLoad.subscribe(() => {
 function start() {
   const store = createJsonStore({ world, log });
   const bus = createCompanionBus({ system, log });
+  const claims = createClaimRepository(store, log);
+  const rosters = createRosterRepository(store, log);
+  // This add-on's part of the gumdum.com score sheets: the team each player plays on now. Everyone
+  // a team change moves is reported at once.
+  let sheets = null;
   const protection = createIslandProtection({
-    claims: createClaimRepository(store, log),
-    rosters: createRosterRepository(store, log),
+    claims,
+    rosters,
     companionBus: bus,
+    teamChanged: (before, after) => system.run(() => playersOnTeams(before, after).forEach(playerId => sheets?.report(playerId))),
   });
+  sheets = createSheetPublisher({ reporter: createConsoleReporter() }, {
+    part: SheetPart.TEAM,
+    sheetOf: playerId => teamSheet(rosters.all().map(roster => protection.rosterOf(roster.ownerId)), playerId),
+    knownIds: () => [...claims.all().map(claim => claim.ownerId), ...rosters.all().flatMap(roster => playersOnTeams(roster))],
+  });
+  scheduleSheets({ world, system, log, publisher: sheets });
   const module = createCompanionModule({
     system,
     log,

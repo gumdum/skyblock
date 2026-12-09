@@ -4,6 +4,10 @@
 // and `hardcoreSincePlayed` is where it stood when Hardcore began. `runStartedDay` and
 // `hardcoreSinceDay` keep the world day each began, for the record. `restedUntil` is the world day
 // (a morning) up to which a night the player slept is already counted (see withNightSlept).
+// For the website's score sheets (Gumdum, 2026-12-09) a profile also keeps the mode and day count of
+// the most recent run while the player is between runs (`lastMode`, `lastRunDays`), their longest
+// Hardcore run ever (`bestHardcoreDays`, kept across deaths), and when they were last on the server
+// (`lastSeenAt`, epoch ms).
 import { changeMode, deathOutcome, DeathOutcome, isPlayMode, PlayMode } from './play-mode.js';
 import { normalizeSettings } from './player-settings.js';
 import { DomainError } from '../shared/errors/domain-error.js';
@@ -21,12 +25,18 @@ export function normalizeProfile(source) {
     throw new DomainError('missing_player_id', 'A profile needs a player id.');
   }
   const active = input.state === ProfileState.ACTIVE && Number.isInteger(input.slot);
+  const mode = active && isPlayMode(input.mode) ? input.mode : null;
+  const count = value => (Number.isInteger(value) && value >= 0 ? value : 0);
   return Object.freeze({
     playerId,
     name: String(input.name ?? '').trim(),
     state: active ? ProfileState.ACTIVE : ProfileState.NEEDS_START,
     slot: active ? input.slot : null,
-    mode: active && isPlayMode(input.mode) ? input.mode : null,
+    mode,
+    lastMode: mode ?? (isPlayMode(input.lastMode) ? input.lastMode : null),
+    lastRunDays: count(input.lastRunDays),
+    bestHardcoreDays: count(input.bestHardcoreDays),
+    lastSeenAt: Number.isFinite(input.lastSeenAt) && input.lastSeenAt > 0 ? input.lastSeenAt : null,
     runStartedDay: active && Number.isFinite(input.runStartedDay) ? input.runStartedDay : null,
     hardcoreSinceDay: active && Number.isFinite(input.hardcoreSinceDay) ? input.hardcoreSinceDay : null,
     playedDays: active && Number.isFinite(input.playedDays) && input.playedDays >= 0 ? input.playedDays : (active ? 0 : null),
@@ -78,6 +88,11 @@ export function upgradeMode(profile, to, day) {
   });
 }
 
+// What a run leaves on the profile when it ends: its mode and days, and the best Hardcore run.
+function runEnded(profile) {
+  return { lastMode: profile.mode, lastRunDays: runDaysOf(profile), bestHardcoreDays: bestHardcoreDaysOf(profile) };
+}
+
 // Applies a death. Hardcore ends the run; Survival keeps it.
 export function applyDeath(profile) {
   if (profile.state !== ProfileState.ACTIVE) {
@@ -90,7 +105,7 @@ export function applyDeath(profile) {
   return {
     outcome,
     retiredSlot: profile.slot,
-    profile: normalizeProfile({ ...profile, state: ProfileState.NEEDS_START, hardcoreDeaths: profile.hardcoreDeaths + 1 }),
+    profile: normalizeProfile({ ...profile, ...runEnded(profile), state: ProfileState.NEEDS_START, hardcoreDeaths: profile.hardcoreDeaths + 1 }),
   };
 }
 
@@ -105,6 +120,7 @@ export function startOver(profile, now) {
     retiredSlot: profile.slot,
     profile: normalizeProfile({
       ...profile,
+      ...runEnded(profile),
       state: ProfileState.NEEDS_START,
       startOvers: profile.startOvers + 1,
       lastStartOverAt: now,
@@ -180,6 +196,32 @@ export function hardcoreDaysOf(profile) {
     return null;
   }
   return Math.floor(Math.max(0, profile.playedDays - (profile.hardcoreSincePlayed ?? 0))) + 1;
+}
+
+// The run's day count as the score sheet shows it: the island day, or for a Hardcore run the days
+// survived. Between runs, the count the most recent run ended on.
+export function runDaysOf(profile) {
+  if (profile?.state !== ProfileState.ACTIVE) {
+    return profile?.lastRunDays ?? 0;
+  }
+  return profile.mode === PlayMode.HARDCORE ? hardcoreDaysOf(profile) : islandDayOf(profile);
+}
+
+// The longest Hardcore run the player has had, the current one included; 0 if never Hardcore.
+export function bestHardcoreDaysOf(profile) {
+  return Math.max(profile?.bestHardcoreDays ?? 0, hardcoreDaysOf(profile) ?? 0);
+}
+
+// An operator entering a known best Hardcore run from before the game kept it.
+export function withBestHardcoreDays(profile, days) {
+  if (!Number.isInteger(days) || days < 0) {
+    throw new DomainError('bad_days', 'Days must be a whole number of days, 0 or more.');
+  }
+  return normalizeProfile({ ...profile, bestHardcoreDays: days });
+}
+
+export function withLastSeen(profile, at) {
+  return Number.isFinite(at) && at > 0 ? normalizeProfile({ ...profile, lastSeenAt: at }) : profile;
 }
 
 // An operator setting a run's days by hand: the estimate for runs from before days counted play

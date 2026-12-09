@@ -94,6 +94,11 @@ Minecraft's (see [By expedition](#-by-expedition)).
 | Stronghold | The End? |
 | Ancient City | Echoes of the Deep |
 
+On [gumdum.com](https://www.gumdum.com/skyblock/leaderboard) an expedition counts as
+**cleared** once you have earned every achievement in its row this run (both of them for
+the Shipwreck and the Ocean Monument). A new run starts the count over, like the
+achievements themselves.
+
 ## ⛏️ Minecraft achievements (72)
 
 Bedrock does not tell add-ons when you craft or smelt, so "craft" and "smelt" ones are

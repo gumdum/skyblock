@@ -43,6 +43,36 @@ When the herald starts while the server is already running, it re-reads the
 server's log from the start of that run, so it knows who is already online.
 Anything it re-reads is never announced again.
 
+## Players file for the website (optional)
+
+The herald also writes `players.json`, the file behind gumdum.com's Skyblock
+[players](https://www.gumdum.com/skyblock/players) and
+[leaderboard](https://www.gumdum.com/skyblock/leaderboard) pages and each player's score
+sheet. It follows the website's contract `skyblock-players-v1` (in the gumdum website
+repository, `shared/data/docs/SKYBLOCK_PLAYERS_DATA_CONTRACT.md`):
+
+- The add-ons write each player's sheet as [`sheet` report lines](server-operations.md#score-sheets),
+  one part per add-on. The herald joins them by player id and adds who is online and when
+  each player was last seen, from the server's own join and leave lines.
+- It writes the whole file atomically (a temporary file in the same folder, then a
+  rename), readable by everyone (mode `0644`), within 5 seconds of any change, so on every
+  join and leave, and at least every 5 minutes. It waits until it has read the whole
+  current server run, so "online" is never a guess.
+- Every player is checked against the contract before the file is written. A player who
+  fails is left out, and the herald's log names the field, never its value.
+- A player with **Show me on gumdum.com** switched off is written as only their gamertag
+  and `"hidden": true`. A team named after a hidden owner is called "Island Team".
+- A player who has never picked a mode is left out, and so is one never seen on the
+  server since the herald started keeping the file (see below).
+- The file never holds inventory, account ids, coordinates, IP addresses, devices,
+  chat, or custom item names. The player id from the report lines stays in the herald's
+  state.
+
+What the herald has heard is kept beside the file in `players-state.json` (mode `0600`,
+only the herald's user), so offline players survive a restart of the herald or the
+server. The first time the herald runs without that state, it reads the server's whole
+journal instead of only the current run, to learn when each player was last on.
+
 ## Requirements
 
 - Linux with systemd: the server runs as a systemd service, and the herald reads
@@ -65,13 +95,15 @@ Anything it re-reads is never announced again.
 | `SKYBLOCK_HERALD_GRACE_SECONDS` | Quiet-reconnect window | `120` |
 | `SKYBLOCK_HERALD_DRY_RUN` | `1` prints announcements instead of posting | `0` |
 | `SKYBLOCK_HERALD_LIVE_FILE` | Where to write the live-status file | `$STATE_DIRECTORY/live.json` when the service sets `StateDirectory=`, else no file |
+| `SKYBLOCK_HERALD_PLAYERS_FILE` | Where to write the players file (its state goes beside it as `players-state.json`) | `$STATE_DIRECTORY/players.json` when the service sets `StateDirectory=`, else no file |
 
 Keep the token and the webhook URL in a root-only file (mode `0600`). Never commit
 them: anyone with the webhook URL can post in the channel.
 
 ## Example service
 
-Copy `infrastructure/server/herald/skyblock_herald.py` to the server, put the
+Copy `infrastructure/server/herald/skyblock_herald.py` and `skyblock_players.py` (which it
+imports, from the same folder) to the server, put the
 settings in an environment file, and run it as a service. For example:
 
 ```ini
