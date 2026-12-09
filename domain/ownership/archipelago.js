@@ -22,7 +22,9 @@ function normalizePurge(source, retired) {
   }
   const state = Object.values(PurgeState).includes(source?.state) ? source.state : PurgeState.WAITING;
   const index = Number.isInteger(source?.index) && source.index >= 0 ? source.index : 0;
-  return Object.freeze({ state, index: state === PurgeState.WAITING ? 0 : index });
+  // The tile size the index counts in (the plan is ordered by tile); null in older records.
+  const tile = state === PurgeState.CLEARING && Number.isInteger(source?.tile) && source.tile > 0 ? source.tile : null;
+  return Object.freeze({ state, index: state === PurgeState.WAITING ? 0 : index, tile });
 }
 
 export function createArchipelago({ slot, ownerId, ownerName, seed, createdDay }) {
@@ -123,11 +125,11 @@ export function purgeDueAt(archipelago) {
   return archipelago.retired && archipelago.retiredAt !== null ? archipelago.retiredAt + ARCHIVE_MS : null;
 }
 
-export function recordPurgeProgress(archipelago, index) {
+export function recordPurgeProgress(archipelago, index, tile = null) {
   if (!archipelago.retired) {
     throw new DomainError('not_retired', `Slot ${archipelago.slot} is still in use; it cannot be cleared.`);
   }
-  return normalizeArchipelago({ ...archipelago, purge: { state: PurgeState.CLEARING, index } });
+  return normalizeArchipelago({ ...archipelago, purge: { state: PurgeState.CLEARING, index, tile } });
 }
 
 export function markCleared(archipelago) {

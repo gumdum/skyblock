@@ -3,7 +3,7 @@
 // anything is cleared, nothing is written to an unloaded chunk, progress is saved so a restart
 // resumes where it stopped, and a slot is never touched while any player is inside its square.
 import { isPurgeDue, recordPurgeProgress, markCleared, withRetiredAt, PurgeState } from '../../../domain/ownership/archipelago.js';
-import { purgeChunks, chunkClearing, tileBoundsOf, sameTile } from '../../../domain/island-reset/purge-plan.js';
+import { purgeChunks, chunkClearing, tileBoundsOf, sameTile, TILE_CHUNKS } from '../../../domain/island-reset/purge-plan.js';
 import { claimSlotAt } from '../../../domain/protection/island-claims.js';
 import { blueprintOf, islandsOf } from '../../services/archipelago-geometry.js';
 import { requirePorts, WriteResult } from '../../ports/ports.js';
@@ -55,7 +55,14 @@ export function createIslandPurger(ports, { heightRange, chunksPerTick = CHUNKS_
       return null;
     }
     const chunks = planFor(archipelago);
-    const index = Math.min(archipelago.purge?.index ?? 0, chunks.length);
+    // The plan is ordered by tile, so progress saved under another tile size (or before sizes
+    // were saved) does not point at the same chunk: start again. Clearing a chunk twice is harmless.
+    const saved = archipelago.purge?.index ?? 0;
+    const sameSize = archipelago.purge?.tile === TILE_CHUNKS;
+    const index = sameSize ? Math.min(saved, chunks.length) : 0;
+    if (saved > 0 && !sameSize) {
+      log.info(`Clearing slot ${archipelago.slot} starts again from its first chunk: the tile size changed.`);
+    }
     if (index === 0) {
       log.info(`Clearing slot ${archipelago.slot}: ${chunks.length} chunks.`);
     }
@@ -65,7 +72,7 @@ export function createIslandPurger(ports, { heightRange, chunksPerTick = CHUNKS_
   function save(current) {
     const archipelago = archipelagos.get(current.slot);
     if (archipelago) {
-      archipelagos.save(recordPurgeProgress(archipelago, current.index));
+      archipelagos.save(recordPurgeProgress(archipelago, current.index, TILE_CHUNKS));
     }
     current.sinceSave = 0;
   }

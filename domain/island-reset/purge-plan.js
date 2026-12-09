@@ -10,8 +10,11 @@ export const ISLAND_MARGIN_CHUNKS = 2;
 export const TOUCHED_RING_CHUNKS = 1;
 // Most blocks one fill may cover in Bedrock.
 export const MAX_FILL_BLOCKS = 32768;
-// Chunks loaded together while clearing: an 8 by 8 tile stays under Bedrock's ticking area size.
-export const TILE_CHUNKS = 8;
+// Chunks loaded together while clearing, a 2 by 2 tile. Until main 0.1.32 it was 8 by 8: loading
+// 64 chunks of a played slot at once froze the server for 1.2 to 1.3 seconds (BDS 1.26.70.3,
+// 2026-12-09, measured by the slow-tick log) and players were told the server was running
+// slowly. Existing chunks cost about 20 ms each to load; four stay well inside one tick.
+export const TILE_CHUNKS = 2;
 
 export const chunkOf = value => Math.floor(value / CHUNK_SIZE);
 export const chunkKey = (cx, cz) => `${cx},${cz}`;

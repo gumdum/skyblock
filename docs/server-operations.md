@@ -30,9 +30,13 @@
 - Each chunk is filled with air from the bottom of the world to the top, and
   creatures and dropped items in it are removed. One chunk is cleared every 4 ticks,
   and only while no island is being built.
-- Before clearing, the worker loads an 8 by 8 chunk tile with the ticking area
+- Before clearing, the worker loads a 2 by 2 chunk tile with the ticking area
   `skyblock_purge`, and it never writes into an unloaded chunk. It waits while any
   player is inside the slot's square. Progress is saved, so a restart resumes.
+- Until main 0.1.32 the tile was 8 by 8. Loading 64 chunks of a played slot at once
+  froze the server for over a second, and players were told it was running slowly
+  (measured 1.2 and 1.3 seconds on BDS 1.26.70.3). A clearing saved under the old
+  size starts again from its first chunk.
 - A retired set is due for clearing at once (until main 0.1.15 it waited seven
   days). A cleared slot is never reused.
 

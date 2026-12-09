@@ -128,8 +128,9 @@ test('retired islands wait seven days, then clear once and stay cleared', () => 
   assert.equal(isPurgeDue(retired, NOW + ARCHIVE_MS - 1), false);
   assert.equal(isPurgeDue(retired, NOW + ARCHIVE_MS), true);
 
-  const clearing = recordPurgeProgress(retired, 12);
-  assert.deepEqual(clearing.purge, { state: PurgeState.CLEARING, index: 12 });
+  assert.deepEqual(recordPurgeProgress(retired, 12).purge, { state: PurgeState.CLEARING, index: 12, tile: null }, 'older records have no tile size');
+  const clearing = recordPurgeProgress(retired, 12, 2);
+  assert.deepEqual(clearing.purge, { state: PurgeState.CLEARING, index: 12, tile: 2 });
   const roundTrip = normalizeArchipelago(JSON.parse(JSON.stringify(clearing)));
   assert.deepEqual(roundTrip.purge, clearing.purge);
   assert.equal(roundTrip.retiredAt, NOW);

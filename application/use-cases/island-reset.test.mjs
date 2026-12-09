@@ -5,7 +5,7 @@ import { createIslandPurger, SAVE_EVERY_CHUNKS } from './island-reset/island-pur
 import { createTouchTracker } from './island-reset/touch-tracker.js';
 import { createPlayerMode } from './player-mode/player-mode.js';
 import { WriteResult } from '../ports/ports.js';
-import { createArchipelago, normalizeArchipelago, retire, isCleared, ARCHIVE_MS, PurgeState } from '../../domain/ownership/archipelago.js';
+import { createArchipelago, normalizeArchipelago, retire, isCleared, recordPurgeProgress, ARCHIVE_MS, PurgeState } from '../../domain/ownership/archipelago.js';
 import { normalizeTouchedArea } from '../../domain/island-reset/touched-area.js';
 import { CHUNK_SIZE, chunkOf, slotChunkSquare } from '../../domain/island-reset/purge-plan.js';
 import { slotCenter } from '../../domain/island-grid/archipelago-slots.js';
@@ -147,6 +147,36 @@ test('clearing waits while a player is in the slot and resumes where it stopped,
   assert.equal(env.cleared.size, plan.length);
   const repeats = [...env.cleared.values()].filter(fills => fills !== 3);
   assert.ok(repeats.length <= 1, 'at most the chunk in progress is cleared twice');
+});
+
+test('progress saved under another tile size starts the clearing again from its first chunk', () => {
+  const env = fakeWorld();
+  env.addArchipelago(4, { retiredAt: START - ARCHIVE_MS });
+  // A clearing saved by main 0.1.31 or older: 8 by 8 tiles, and no tile size in the record.
+  env.ports.archipelagos.save(recordPurgeProgress(env.ports.archipelagos.get(4), 40));
+  const purger = createIslandPurger(env.ports, { heightRange: HEIGHT });
+  const plan = purger.planFor(env.ports.archipelagos.get(4));
+  run(purger, env, plan.length * 6, () => isCleared(env.ports.archipelagos.get(4)));
+  assert.equal(isCleared(env.ports.archipelagos.get(4)), true);
+  assert.equal(env.cleared.size, plan.length, 'every chunk is cleared, none skipped');
+});
+
+test('clearing loads a small tile at a time, never more than 2 by 2 chunks', () => {
+  const env = fakeWorld();
+  env.addArchipelago(5, { retiredAt: START - ARCHIVE_MS });
+  const purger = createIslandPurger(env.ports, { heightRange: HEIGHT });
+  const plan = purger.planFor(env.ports.archipelagos.get(5));
+  let widest = 0;
+  for (let index = 0; index < plan.length * 6 && !isCleared(env.ports.archipelagos.get(5)); index += 1) {
+    env.state.tick += 1;
+    purger.tick();
+    const area = env.loader.requested;
+    if (area) {
+      widest = Math.max(widest, (area.max.x - area.min.x + 1) / CHUNK_SIZE, (area.max.z - area.min.z + 1) / CHUNK_SIZE);
+    }
+  }
+  assert.equal(isCleared(env.ports.archipelagos.get(5)), true);
+  assert.equal(widest, 2);
 });
 
 test('an unloaded chunk makes the purger load its area again instead of writing blind', () => {
