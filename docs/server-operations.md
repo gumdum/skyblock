@@ -33,10 +33,14 @@
 - Before clearing, the worker loads a 2 by 2 chunk tile with the ticking area
   `skyblock_purge`, and it never writes into an unloaded chunk. It waits while any
   player is inside the slot's square. Progress is saved, so a restart resumes.
-- Until main 0.1.32 the tile was 8 by 8. Loading 64 chunks of a played slot at once
-  froze the server for over a second, and players were told it was running slowly
-  (measured 1.2 and 1.3 seconds on BDS 1.26.70.3). A clearing saved under the old
-  size starts again from its first chunk.
+- Until main 0.1.32 the tile was 8 by 8. A clearing saved under the old size starts
+  again from its first chunk.
+- Before the first chunk, the worker plans the clearing: it needs every island's
+  edges, which come only from each island's full blueprint. Until main 0.1.34 it built
+  all of a set's blueprints in one tick, and that froze the server for 1.2 to 1.6
+  seconds at the start of every clearing and every resume, so players were told it
+  was running slowly. It now builds one island a tick (about 25 ticks), and keeps the
+  edges so a paused clearing resumes without planning again.
 - A retired set is due for clearing at once (until main 0.1.15 it waited seven
   days). A cleared slot is never reused.
 

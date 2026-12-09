@@ -10,10 +10,10 @@ export const ISLAND_MARGIN_CHUNKS = 2;
 export const TOUCHED_RING_CHUNKS = 1;
 // Most blocks one fill may cover in Bedrock.
 export const MAX_FILL_BLOCKS = 32768;
-// Chunks loaded together while clearing, a 2 by 2 tile. Until main 0.1.32 it was 8 by 8: loading
-// 64 chunks of a played slot at once froze the server for 1.2 to 1.3 seconds (BDS 1.26.70.3,
-// 2026-12-09, measured by the slow-tick log) and players were told the server was running
-// slowly. Existing chunks cost about 20 ms each to load; four stay well inside one tick.
+// Chunks loaded together while clearing, a 2 by 2 tile (8 by 8 until main 0.1.32). The smaller
+// tile was meant to end the freeze at the start of a clearing, but that freeze came from planning
+// (see island-purger.js, fixed in 0.1.34); loading the tiles themselves never logged a slow tick
+// at either size. Small tiles stay: they keep each load light.
 export const TILE_CHUNKS = 2;
 
 export const chunkOf = value => Math.floor(value / CHUNK_SIZE);

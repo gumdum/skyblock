@@ -2,6 +2,12 @@
 // time, in the background. Each tile of chunks is loaded with its own ticking area before
 // anything is cleared, nothing is written to an unloaded chunk, progress is saved so a restart
 // resumes where it stopped, and a slot is never touched while any player is inside its square.
+//
+// Planning a clearing needs every island's edges, and those come only from its full blueprint
+// (trees and other features reach past the island's radius). Building all of a set's blueprints
+// in one tick froze BDS 1.26.70.3 for 1.2 to 1.6 seconds at the start of every clearing and
+// every resume (main 0.1.31's slow-tick log, 2026-12-09), so they are built one island a tick,
+// and a slot's edges are kept so a paused clearing does not plan again.
 import { isPurgeDue, recordPurgeProgress, markCleared, withRetiredAt, PurgeState } from '../../../domain/ownership/archipelago.js';
 import { purgeChunks, chunkClearing, tileBoundsOf, sameTile, TILE_CHUNKS } from '../../../domain/island-reset/purge-plan.js';
 import { claimSlotAt } from '../../../domain/protection/island-claims.js';
@@ -22,14 +28,28 @@ export function createIslandPurger(ports, { heightRange, chunksPerTick = CHUNKS_
     throw new Error('The island purger needs the overworld height range.');
   }
   let job = null;
+  const edgeCache = new Map();
+  const edgeKey = archipelago => `${archipelago.slot}:${archipelago.seed}:${archipelago.layout ?? 1}`;
+
+  function islandEdges(archipelago, islandId) {
+    return blueprintOf(archipelago, islandId).bounds;
+  }
+
+  function chunksFrom(archipelago, islandBounds) {
+    return purgeChunks({ slot: archipelago.slot, islandBounds, touched: touchedAreas.get(archipelago.slot) });
+  }
 
   function occupied(slot) {
     return presence.positions().some(position => claimSlotAt(position, position.dimensionId) === slot);
   }
 
+  // The whole plan at once; tick() builds the same plan one island a tick.
   function planFor(archipelago) {
-    const islandBounds = islandsOf(archipelago).map(island => blueprintOf(archipelago, island.id).bounds);
-    return purgeChunks({ slot: archipelago.slot, islandBounds, touched: touchedAreas.get(archipelago.slot) });
+    const key = edgeKey(archipelago);
+    if (!edgeCache.has(key)) {
+      edgeCache.set(key, islandsOf(archipelago).map(island => islandEdges(archipelago, island.id)));
+    }
+    return chunksFrom(archipelago, edgeCache.get(key));
   }
 
   // Islands retired before retirement times were kept start their archive period now.
@@ -54,7 +74,31 @@ export function createIslandPurger(ports, { heightRange, chunksPerTick = CHUNKS_
     if (!archipelago) {
       return null;
     }
-    const chunks = planFor(archipelago);
+    const key = edgeKey(archipelago);
+    const islandIds = islandsOf(archipelago).map(island => island.id);
+    const job = { slot: archipelago.slot, archipelago, key, islandIds, edges: edgeCache.get(key)?.slice() ?? [], phase: 'planning' };
+    return job;
+  }
+
+  // Builds one island's blueprint for the plan; returns true once every island has its edges.
+  function planStep(current) {
+    if (current.edges.length < current.islandIds.length) {
+      current.edges.push(islandEdges(current.archipelago, current.islandIds[current.edges.length]));
+    }
+    if (current.edges.length < current.islandIds.length) {
+      return false;
+    }
+    if (edgeCache.size > 16) {
+      edgeCache.clear();
+    }
+    edgeCache.set(current.key, current.edges);
+    return true;
+  }
+
+  // The plan is ready: work out where to start and load the first tile.
+  function startClearing(current) {
+    const { archipelago } = current;
+    const chunks = chunksFrom(archipelago, current.edges);
     // The plan is ordered by tile, so progress saved under another tile size (or before sizes
     // were saved) does not point at the same chunk: start again. Clearing a chunk twice is harmless.
     const saved = archipelago.purge?.index ?? 0;
@@ -66,7 +110,13 @@ export function createIslandPurger(ports, { heightRange, chunksPerTick = CHUNKS_
     if (index === 0) {
       log.info(`Clearing slot ${archipelago.slot}: ${chunks.length} chunks.`);
     }
-    return { slot: archipelago.slot, chunks, index, sinceSave: 0, phase: 'loading', tile: null, waitingSince: clock.tick() };
+    Object.assign(current, { chunks, index, sinceSave: 0, phase: 'loading', tile: null, waitingSince: clock.tick() });
+    if (current.index >= current.chunks.length) {
+      return finish(current);
+    }
+    save(current);
+    loadTile(current);
+    return 'loading';
   }
 
   function save(current) {
@@ -117,18 +167,18 @@ export function createIslandPurger(ports, { heightRange, chunksPerTick = CHUNKS_
       if (!job) {
         return 'idle';
       }
-      if (job.index >= job.chunks.length) {
-        return finish(job);
-      }
-      save(job);
-      loadTile(job);
     }
     const current = job;
     if (occupied(current.slot)) {
-      log.info(`Clearing slot ${current.slot} paused: a player is there.`);
-      save(current);
+      if (current.phase !== 'planning') {
+        log.info(`Clearing slot ${current.slot} paused: a player is there.`);
+        save(current);
+      }
       release();
       return 'occupied';
+    }
+    if (current.phase === 'planning') {
+      return planStep(current) ? startClearing(current) : 'planning';
     }
     if (current.phase === 'loading') {
       if (!purgeLoader.isReady(current.tile)) {
@@ -167,12 +217,19 @@ export function createIslandPurger(ports, { heightRange, chunksPerTick = CHUNKS_
   }
 
   function currentJob() {
-    return job ? { slot: job.slot, index: job.index, total: job.chunks.length, phase: job.phase } : null;
+    if (!job) {
+      return null;
+    }
+    return job.phase === 'planning'
+      ? { slot: job.slot, index: job.edges.length, total: job.islandIds.length, phase: job.phase }
+      : { slot: job.slot, index: job.index, total: job.chunks.length, phase: job.phase };
   }
 
   function stop() {
     if (job) {
-      save(job);
+      if (job.phase !== 'planning') {
+        save(job);
+      }
       release();
     }
   }

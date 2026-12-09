@@ -7,7 +7,8 @@ import { createPlayerMode } from './player-mode/player-mode.js';
 import { WriteResult } from '../ports/ports.js';
 import { createArchipelago, normalizeArchipelago, retire, isCleared, recordPurgeProgress, ARCHIVE_MS, PurgeState } from '../../domain/ownership/archipelago.js';
 import { normalizeTouchedArea } from '../../domain/island-reset/touched-area.js';
-import { CHUNK_SIZE, chunkOf, slotChunkSquare } from '../../domain/island-reset/purge-plan.js';
+import { CHUNK_SIZE, TILE_CHUNKS, chunkOf, slotChunkSquare } from '../../domain/island-reset/purge-plan.js';
+import { islandsOf } from '../services/archipelago-geometry.js';
 import { slotCenter } from '../../domain/island-grid/archipelago-slots.js';
 import { newProfile, normalizeProfile, startRun } from '../../domain/players/player-profile.js';
 import { PlayMode } from '../../domain/players/play-mode.js';
@@ -177,6 +178,38 @@ test('clearing loads a small tile at a time, never more than 2 by 2 chunks', () 
   }
   assert.equal(isCleared(env.ports.archipelagos.get(5)), true);
   assert.equal(widest, 2);
+});
+
+test('planning a clearing builds one island blueprint a tick, and a resume does not plan again', () => {
+  const env = fakeWorld();
+  env.addArchipelago(6, { retiredAt: START - ARCHIVE_MS });
+  const purger = createIslandPurger(env.ports, { heightRange: HEIGHT });
+  const islands = islandsOf(env.ports.archipelagos.get(6)).length;
+  const first = run(purger, env, islands + 1);
+  assert.deepEqual(first.slice(0, islands - 1), Array(islands - 1).fill('planning'), 'one island a tick');
+  assert.equal(first[islands - 1], 'loading', 'the last island finishes the plan and loads the first tile');
+  assert.equal(purger.currentJob().index, 0);
+
+  run(purger, env, 200, () => env.cleared.size >= SAVE_EVERY_CHUNKS + 2);
+  const progress = purger.currentJob().index;
+  purger.stop();
+  assert.equal(env.ports.archipelagos.get(6).purge.index, progress);
+  assert.equal(run(purger, env, 1)[0], 'loading', 'the same purger remembers the plan when it resumes');
+  assert.equal(purger.currentJob().index, progress);
+});
+
+test('stopping while planning keeps the saved progress', () => {
+  const env = fakeWorld();
+  env.addArchipelago(7, { retiredAt: START - ARCHIVE_MS });
+  env.ports.archipelagos.save(recordPurgeProgress(env.ports.archipelagos.get(7), 30, TILE_CHUNKS));
+  const purger = createIslandPurger(env.ports, { heightRange: HEIGHT });
+  assert.equal(run(purger, env, 1)[0], 'planning');
+  assert.equal(purger.currentJob().phase, 'planning');
+  purger.stop();
+  assert.equal(env.ports.archipelagos.get(7).purge.index, 30);
+  const islands = islandsOf(env.ports.archipelagos.get(7)).length;
+  run(purger, env, islands);
+  assert.equal(purger.currentJob().index, 30, 'resumes at the saved chunk once planned');
 });
 
 test('an unloaded chunk makes the purger load its area again instead of writing blind', () => {
