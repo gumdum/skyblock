@@ -162,8 +162,8 @@ export const mineshaft = capturedBlueprint({
 // The stern of a wrecked ship on a coral reef in a warm ocean (Gumdum, 2026-12-07: "make sure all
 // the sea biome stuff is available, coral from warm sea, sea pickles, dolphins, fish, etc"): the
 // broken hull on the sea floor 20 blocks down with its captain's cabin, the reef round it of all
-// five corals, living and dead, with their fans and sea pickles, seagrass, and a ravine down to
-// magma and its bubble columns. Tropical fish, pufferfish, dolphins, and sea turtles keep coming,
+// five corals, living and dead, with their fans and sea pickles, seagrass, kelp, and a ravine
+// down to magma and its bubble columns. Tropical fish, pufferfish, dolphins, and sea turtles keep coming,
 // and drowned in the dark. Players arrive on a small deck on the surface south of it.
 //
 // The captain's chest holds the add-on's treasure map, not Bedrock's: Bedrock's searches the world
@@ -191,6 +191,36 @@ export const REEF_FLOOR_SPOTS = Object.freeze([
   [-12024, 40, -7372], [-12018, 38, -7336], [-12003, 38, -7396], [-11997, 37, -7357], [-11982, 40, -7420],
   [-11979, 32, -7378], [-11979, 39, -7336],
 ].map(Object.freeze));
+// Kelp (Gumdum, 2026-12-09: "add kelp to the shipwreck expedition"). A warm ocean grows none, so
+// the reading has none: nine patches of it are planted on the copy's sandy and gravel sea floor,
+// in open water well away from the wreck, the coral, the buried treasure, and the spots its sea
+// life and drowned come to. Each spot is the water just over the floor, where a stalk's first
+// block goes; each stalk is 6 to 18 blocks tall, by the copy's seed, and grows on from there.
+// Kelp is not locked ground: it is there to take home.
+export const KELP_SPOTS = Object.freeze([
+  [-12070, 36, -7351], [-12070, 36, -7350], [-12069, 37, -7351], [-12069, 36, -7350], [-12068, 37, -7351],
+  [-12068, 36, -7350], [-12067, 34, -7408], [-12067, 34, -7407], [-12067, 34, -7406], [-12049, 35, -7427],
+  [-12049, 35, -7426], [-12049, 36, -7425], [-12048, 35, -7427], [-12048, 36, -7426], [-12048, 36, -7425],
+  [-12047, 35, -7427], [-12047, 35, -7426], [-12047, 36, -7425], [-12041, 36, -7340], [-12040, 37, -7340],
+  [-12039, 38, -7340], [-12033, 35, -7410], [-12032, 34, -7410], [-12021, 39, -7365], [-12021, 38, -7364],
+  [-12020, 39, -7365], [-12020, 39, -7364], [-12011, 37, -7401], [-12010, 37, -7401], [-12010, 37, -7400],
+  [-12009, 37, -7401], [-12009, 37, -7400], [-11996, 39, -7382], [-11995, 39, -7382], [-11995, 39, -7381],
+  [-11994, 39, -7383], [-11994, 39, -7382], [-11994, 39, -7381], [-11992, 37, -7344], [-11992, 37, -7343],
+  [-11991, 37, -7344], [-11991, 37, -7343], [-11990, 37, -7344], [-11990, 37, -7343], [-11990, 37, -7342],
+].map(Object.freeze));
+export const KELP_HEIGHT = Object.freeze([6, 18]);
+function kelpSteps(seed, at) {
+  const random = createRandom(deriveSeed(seed, 'shipwreck-kelp'));
+  const steps = [];
+  for (const [x, y, z] of KELP_SPOTS) {
+    const height = random.int(KELP_HEIGHT[0], KELP_HEIGHT[1]);
+    for (let dy = 0; dy < height; dy += 1) {
+      // Kept in its water, as the reef's coral is, or it would break off.
+      steps.push({ ...block(at([x, y + dy, z]), 'minecraft:kelp'), waterlogged: true });
+    }
+  }
+  return steps;
+}
 export function buriedTreasureSpot(seed) {
   return createRandom(deriveSeed(seed, 'shipwreck-treasure')).pick(BURIED_TREASURE_SPOTS);
 }
@@ -218,6 +248,7 @@ export const shipwreck = capturedBlueprint({
       item(map, 'minecraft:feather', random.int(1, 3)),
       block(treasure, 'minecraft:chest'),
       loot(treasure, 'chests/buriedtreasure'),
+      ...kelpSteps(seed, at),
     ];
   },
 });

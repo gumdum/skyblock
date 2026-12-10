@@ -517,6 +517,62 @@ test('the shipwreck: a real wreck on a warm coral reef, with its sea life, and t
   assert.ok(treasures.size >= 8, `the X moves between copies (${treasures.size} places in 40)`);
 });
 
+test('the shipwreck grows kelp: patches on the sea floor in open water, away from the reef, to take home', async () => {
+  // Gumdum, 2026-12-09: "add kelp to the shipwreck expedition".
+  const {
+    shipwreck, KELP_SPOTS, KELP_HEIGHT, BURIED_TREASURE_SPOTS, REEF_SEA_SPOTS, REEF_FLOOR_SPOTS,
+  } = await import('./blueprints/copies.js');
+  const read = readCapture('shipwreck_reef');
+  const expedition = findExpedition('shipwreck');
+  const key = spot => `${spot.x},${spot.y},${spot.z}`;
+  const { from, to } = shipwreck.spec.crop;
+  assert.ok(KELP_SPOTS.length >= 30, 'a kelp forest, not a stalk or two');
+  for (const [x, y, z] of KELP_SPOTS) {
+    assert.ok(x > from[0] && x < to[0] && z > from[2] && z < to[2], `${x},${z} inside the copy`);
+    assert.match(read([x, y - 1, z]), /^minecraft:(sand|gravel|clay|dirt)$/, `${x},${y},${z} stands on the sea floor`);
+    for (let dy = 0; dy < KELP_HEIGHT[1] + 2; dy += 1) {
+      assert.match(read([x, y + dy, z]), /^minecraft:(water|seagrass)$/, `open water over ${x},${y},${z}`);
+    }
+    for (const other of [...BURIED_TREASURE_SPOTS, ...REEF_SEA_SPOTS, ...REEF_FLOOR_SPOTS]) {
+      assert.ok(Math.abs(other[0] - x) > 2 || Math.abs(other[2] - z) > 2, `${x},${z} clear of ${other}`);
+    }
+    // No coral, sea pickles, or wreck within three blocks: the reef stays as the game made it.
+    for (let dx = -3; dx <= 3; dx += 1) {
+      for (let dz = -3; dz <= 3; dz += 1) {
+        for (let yy = y; yy <= y + KELP_HEIGHT[1]; yy += 1) {
+          assert.match(read([x + dx, yy, z + dz]), /^minecraft:(water|seagrass|sand|gravel|clay|dirt|stone|deepslate|granite|diorite|andesite|tuff)$/, `${x + dx},${yy},${z + dz} by the kelp`);
+        }
+      }
+    }
+  }
+  const heights = new Set();
+  for (let seed = 1; seed <= 20; seed += 1) {
+    const centre = instanceCentre(seed % 5);
+    const layout = shipwreck.layout(centre, seed);
+    const kelp = shipwreck.steps(centre, expedition, seed).filter(step => step.block === 'minecraft:kelp');
+    assert.deepEqual(shipwreck.steps(centre, expedition, seed).filter(step => step.block === 'minecraft:kelp'), kelp, 'the same seed, the same kelp');
+    assert.ok(kelp.every(step => step.op === 'block' && step.waterlogged === true), 'kept in its water');
+    const stalks = new Map();
+    for (const step of kelp) {
+      const column = `${step.at.x},${step.at.z}`;
+      stalks.set(column, [...(stalks.get(column) ?? []), step.at.y]);
+    }
+    assert.equal(stalks.size, KELP_SPOTS.length);
+    for (const [x, y, z] of KELP_SPOTS) {
+      const base = shipwreck.at(centre, [x, y, z]);
+      const ys = stalks.get(`${base.x},${base.z}`);
+      assert.equal(Math.min(...ys), base.y, 'from the sea floor up');
+      assert.deepEqual(ys, ys.map((_, i) => base.y + i), 'one unbroken stalk');
+      assert.ok(ys.length >= KELP_HEIGHT[0] && ys.length <= KELP_HEIGHT[1]);
+      assert.ok(Math.max(...ys) < shipwreck.at(centre, [x, 61, z]).y, 'under the surface');
+      heights.add(ys.length);
+      assert.equal(isLockedGround(expedition, layout, base, 'minecraft:kelp'), false, 'kelp can be taken');
+    }
+    assert.ok(!kelp.some(step => key(step.at) === key(layout.treasure)), 'not on the buried treasure');
+  }
+  assert.ok(heights.size >= 8, `stalks of many heights (${heights.size})`);
+});
+
 test('the treasure map counts the blocks to the X', () => {
   const spot = { x: 10, y: 61, z: -5 };
   assert.deepEqual({ ...bearingTo({ x: 4.5, y: 64, z: 2.2 }, spot) }, { north: 7, south: 0, east: 6, west: 0, here: false });
