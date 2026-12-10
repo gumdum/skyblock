@@ -76,8 +76,10 @@ def _read_exact(stream: BinaryIO, size: int) -> bytes:
 
 
 def _read_string(stream: BinaryIO) -> str:
+    # Bedrock writes some strings that are not valid UTF-8 (in player records, for one); the bytes
+    # come back exactly as read, so a record always round-trips.
     (length,) = struct.unpack("<H", _read_exact(stream, 2))
-    return _read_exact(stream, length).decode("utf-8")
+    return _read_exact(stream, length).decode("utf-8", "surrogateescape")
 
 
 def _read_payload(stream: BinaryIO, tag_type: int) -> Any:
@@ -107,7 +109,7 @@ def _read_payload(stream: BinaryIO, tag_type: int) -> Any:
 
 
 def _write_string(out: list[bytes], value: str) -> None:
-    raw = value.encode("utf-8")
+    raw = value.encode("utf-8", "surrogateescape")
     out.append(struct.pack("<H", len(raw)))
     out.append(raw)
 

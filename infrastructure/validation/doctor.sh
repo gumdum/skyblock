@@ -14,6 +14,7 @@ node --test 'domain/**/*.test.mjs' 'application/**/*.test.mjs' 'infrastructure/*
 echo "== python tests"
 PYTHONDONTWRITEBYTECODE=1 python3 infrastructure/world/level-dat/test_void_world.py
 PYTHONDONTWRITEBYTECODE=1 python3 infrastructure/world/level-dat/test_beta_apis.py
+PYTHONDONTWRITEBYTECODE=1 python3 infrastructure/world/island-export/test_island_export.py
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s infrastructure/server/herald -p 'test_*.py'
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s infrastructure/server/bridge -p 'test_*.py'
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s infrastructure/packaging -p 'test_*.py'

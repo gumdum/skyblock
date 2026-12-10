@@ -35,6 +35,7 @@ Everything about Gumdum Skyblock, in one place. Pick the shelf that fits you.
 |---|---|---|
 | 📦 | [Installing](installing.md) | Downloads, Quick Install, Full Install, upgrades, manual steps |
 | 🔧 | [Server operations](server-operations.md) | How islands and expeditions are built and cleared, world settings, console tools, report lines, saved data, backups |
+| 💾 | [Island downloads](island-downloads.md) | Operators: build a player's islands as a `.mcworld` from a copy of the world (work in progress: no Realm Book button or website page yet) |
 | 📣 | [Skyblock Herald](herald.md) | Optional Discord posts for joins, deaths, milestones, Gold achievements, and top-tier generators, and the files behind the website's Skyblock pages |
 
 ## 🧩 The add-ons
