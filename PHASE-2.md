@@ -1760,20 +1760,42 @@ the price. Every answer below was his choice of the recommended option.
 - Coins are not on gumdum.com yet: that needs the `skyblock-players-v1` contract changed
   first.
 
-### Checks still to do on a throwaway server (not done yet)
+### What the throwaway test showed (2026-12-10, BDS 1.26.70.3 for Windows, void world, local)
 
-Each was built from the API documentation and the fake-Minecraft tests only:
+Gumdum chose "A: test first". A throwaway Bedrock server on Gumdum's PC (never his server's
+host), port 19250, all ten add-ons from the server kit built at
+`6c5807ac8c76f437f359e64fbf13a7367d18b392` (main 0.1.36 with economy 0.1.0), Beta APIs on in
+that world only, and a throwaway-only probe pack driving a simulated player "Sam" in Survival.
+Each guard check had a control: the same action outside the hall, which worked.
 
-1. Cancelling `playerInteractWithBlock` on a chest stops it opening, and the form opens.
-2. A double chest's container shows all 54 slots from either half.
-3. A bought bundle keeps its enchantments and name.
-4. The frame snapshot and restore works for a punch and for an arrow, and no copy of the
-   item is left on the ground.
-5. The add-on writes the price sign, and a visitor cannot edit it.
-6. The price line appears when looking at a shop chest.
-7. A hopper cannot pull out of someone else's shop chest. Hoppers are not banned: the
-   streets and the plot floors cannot be built on or broken, and plots are 3 blocks apart,
-   so one should not be able to reach a neighbour's chest.
+- Startup: every add-on ready with no script warning or error; the Realm Book discovered the
+  Trading Hall page; the hall frame and its 32 plot signs built in under a second
+  ("Trading Hall building starts 0.2 seconds after start, the lobby loaded").
+- Console: `skyblock_economy:status` reported "hall built; 1 accounts holding 0 coins; 0 plots
+  owned, 0 clearing, 32 free"; `skyblock_economy:grant Sam|500` gave "Sam now has 500 coins".
+- Guards (real add-on): a visitor could not break the plaza floor, could not place a block on
+  a plot nobody owns, and could not pour lava in a street; a TNT in the plaza changed none of
+  the 25 floor blocks round it (outside the hall the same TNT removed 9 to 12 of 25).
+- A double chest's container is 54 slots from either half.
+- Taking an item out of a chest and giving the player a clone keeps its enchantment
+  (Sharpness III), name, and damage.
+- A script writes and waxes a standing sign and reads the text back.
+- `getBlockFromViewDirection` (6 blocks) finds the chest a player looks at.
+- Item frame: a punch knocks the item out and fires `entityHitBlock` (twice per punch); after
+  removing the dropped copy and placing the one-block snapshot back, the frame holds the item
+  again (a second punch drops it).
+- NOT SHOWN: an empty-hand tap. A simulated player's tap with an empty hand never fires
+  `beforeEvents.playerInteractWithBlock` (taps with an item in hand do), so nothing here
+  shows that cancelling it keeps a chest shut for a real player: the shop chest lock, the
+  Exchange counter, and a visitor editing a price sign. Protection's chest lock relies on the
+  same cancel and its real-player check is also still open (section 6 above).
+- Not run: forms (no simulated player can answer one), the look-at price line, an arrow at a
+  frame, and hoppers (left to the geometry: streets and floors cannot be built on or broken).
+- Found, not fixed: the shared instance builder logs the hall's jobs as "Expedition job hall
+  finished"; its wording lives in the expeditions add-on.
+- Found, not fixed: `install_server.py` run from the repository (the Developers steps in
+  docs/installing.md) cannot find `void_world.py` (it looks in `HERE.parents[1]`); the server
+  kit's `install.py` works. On Windows `void_world.py` stops at `os.chown`.
 
 ### Gumdum's in-game checklist
 
