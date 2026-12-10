@@ -3,6 +3,7 @@
 import { layoutArchipelago } from '../../domain/islands/archipelago-layout.js';
 import { buildIslandBlueprint } from '../../domain/islands/island-blueprint.js';
 import { slotCenter } from '../../domain/island-grid/archipelago-slots.js';
+import { padUnder } from '../../domain/islands/home-pad.js';
 
 const layoutCache = new Map();
 
@@ -32,4 +33,10 @@ export function blueprintOf(archipelago, islandId) {
 
 export function homeSpawnOf(archipelago) {
   return blueprintOf(archipelago, 'home').spawn;
+}
+
+// The home pad's block (domain/islands/home-pad.js): where it was recorded, otherwise under the
+// home island's planned spawn.
+export function homePadOf(archipelago) {
+  return archipelago.pad ?? padUnder(homeSpawnOf(archipelago));
 }

@@ -10,6 +10,7 @@ import { missingResources, EARLY_RESOURCES } from './resource-guarantees.js';
 import { maxExtent } from './island-shape.js';
 import { TREE_KINDS, treeBlocks, POPLAR_LEAVES, POPLAR_LOG, CREAKING_HEART, CREAKING_HEART_STATES } from './tree-shapes.js';
 import { createRandom } from '../shared/value-objects/seeded-random.js';
+import { PAD_BLOCK, padUnder } from './home-pad.js';
 
 const CENTRE = { x: 2048, y: 64, z: -1024 };
 const LIQUIDS = new Set(['minecraft:water', 'minecraft:lava']);
@@ -90,7 +91,7 @@ test('pools are sealed: liquid has solid or liquid on all four sides and below',
   }
 });
 
-test('home spawn stands on ground, in open air, beside exactly one oak', () => {
+test('home spawn stands on the bedrock home pad, in open air, beside exactly one oak', () => {
   for (let seed = 1; seed <= 80; seed += 1) {
     const home = layoutArchipelago(seed)[0];
     const blueprint = buildIslandBlueprint({ archipelagoCenter: CENTRE, island: home });
@@ -98,7 +99,8 @@ test('home spawn stands on ground, in open air, beside exactly one oak', () => {
     const { x, y, z } = blueprint.spawn;
     const fx = Math.floor(x);
     const fz = Math.floor(z);
-    assert.equal(world.get(`${fx},${y - 1},${fz}`), 'minecraft:grass_block', `seed ${seed}`);
+    assert.equal(world.get(`${fx},${y - 1},${fz}`), PAD_BLOCK, `seed ${seed}: the home pad is under the spawn`);
+    assert.deepEqual(padUnder(blueprint.spawn), { x: fx, y: y - 1, z: fz });
     assert.equal(world.get(`${fx},${y},${fz}`), undefined, `seed ${seed}: spawn blocked`);
     assert.equal(world.get(`${fx},${y + 1},${fz}`), undefined, `seed ${seed}: head blocked`);
     const logs = [...world.values()].filter(block => block === 'minecraft:oak_log').length;
@@ -303,6 +305,16 @@ test('layout 2 archipelagos never move: the 22 islands made before Ice Caves', (
   }
 });
 
+// The home pad (main 0.1.36) is the home island's last step, after every older step, so a home
+// build saved part-way resumes at the same step; without it the plan is the old one.
+function withoutHomePad(island, steps) {
+  if (island.id !== 'home') {
+    return steps;
+  }
+  assert.deepEqual({ op: steps.at(-1).op, block: steps.at(-1).block }, { op: 'block', block: PAD_BLOCK }, 'the pad comes last');
+  return steps.slice(0, -1);
+}
+
 test('island build plans made before Ice Caves are unchanged (every layout 2 island, three seeds)', () => {
   const hash = createHash('sha256');
   for (const seed of [5, 17, 4242]) {
@@ -314,7 +326,7 @@ test('island build plans made before Ice Caves are unchanged (every layout 2 isl
       while (island.id === 'stony_peaks' && steps.at(-1).block?.startsWith('minecraft:deepslate')) {
         steps.pop();
       }
-      hash.update(JSON.stringify({ ...blueprint, steps }));
+      hash.update(JSON.stringify({ ...blueprint, steps: withoutHomePad(island, steps) }));
     }
   }
   assert.equal(hash.digest('hex').slice(0, 16), 'd08c4346af32c250');
@@ -359,7 +371,8 @@ test('island build plans made before Dappled Forest and Pale Garden are unchange
   const hash = createHash('sha256');
   for (const seed of [5, 17, 4242]) {
     for (const island of layoutArchipelago(seed, 3)) {
-      hash.update(JSON.stringify(buildIslandBlueprint({ archipelagoCenter: CENTRE, island })));
+      const blueprint = buildIslandBlueprint({ archipelagoCenter: CENTRE, island });
+      hash.update(JSON.stringify({ ...blueprint, steps: withoutHomePad(island, blueprint.steps) }));
     }
   }
   assert.equal(hash.digest('hex').slice(0, 16), 'f5d7db97c753abd6');

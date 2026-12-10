@@ -1,6 +1,7 @@
 // Visiting rules: each owner's island is open (anyone may come) or closed (only its team), and an
 // owner keeps a ban list. These settings belong to the owner, not to one archipelago, so they carry
-// over to a fresh run after a Hardcore death (a warp does not: see island-warp.js).
+// over to a fresh run after a Hardcore death. Warps land on each island's home pad (island-warp.js);
+// a warp saved here before that is dropped when the settings are read.
 import { DomainError } from '../shared/errors/domain-error.js';
 import { TeamRole, isOnTeam, mayManage, roleOf } from '../protection/team-roster.js';
 
@@ -24,13 +25,6 @@ export function emptyIslandSettings(ownerId) {
   return normalizeIslandSettings({ ownerId });
 }
 
-function normalizeWarp(warp) {
-  if (!warp || !Number.isInteger(warp.slot) || warp.slot < 1 || !['x', 'y', 'z'].every(axis => Number.isFinite(warp[axis]))) {
-    return null;
-  }
-  return Object.freeze({ slot: warp.slot, x: warp.x, y: warp.y, z: warp.z, yaw: Number.isFinite(warp.yaw) ? warp.yaw : 0 });
-}
-
 export function normalizeIslandSettings(source) {
   const input = source && typeof source === 'object' ? source : {};
   const ownerId = String(input.ownerId ?? '').trim();
@@ -47,7 +41,7 @@ export function normalizeIslandSettings(source) {
     seen.add(playerId);
     bans.push(Object.freeze({ playerId, name: String(entry.name ?? '').trim() || 'Unknown' }));
   }
-  return Object.freeze({ ownerId, open: input.open !== false, warp: normalizeWarp(input.warp), bans: Object.freeze(bans) });
+  return Object.freeze({ ownerId, open: input.open !== false, bans: Object.freeze(bans) });
 }
 
 export const isBanned = (settings, playerId) => Boolean(settings?.bans.some(entry => entry.playerId === playerId));

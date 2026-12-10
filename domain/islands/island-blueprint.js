@@ -15,6 +15,7 @@ import { treeBlocks, TREE_FOOTPRINT } from './tree-shapes.js';
 import { themeById } from './biome-themes.js';
 import { createRandom, deriveSeed } from '../shared/value-objects/seeded-random.js';
 import { DomainError } from '../shared/errors/domain-error.js';
+import { PAD_BLOCK, padUnder } from './home-pad.js';
 
 const AIR = 'minecraft:air';
 // Bedrock still names the sugar cane *block* reeds; only the item is minecraft:sugar_cane.
@@ -501,6 +502,11 @@ export function buildIslandBlueprint({ archipelagoCenter, island }) {
   }
 
   const spawn = findSpawn(steps, columns, cx, cy, cz);
+  // The home pad (home-pad.js): the block under the spawn turns to bedrock, last of all, so a
+  // home island saved part-way before pads resumes at the same step and still gets it.
+  if (island.id === 'home') {
+    steps.push({ op: 'block', at: padUnder(spawn), block: PAD_BLOCK });
+  }
 
   return Object.freeze({
     islandId: island.id,

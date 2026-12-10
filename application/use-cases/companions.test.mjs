@@ -5,7 +5,7 @@ import { createFactFeed } from './companion-facts/fact-feed.js';
 import { createIslandProtection } from './island-protection/island-protection.js';
 import { createIslandVisits } from './teams/island-visits.js';
 import { TripStep, createWarpTrips } from './teams/warp-trips.js';
-import { Arrival, COOLDOWN_TICKS, WARMUP_TICKS } from '../../domain/teams/island-warp.js';
+import { COOLDOWN_TICKS, WARMUP_TICKS } from '../../domain/teams/island-warp.js';
 import { createWaypoints } from './waypoints/waypoints.js';
 import { createHardcoreHearts } from './hardcore-hearts/hardcore-hearts.js';
 import {
@@ -13,6 +13,10 @@ import {
   HUD_SEGMENT_MAX_LENGTH,
 } from '../ports/skyblock-companion-contract.js';
 import { slotCenter } from '../../domain/island-grid/archipelago-slots.js';
+import { parseArchipelagoHome } from '../ports/home-pad-fact.js';
+import { createArchipelago, markBuilt, retire, withPad } from '../../domain/ownership/archipelago.js';
+import { padUnder } from '../../domain/islands/home-pad.js';
+import { homeSpawnOf } from '../services/archipelago-geometry.js';
 
 const memory = keyOf => {
   const map = new Map();
@@ -37,6 +41,27 @@ test('main publishes player and archipelago facts that companions can parse back
     { playerId: 'p2', name: 'Sam', active: false, mode: null, slot: null, run: null },
   ]);
   assert.deepEqual(islands.map(fact => `${fact.slot}:${fact.ownerName}:${fact.retired}`).sort(), ['2:Old:true', '4:Pat:false']);
+});
+
+test('archipelago facts name the home pad once the home island is built, for warps', () => {
+  const sent = [];
+  const archipelagos = { ...memory(archipelago => archipelago.slot), listUnfinished: () => [] };
+  const building = createArchipelago({ slot: 4, ownerId: 'p1', ownerName: 'Pat', seed: 11, createdDay: 0 });
+  const built = markBuilt(createArchipelago({ slot: 5, ownerId: 'p2', ownerName: 'Sam', seed: 12, createdDay: 0 }), 'home');
+  const moved = withPad(markBuilt(createArchipelago({ slot: 6, ownerId: 'p3', ownerName: 'Kim', seed: 13, createdDay: 0 }), 'home'), { x: 1, y: 2, z: 3 });
+  for (const archipelago of [building, built, moved, retire(markBuilt(createArchipelago({ slot: 7, ownerId: 'p4', ownerName: 'Lee', seed: 14, createdDay: 0 }), 'home'))]) {
+    archipelagos.save(archipelago);
+  }
+  const feed = createFactFeed({ profiles: memory(profile => profile.playerId), archipelagos, companionBus: { publish: (route, message) => sent.push(JSON.stringify(message)) } });
+  feed.publishAll([]);
+  const homes = Object.fromEntries(sent.map(message => [JSON.parse(message).slot, parseArchipelagoHome(message)]));
+  assert.equal(homes[4], null, 'still being built');
+  assert.deepEqual(homes[5], padUnder(homeSpawnOf(built)), 'under the planned spawn');
+  assert.deepEqual(homes[6], { x: 1, y: 2, z: 3 }, 'where it was placed');
+  assert.equal(homes[7], null, 'retired');
+  assert.equal(parseArchipelagoFact(sent[1]).slot, 5, 'older companions read the fact as before');
+  assert.equal(parseArchipelagoHome('{"slot":5,"home":{"x":1.5,"y":2,"z":3}}'), null);
+  assert.equal(parseArchipelagoHome('nope'), null);
 });
 
 test('the contract refuses malformed facts, player-sent events, and long HUD lines', () => {
@@ -147,33 +172,32 @@ test('visits: the team is told once when its owner\'s islands retire, never for 
   assert.deepEqual(visits.recordClaim({ slot: 7, ownerId: 'guest', ownerName: 'Gus', retired: false }), []);
 });
 
-const SAFE = { floor: 'solid', feet: 'air', head: 'air' };
 const OVERWORLD = 'minecraft:overworld';
 const at = (slot, extra = {}) => ({ ...slotCenter(slot), y: 66, ...extra });
 const standing = (playerId, slot, extra = {}) => ({ playerId, name: playerId, position: at(slot), dimensionId: 'minecraft:overworld', onGround: true, exempt: false, ...extra });
+// Olive's home island is built: main's fact now names its home pad, where every warp lands.
+const PAD_4 = { x: slotCenter(4).x, y: 64, z: slotCenter(4).z };
+const homeBuilt = visits => visits.recordClaim({ slot: 4, ownerId: 'owner', ownerName: 'Olive', retired: false, home: PAD_4 });
 
-test('visits: warps are set on your own island and listed for Survival visitors', () => {
+test('visits: every built island warps to its home pad, listed for Survival visitors', () => {
   const visits = visitsFixture();
-  assert.equal(visits.visitList('guest', () => false).length, 0, 'no warp yet');
-  assert.throws(() => visits.setWarp({ actorId: 'guest', ownerId: 'owner', position: at(4), yaw: 0, dimensionId: 'minecraft:overworld', ground: SAFE }), { code: 'not_allowed' });
-  assert.throws(() => visits.setWarp({ actorId: 'owner', ownerId: 'owner', position: at(7), yaw: 0, dimensionId: 'minecraft:overworld', ground: SAFE }), { code: 'warp_outside' });
-  assert.throws(() => visits.setWarp({ actorId: 'owner', ownerId: 'owner', position: at(4), yaw: 0, dimensionId: 'minecraft:overworld', ground: { ...SAFE, floor: 'air' } }), { code: 'warp_unsafe' });
-  visits.setWarp({ actorId: 'co', ownerId: 'owner', position: at(4), yaw: 90, dimensionId: 'minecraft:overworld', ground: SAFE });
+  assert.equal(visits.visitList('guest', () => false).length, 0, 'home island still being built');
+  assert.throws(() => visits.warpTo({ playerId: 'guest', ownerId: 'owner' }), { code: 'warp_gone' });
+  assert.equal('setWarp' in visits, false, 'Set Warp is gone');
+  homeBuilt(visits);
   assert.deepEqual(visits.visitList('guest', id => id === 'owner').map(entry => `${entry.ownerName}:${entry.online}`), ['Olive:true']);
-  assert.equal(visits.warpTo({ playerId: 'guest', ownerId: 'owner' }).slot, 4);
+  assert.deepEqual(visits.warpTo({ playerId: 'guest', ownerId: 'owner' }), { slot: 4, pad: PAD_4 });
+  assert.deepEqual(visits.islandView('owner').warp, { slot: 4, pad: PAD_4 });
   assert.throws(() => visits.warpTo({ playerId: 'hard', ownerId: 'owner' }), { code: 'hardcore_no_warp' });
   assert.throws(() => visits.warpTo({ playerId: 'nobody', ownerId: 'owner' }), { code: 'no_island' });
   assert.deepEqual(visits.visitList('owner', () => true), [], 'your own island is not listed');
-  visits.breakWarp('owner');
-  assert.throws(() => visits.warpTo({ playerId: 'guest', ownerId: 'owner' }), { code: 'warp_gone' });
-  visits.setWarp({ actorId: 'owner', ownerId: 'owner', position: at(4), yaw: 0, dimensionId: 'minecraft:overworld', ground: SAFE });
-  visits.recordClaim({ slot: 4, ownerId: 'owner', ownerName: 'Olive', retired: true });
+  visits.recordClaim({ slot: 4, ownerId: 'owner', ownerName: 'Olive', retired: true, home: null });
   assert.deepEqual(visits.visitList('guest', () => true), [], 'a retired archipelago takes its warp with it');
 });
 
 test('visits: closed islands and bans keep visitors out, and joining the team lifts a ban', () => {
   const visits = visitsFixture();
-  visits.setWarp({ actorId: 'owner', ownerId: 'owner', position: at(4), yaw: 0, dimensionId: 'minecraft:overworld', ground: SAFE });
+  homeBuilt(visits);
   assert.deepEqual(visits.visitorsOn('owner', [standing('guest', 4), standing('co', 4), standing('owner', 4)]).map(entry => entry.playerId), ['guest']);
   assert.deepEqual(visits.unwelcome([standing('guest', 4)]), []);
   assert.throws(() => visits.setOpen({ actorId: 'co', ownerId: 'owner', open: false }), { code: 'not_allowed' });
@@ -201,12 +225,12 @@ test('visits: closed islands and bans keep visitors out, and joining the team li
   assert.deepEqual(visits.unwelcome([standing('guest', 4)]), []);
 });
 
-test('warp trips: cooldown, warm-up, cancelling, and an unsafe arrival removes the warp', () => {
+test('warp trips: cooldown, warm-up, and cancelling', () => {
   const visits = visitsFixture();
   const trips = createWarpTrips({ visits });
   const here = at(7); // on Gus's own island: warps leave from an island
-  assert.throws(() => trips.request({ playerId: 'guest', ownerId: 'owner', position: here, dimensionId: OVERWORLD, now: 0 }), { code: 'warp_gone' }, 'no warp yet');
-  visits.setWarp({ actorId: 'owner', ownerId: 'owner', position: at(4), yaw: 0, dimensionId: 'minecraft:overworld', ground: SAFE });
+  assert.throws(() => trips.request({ playerId: 'guest', ownerId: 'owner', position: here, dimensionId: OVERWORLD, now: 0 }), { code: 'warp_gone' }, 'no home pad yet');
+  homeBuilt(visits);
   trips.request({ playerId: 'guest', ownerId: 'owner', position: here, dimensionId: OVERWORLD, now: 0 });
   assert.deepEqual(trips.advance(() => here, WARMUP_TICKS - 1), []);
   const [go] = trips.advance(() => here, WARMUP_TICKS);
@@ -224,17 +248,13 @@ test('warp trips: cooldown, warm-up, cancelling, and an unsafe arrival removes t
   visits.setOpen({ actorId: 'owner', ownerId: 'owner', open: true });
   trips.request({ playerId: 'guest', ownerId: 'owner', position: here, dimensionId: OVERWORLD, now: 4000 });
   assert.deepEqual(trips.advance(() => null, 4001), [], 'a player who left is forgotten');
-  assert.equal(trips.arrived('owner', { floor: null, feet: 'air', head: 'air' }), Arrival.WAIT);
-  assert.equal(trips.arrived('owner', SAFE), Arrival.SAFE);
-  assert.equal(trips.arrived('owner', { ...SAFE, head: 'solid' }), Arrival.UNSAFE);
-  assert.equal(visits.islandView('owner').warp, null, 'a blocked warp is removed');
 });
 
 test('warp trips: warps leave from an island or Expedition Island, never from the lobby, an expedition, or another dimension', () => {
   // Gumdum, 2026-12-07: a warp to Drizzle's island from an expedition left no way back.
   const visits = visitsFixture();
   const trips = createWarpTrips({ visits });
-  visits.setWarp({ actorId: 'owner', ownerId: 'owner', position: at(4), yaw: 0, dimensionId: OVERWORLD, ground: SAFE });
+  homeBuilt(visits);
   visits.recordClaim({ slot: 9, ownerId: 'other', ownerName: 'Ola', retired: false });
   visits.recordClaim({ slot: 11, ownerId: 'gone', ownerName: 'Gil', retired: true });
   const refused = (position, dimensionId, why) => assert.throws(
@@ -264,7 +284,7 @@ test('visits: Return takes a player back to where their last warp left from', ()
   const visits = visitsFixture();
   const trips = createWarpTrips({ visits });
   const home = at(7, { x: slotCenter(7).x + 3.25 });
-  visits.setWarp({ actorId: 'owner', ownerId: 'owner', position: at(4), yaw: 0, dimensionId: 'minecraft:overworld', ground: SAFE });
+  homeBuilt(visits);
   assert.equal(trips.hasReturn('guest'), false);
   assert.throws(() => trips.requestReturn({ playerId: 'guest', position: home, now: 0 }), { code: 'no_return' });
   trips.request({ playerId: 'guest', ownerId: 'owner', position: home, dimensionId: OVERWORLD, now: 0 });

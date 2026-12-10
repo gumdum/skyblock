@@ -8,6 +8,7 @@ import { createJsonStore } from '../../infrastructure/persistence/dynamic-proper
 import { createProfileRepository, createArchipelagoRepository, createSlotCounter, createTouchedAreaRepository } from '../../infrastructure/persistence/dynamic-properties/repositories.js';
 import { createTickingAreaLoader } from '../../infrastructure/chunk-loading/ticking-area-loader.js';
 import { createBlockWriter } from '../../infrastructure/bedrock/world/block-writer.js';
+import { createBlockReader } from '../../infrastructure/bedrock/world/block-reader.js';
 import { createWorldClock, createRealTime } from '../../infrastructure/bedrock/world/world-clock.js';
 import { createCreatureSweeper } from '../../infrastructure/bedrock/world/creature-sweeper.js';
 import { createPlayerGateway, createPresence } from '../../infrastructure/bedrock/players/player-gateway.js';
@@ -36,13 +37,16 @@ import { createRandom } from '../../domain/shared/value-objects/seeded-random.js
 import { createIslandPurger } from '../../application/use-cases/island-reset/island-purger.js';
 import { createTouchTracker } from '../../application/use-cases/island-reset/touch-tracker.js';
 import { createIslandUpgrade } from '../../application/use-cases/island-upgrade/island-upgrade.js';
-import { blueprintOf } from '../../application/services/archipelago-geometry.js';
+import { blueprintOf, homeSpawnOf } from '../../application/services/archipelago-geometry.js';
+import { createLandingQueue } from '../../application/services/landing-queue.js';
+import { createHomeLanding, HomeLanding } from '../../application/use-cases/home-pad/home-landing.js';
+import { LANDING_REACH, cellOf, isSafeLanding, padUnder } from '../../domain/islands/home-pad.js';
 import { createTickWatch } from '../../application/services/tick-watch.js';
 import { createMainSheets } from '../../application/use-cases/player-sheets/main-sheets.js';
 import { readLiveState } from '../../infrastructure/bedrock/players/equipment-reader.js';
 import { gearOf } from '../../domain/player-sheets/gear.js';
 import { scheduleSheets } from '../events/sheet-schedule.js';
-import { isComplete, retire, expireArchive, isCleared } from '../../domain/ownership/archipelago.js';
+import { isComplete, isHomeBuilt, retire, expireArchive, isCleared } from '../../domain/ownership/archipelago.js';
 import { normalizeSettings, updateIntervalTicks } from '../../domain/players/player-settings.js';
 import { DeathOutcome, PlayMode } from '../../domain/players/play-mode.js';
 import { LOBBY_SPAWN, LOBBY_SPAWN_RADIUS } from '../../domain/protection/lobby.js';
@@ -57,6 +61,8 @@ import { say, hudText, nameTagFor, deathAnnouncement, HARDCORE_MARK, wakeMessage
 
 const log = createConsoleLog();
 const PURGE_AREA_NAME = 'skyblock_purge';
+// Loads the blocks round a home pad far from every player before anyone lands on it.
+const LANDING_AREA_NAME = 'skyblock_landing';
 // Clearing runs one chunk every few ticks so it never competes with players for server time.
 const PURGE_EVERY_TICKS = 4;
 const PLAY_TIME_TICKS = 1200; // one look a minute
@@ -104,11 +110,15 @@ function createRuntime() {
     purgeLoader: createTickingAreaLoader({ dimension: overworld, log, name: PURGE_AREA_NAME }),
     creatures: createCreatureSweeper({ dimension: overworld, log }),
     presence: createPresence({ world }),
+    blockReader: createBlockReader({ dimension: overworld }),
     log,
   };
-  // Build and clearing areas left over from before a restart are dropped; they are requested again.
+  const landingLoader = createTickingAreaLoader({ dimension: overworld, log, name: LANDING_AREA_NAME });
+  // Build, clearing, and landing areas left over from before a restart are dropped; they are
+  // requested again.
   ports.areaLoader.release();
   ports.purgeLoader.release();
+  landingLoader.release();
   const lobby = createLobbyKeeper({
     areaLoader: createTickingAreaLoader({ dimension: overworld, log, name: 'skyblock_spawn' }),
     blockWriter: ports.blockWriter,
@@ -177,10 +187,66 @@ function createRuntime() {
     }
   }
 
-  function sendHome(player, spawn, text) {
-    gateway.teleport(player.id, spawn);
-    gateway.setSpawnPoint(player.id, spawn);
-    player.sendMessage(say(text));
+  // Home onto the home pad (domain/islands/home-pad.js), never blind: the blocks round it are read
+  // first, so a cobblestone generator built over the spawn cannot fry anyone (Gumdum, 2026-12-10).
+  const landing = createLandingQueue({ areaLoader: landingLoader, blockReader: ports.blockReader, now: () => system.currentTick, log });
+  const homeLanding = createHomeLanding(ports, { landing });
+  const PAD_NOTE = '§7The bedrock block is your home pad: My Island, your respawn point, and visitors\' warps land there. Keep it clear.';
+  function landingText(result, text) {
+    switch (result.outcome) {
+      case HomeLanding.ON_PAD:
+        return result.padPlaced ? `${text} ${PAD_NOTE}` : text;
+      case HomeLanding.NEW_PAD:
+        return `${text} §7Your spawn spot was built over, so your home pad is here instead. ${PAD_NOTE}`;
+      case HomeLanding.BESIDE_PAD:
+        return `${text} §eYour home pad (the bedrock block) is covered or has lava or fire beside it, so you landed next to it. Clear it to land on it again.`;
+      case HomeLanding.TIMEOUT:
+        return '§cYour home island did not load in time. Try again in a moment.';
+      default:
+        return '§cYour home pad (the bedrock block) is covered and there is no safe spot near it, so you were not moved. Clear the blocks round it.';
+    }
+  }
+
+  // setSpawn: the landing spot becomes the respawn point too.
+  function sendHome(player, slot, text, { setSpawn = true } = {}) {
+    homeLanding.land({
+      playerId: player.id,
+      slot,
+      done: result => {
+        if (!player.isValid) {
+          return;
+        }
+        if (result.spot) {
+          gateway.teleport(player.id, result.spot);
+          if (setSpawn) {
+            gateway.setSpawnPoint(player.id, result.spot);
+          }
+        }
+        if (result.padPlaced) {
+          facts.publishArchipelago(slot);
+          log.info(`Home pad for slot ${slot} placed at ${result.spot.x - 0.5},${result.spot.y - 1},${result.spot.z - 0.5} (${result.outcome}).`);
+        }
+        player.sendMessage(say(landingText(result, text)));
+      },
+    });
+  }
+
+  // A respawn at the home pad, or at the planned spawn an older respawn point still names, that
+  // would stand in lava or inside a block goes through a landing instead. A bed elsewhere is left be.
+  function rescueRespawn(player) {
+    const { profile } = journey.status(player.id);
+    const archipelago = profile?.slot ? archipelagos.get(profile.slot) : null;
+    if (!archipelago || archipelago.retired || !isHomeBuilt(archipelago) || player.dimension.id !== 'minecraft:overworld') {
+      return;
+    }
+    const { x, z } = player.location;
+    const pads = [homeLanding.padOf(archipelago.slot), padUnder(homeSpawnOf(archipelago))];
+    if (!pads.some(pad => Math.hypot(x - (pad.x + 0.5), z - (pad.z + 0.5)) <= LANDING_REACH + 1)) {
+      return;
+    }
+    if (isSafeLanding(position => cellOf(ports.blockReader.typeAt(position)), padUnder(player.location)) === false) {
+      sendHome(player, archipelago.slot, '§7Your respawn point was not safe, so you were moved.');
+    }
   }
 
   function toLobby(player) {
@@ -191,14 +257,18 @@ function createRuntime() {
   }
 
   const worker = createBuildWorker(ports, {
-    onIslandBuilt: ({ archipelago, islandId, blueprint }) => {
+    onIslandBuilt: ({ archipelago, islandId }) => {
+      if (islandId === 'home') {
+        // Teams can land visitors' warps on the new home pad now.
+        facts.publishArchipelago(archipelago.slot);
+      }
       const owner = gateway.find(archipelago.ownerId);
       if (!owner) {
         return;
       }
       if (islandId === 'home') {
         if (inLobby(owner)) {
-          sendHome(owner, blueprint.spawn, '§aWelcome home!§r Your biome islands will appear around you over the next few minutes.');
+          sendHome(owner, archipelago.slot, '§aWelcome home!§r Your biome islands will appear around you over the next few minutes.');
         }
       } else if (isComplete(archipelago)) {
         owner.sendMessage(say(`§aAll ${archipelago.islands.length - 1} biome islands are ready.§r Happy bridging!`));
@@ -261,9 +331,8 @@ function createRuntime() {
 
   function goHome(player) {
     try {
-      const spawn = journey.homeFor(player.id);
-      gateway.teleport(player.id, spawn);
-      player.sendMessage(say('Home sweet home.'));
+      const { slot } = journey.homeFor(player.id);
+      sendHome(player, slot, 'Home sweet home.', { setSpawn: false });
     } catch (error) {
       player.sendMessage(say(`§c${error.message}`));
     }
@@ -343,7 +412,7 @@ function createRuntime() {
         toLobby(player);
         player.sendMessage(say('Your home island is still being built. Hang tight on the lobby pad.'));
       } else if (result.action === ArrivalAction.GO_HOME) {
-        sendHome(player, result.spawn, initialSpawn ? 'Welcome back.' : 'Back home.');
+        sendHome(player, result.slot, initialSpawn ? 'Welcome back.' : 'Back home.');
       }
       if (!viewPoint && isSpectator(player)) {
         remindCrouch(player, 'You are in spectator mode.');
@@ -418,6 +487,8 @@ function createRuntime() {
           return;
         }
         log.info(`islands: ${archipelago.slot} owner=${archipelago.ownerName} seed=${archipelago.seed} layout=${archipelago.layout} retired=${archipelago.retired}`);
+        const pad = homeLanding.padOf(archipelago.slot);
+        log.info(`islands: ${archipelago.slot} home pad=${pad.x},${pad.y},${pad.z} ${archipelago.pad ? 'placed' : 'planned'}`);
         for (const island of archipelago.islands) {
           const blueprint = blueprintOf(archipelago, island.id);
           const { x, y, z } = blueprint.spawn;
@@ -489,6 +560,8 @@ function createRuntime() {
     viewing,
     ensureBook,
     goHome,
+    rescueRespawn,
+    landing,
     facts,
     hudSegments,
     sheets,
@@ -504,7 +577,7 @@ function createRuntime() {
 }
 
 function startLoops(runtime) {
-  const { worker, purger, touches, journey, milestones, gateway, registry, hudState, hudSegments, log, lobby, playTime, personalSleep, sleeper, wildlife, viewing, forms } = runtime;
+  const { worker, purger, touches, journey, milestones, gateway, registry, hudState, hudSegments, log, lobby, playTime, personalSleep, sleeper, wildlife, viewing, forms, landing } = runtime;
 
   // Slow ticks go to the log with what island building and clearing were doing at the worst one.
   const tickWatch = createTickWatch({
@@ -522,6 +595,15 @@ function startLoops(runtime) {
     },
   });
   system.runInterval(() => tickWatch.tick(), 1);
+
+  // Home pad landings: one at a time, each as soon as its blocks are known.
+  system.runInterval(() => {
+    try {
+      landing.tick();
+    } catch (error) {
+      log.warn(`Home landing: ${error?.stack ?? error}`);
+    }
+  }, 1);
 
   runtime.publishAllFacts();
   registry.requestDiscovery();

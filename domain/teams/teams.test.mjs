@@ -5,8 +5,8 @@ import {
   EntryDecision, MAX_BANS, ban, emptyIslandSettings, entryDecision, liftBansForTeam, mayBeMoved, normalizeIslandSettings, unban,
 } from './island-visits.js';
 import {
-  Arrival, COOLDOWN_TICKS, MOVE_LIMIT, WARMUP_TICKS, WarmupState, activeWarp, arrivalOutcome, checkMayWarp, checkWarpStart, cooldownLeft, isSafeStandingSpot, mayGoHome,
-  standingBlocks, startWarmup, visitList, warmupState,
+  Arrival, COOLDOWN_TICKS, MOVE_LIMIT, WARMUP_TICKS, WarmupState, arrivalOutcome, checkMayWarp, checkWarpStart, cooldownLeft, isSafeStandingSpot, islandWarp, mayGoHome,
+  standingBlocks, startWarmup, visitList, warmupState, warpTarget,
 } from './island-warp.js';
 import { MAX_CHAT_LENGTH, chatTeam, cleanChatText } from './team-chat.js';
 import { TeamRole, addMember, emptyRoster } from '../protection/team-roster.js';
@@ -15,16 +15,16 @@ import { slotCenter } from '../island-grid/archipelago-slots.js';
 const claimCentre = slotCenter(3);
 
 const roster = addMember(emptyRoster('owner', 'Olive'), { playerId: 'co', name: 'Cole', role: TeamRole.CO_OWNER });
-const claim = { slot: 3, ownerId: 'owner', ownerName: 'Olive', retired: false };
+const home = (x, z) => ({ x, y: 64, z });
+const claim = { slot: 3, ownerId: 'owner', ownerName: 'Olive', retired: false, home: home(1, 1) };
 
-test('island settings default to open with no warp and survive a round trip', () => {
+test('island settings default to open and survive a round trip; a warp saved before home pads is dropped', () => {
   const settings = emptyIslandSettings('owner');
-  assert.deepEqual({ ...settings, bans: [...settings.bans] }, { ownerId: 'owner', open: true, warp: null, bans: [] });
+  assert.deepEqual({ ...settings, bans: [...settings.bans] }, { ownerId: 'owner', open: true, bans: [] });
   const saved = normalizeIslandSettings({ ownerId: 'owner', open: false, warp: { slot: 3, x: 1, y: 64, z: 2 }, bans: [{ playerId: 'owner' }, { playerId: 'a' }, { playerId: 'a' }] });
   assert.equal(saved.bans.length, 1, 'no self-ban, no duplicates');
-  assert.equal(saved.warp.yaw, 0);
+  assert.equal('warp' in saved, false, 'Set Warp is gone: every warp lands on the home pad');
   assert.deepEqual(normalizeIslandSettings(JSON.parse(JSON.stringify(saved))), saved);
-  assert.equal(normalizeIslandSettings({ ownerId: 'o', warp: { slot: 0, x: 1, y: 1, z: 1 } }).warp, null);
   assert.throws(() => normalizeIslandSettings({}), { code: 'missing_owner' });
 });
 
@@ -78,25 +78,31 @@ test('standing spots: floor, feet, and head blocks on full blocks and slabs', ()
   assert.equal(isSafeStandingSpot({ floor: null, feet: 'air', head: 'air' }), false, 'unloaded is not safe');
 });
 
-test('warps belong to the archipelago they were set on, and only Survival islanders use them', () => {
-  const settings = normalizeIslandSettings({ ownerId: 'owner', warp: { slot: 3, x: 1, y: 64, z: 1 } });
-  assert.ok(activeWarp(settings, claim));
-  assert.equal(activeWarp(settings, { ...claim, slot: 4 }), null);
-  assert.equal(activeWarp(settings, { ...claim, retired: true }), null);
+test('every island warps to its home pad once built, and only Survival islanders use warps', () => {
+  assert.deepEqual(islandWarp(claim), { slot: 3, pad: home(1, 1) });
+  assert.equal(islandWarp({ ...claim, home: null }), null, 'home island still being built');
+  assert.equal(islandWarp({ ...claim, retired: true }), null);
+  assert.equal(islandWarp({ ...claim, ownerId: '' }), null);
+  const open = normalizeIslandSettings({ ownerId: 'owner' });
+  const closed = normalizeIslandSettings({ ownerId: 'owner', open: false });
+  assert.ok(warpTarget({ viewerId: 'v', claim, roster, settings: open }), 'an open island needs nothing set');
+  assert.equal(warpTarget({ viewerId: 'v', claim, roster, settings: closed }), null);
+  assert.ok(warpTarget({ viewerId: 'co', claim, roster, settings: closed }), 'the team may still come');
+  assert.equal(warpTarget({ viewerId: 'owner', claim, roster, settings: open }), null, 'My Island takes the owner home');
   assert.doesNotThrow(() => checkMayWarp({ active: true, mode: 'survival' }));
   assert.throws(() => checkMayWarp({ active: true, mode: 'hardcore' }), { code: 'hardcore_no_warp' });
   assert.throws(() => checkMayWarp(null), { code: 'no_island' });
-  const other = { claim: { slot: 5, ownerId: 'b', ownerName: 'Bea', retired: false }, roster: emptyRoster('b'), settings: normalizeIslandSettings({ ownerId: 'b', warp: { slot: 5, x: 0, y: 64, z: 0 } }) };
-  const mine = { claim, roster, settings };
+  const other = { claim: { slot: 5, ownerId: 'b', ownerName: 'Bea', retired: false, home: home(0, 0) }, roster: emptyRoster('b'), settings: normalizeIslandSettings({ ownerId: 'b' }) };
+  const mine = { claim, roster, settings: open };
   const list = visitList({ viewerId: 'v', islands: [mine, other], isOnline: id => id === 'b' });
   assert.deepEqual(list.map(entry => entry.ownerName), ['Bea', 'Olive'], 'online owners first');
-  // A player on two teams sees both islands, even one whose owner has not set a warp yet.
-  const both = { slot: 6, ownerId: 'c', ownerName: 'Cara', retired: false };
+  // A player on two teams sees both islands, even one whose home island is still being built.
+  const both = { slot: 6, ownerId: 'c', ownerName: 'Cara', retired: false, home: null };
   const teamOfB = { ...other, roster: { ...emptyRoster('b'), members: [{ playerId: 'v', name: 'Vic', role: 'member' }] } };
   const teamOfC = { claim: both, roster: { ...emptyRoster('c'), members: [{ playerId: 'v', name: 'Vic', role: 'member' }] }, settings: normalizeIslandSettings({ ownerId: 'c' }) };
   const two = visitList({ viewerId: 'v', islands: [teamOfB, teamOfC], isOnline: () => false });
   assert.deepEqual(two.map(entry => `${entry.ownerName}:${entry.team}:${entry.warp ? 'warp' : 'none'}`), ['Bea:true:warp', 'Cara:true:none']);
-  assert.deepEqual(visitList({ viewerId: 'x', islands: [teamOfC], isOnline: () => false }), [], 'no warp and not on the team: not listed');
+  assert.deepEqual(visitList({ viewerId: 'x', islands: [teamOfC], isOnline: () => false }), [], 'no pad yet and not on the team: not listed');
   const banned = { ...teamOfC, settings: normalizeIslandSettings({ ownerId: 'c', bans: [{ playerId: 'v', name: 'Vic' }] }) };
   assert.deepEqual(visitList({ viewerId: 'v', islands: [banned], isOnline: () => false }), [], 'a ban keeps it off the list');
 });

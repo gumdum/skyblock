@@ -94,7 +94,7 @@ then Gumdum's server had it at 1, set from the console: one sleeper skipped the 
 
 ## Ticking areas
 
-The add-ons use up to four of the world's ticking areas (the default limit is 10):
+The add-ons use up to six of the world's ticking areas (the default limit is 10):
 
 | Name | Purpose |
 |---|---|
@@ -102,6 +102,8 @@ The add-ons use up to four of the world's ticking areas (the default limit is 10
 | `skyblock_purge` | The tile of a retired slot currently being cleared; removed when done and at every start |
 | `skyblock_build` | The island currently being built; removed when done and at every start |
 | `skyblock_expedition` | The tile of Expedition Island or an expedition currently being built or cleared (expeditions add-on); removed when done |
+| `skyblock_landing` | The few chunks round a home pad far from every player, read before someone goes home onto it (main 0.1.36); removed once they land, or after 10 seconds, and at every start |
+| `skyblock_warp` | The same for a visitor's warp to someone's home pad (teams 0.2.0); removed once they land, or after 10 seconds, and at every start |
 
 ## Console tools
 
@@ -111,7 +113,7 @@ is ignored):
 | Command | What it does |
 |---|---|
 | `scriptevent skyblock:status` | Logs how many island sets exist, how many are still building, how many retired sets wait to be cleared, and the current build and clearing jobs |
-| `scriptevent skyblock:islands <slot>` | Logs the slot's owner, seed, and layout, then every island in it with its status, spawn point, and bounds |
+| `scriptevent skyblock:islands <slot>` | Logs the slot's owner, seed, and layout, the home pad (the bedrock block My Island, respawns, and warps land on; `planned` until someone has landed on an island built before main 0.1.36), then every island in it with its status, spawn point, and bounds |
 | `scriptevent skyblock:pause` | Pauses island building and clearing (progress is saved) |
 | `scriptevent skyblock:resume` | Resumes island building and clearing |
 | `scriptevent skyblock:days` | Logs every active run: name, mode, days played, island day, and Hardcore days |

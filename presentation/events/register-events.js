@@ -8,6 +8,10 @@ export function registerEvents({ world, system, runtime }) {
   const { book, registry, forms, arrival, deaths, operator, log } = runtime;
 
   world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+    if (!initialSpawn) {
+      // A respawn on a home pad that has been built over or has lava beside it is moved at once.
+      system.run(() => player.isValid && runtime.rescueRespawn(player));
+    }
     system.runTimeout(() => {
       if (!player.isValid) {
         return;

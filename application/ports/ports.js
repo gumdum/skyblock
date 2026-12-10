@@ -35,6 +35,8 @@
 // challengeFacts get(playerId) -> challenge fact | null;  save(fact)     (companion replica)
 // islandState    get() -> signature | null;  save(signature)  (the Expedition Island last built)
 // builder        enqueue(job);  tick();  progressOf(key);  waitingAhead(key)   (instance builder)
+// blockReader    typeAt({x, y, z}) -> block type id | null   (null where the chunk is not loaded;
+//                  home pad landings)
 
 export const PORT_METHODS = Object.freeze({
   profiles: ['get', 'save'],
@@ -69,6 +71,7 @@ export const PORT_METHODS = Object.freeze({
   challengeFacts: ['get', 'save'],
   islandState: ['get', 'save'],
   builder: ['enqueue', 'tick', 'progressOf', 'waitingAhead'],
+  blockReader: ['typeAt'],
 });
 
 export const WriteResult = Object.freeze({ OK: 'ok', SKIPPED: 'skipped', UNLOADED: 'unloaded' });

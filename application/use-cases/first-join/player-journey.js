@@ -47,7 +47,7 @@ export function createPlayerJourney(ports, { worldSalt = 'gumdum-skyblock' } = {
     }
     const inLobby = position && Math.hypot(position.x, position.z) <= LOBBY_RADIUS;
     if (inLobby) {
-      return { action: ArrivalAction.GO_HOME, profile, spawn: homeSpawnOf(archipelago) };
+      return { action: ArrivalAction.GO_HOME, profile, slot: archipelago.slot, spawn: homeSpawnOf(archipelago) };
     }
     return { action: ArrivalAction.NONE, profile };
   }
@@ -74,7 +74,8 @@ export function createPlayerJourney(ports, { worldSalt = 'gumdum-skyblock' } = {
     return { profile: started, archipelago };
   }
 
-  // Survival players can return home from anywhere; Hardcore players have to walk.
+  // Survival players can return home from anywhere; Hardcore players have to walk. Where exactly
+  // they land is the home pad's business (application/use-cases/home-pad/home-landing.js).
   function homeFor(playerId) {
     const profile = profiles.get(playerId);
     if (!profile || profile.state !== ProfileState.ACTIVE) {
@@ -87,7 +88,7 @@ export function createPlayerJourney(ports, { worldSalt = 'gumdum-skyblock' } = {
     if (!archipelago || !isHomeBuilt(archipelago)) {
       throw new DomainError('home_not_ready', 'Your home island is still being built.');
     }
-    return homeSpawnOf(archipelago);
+    return Object.freeze({ slot: archipelago.slot, spawn: homeSpawnOf(archipelago) });
   }
 
   function status(playerId) {

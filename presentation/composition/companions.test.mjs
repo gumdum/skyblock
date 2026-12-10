@@ -25,7 +25,6 @@ await import('./expeditions/main.js');
 await import('./achievements/main.js');
 await import('./economy/main.js');
 const { slotCenter } = await import('../../domain/island-grid/archipelago-slots.js');
-const { standingBlocks } = await import('../../domain/teams/island-warp.js');
 const { HEARTS_MARKER, HEARTS_OFF } = await import('../hud/hardcore-hearts-token.js');
 const { ISLAND_ARRIVAL, gateLayout } = await import('../../domain/expeditions/expedition-island.js');
 const { challengesIn } = await import('../../domain/challenges/challenge-catalog.js');
@@ -148,34 +147,37 @@ test('visitors warp to an open island, get kicked and banned, and teams chat', a
   // Lee's home island is built (and Lee moved onto it) before she warps anywhere.
   await until(() => lee.messages.some(text => plain(text).includes('Welcome home')), 6000);
 
-  // Pat stands on solid ground and sets the warp: book -> Visit Islands -> Manage Your Island -> Set Warp Here.
-  const spot = standingBlocks(pat.location);
-  fake.blocks.set(`${spot.floor.x},${spot.floor.y},${spot.floor.z}`, 'minecraft:stone');
-  fake.blocks.set(`${spot.feet.x},${spot.feet.y},${spot.feet.z}`, 'minecraft:air');
-  fake.blocks.set(`${spot.head.x},${spot.head.y},${spot.head.z}`, 'minecraft:air');
-  const warpSpot = { ...pat.location };
+  // Nobody sets a warp any more (Gumdum, 2026-12-10): every island's warp is its home pad, the
+  // bedrock block under its spawn. Pat's island page says so, with no Set Warp button.
+  const patPad = [...fake.blocks].map(([key, id]) => [key.split(',').map(Number), id])
+    .find(([[x, , z], id]) => id === 'minecraft:bedrock' && Math.hypot(x - slotCenter(1).x, z - slotCenter(1).z) < 64)?.[0];
+  assert.ok(patPad, "Pat's home island has its bedrock pad");
+  const warpSpot = { x: patPad[0] + 0.5, y: patPad[1] + 1, z: patPad[2] + 0.5 };
   lee.isOnGround = true;
-  fake.formAnswers.push(hub('Visit Islands'), { selection: 1 }, { selection: 0 }, 'close');
+  fake.formAnswers.push(hub('Visit Islands'), { selection: 1 }, 'close');
   openBook(pat);
-  await until(() => pat.messages.some(text => plain(text).includes('Warp set')));
+  await until(() => fake.shownForms.some(form => form.player === 'Pat' && form.title.includes("Pat's Island")));
+  const islandPage = fake.shownForms.findLast(form => form.player === 'Pat' && form.title.includes("Pat's Island"));
+  const islandButtons = islandPage.parts.filter(part => part.type === 'button').map(part => plain(part.args[0]).split('\n')[0]);
+  assert.ok(!islandButtons.some(label => label.includes('Warp')), 'no Set Warp or Remove Warp');
+  assert.ok(islandPage.parts.some(part => plain(part.args?.[0] ?? '').includes('Visitors land on your home pad')));
+  await fake.advanceTicks(2);
 
   // Lee: book -> Visit Islands -> (My Island, Manage Your Island, then) Pat's Island, and stands still.
   fake.formAnswers.push(hub('Visit Islands'), { selection: 2 });
   openBook(lee);
   await until(() => lee.messages.some(text => plain(text).includes("Warping to Pat's island")));
   const visitPage = fake.shownForms.findLast(form => form.player === 'Lee' && form.title.includes('Visit Islands'));
-  assert.deepEqual(visitPage.parts.filter(part => part.type === 'button').map(part => plain(part.args[0]).split('\n')[0]), ['My Island', 'Manage Your Island', "Pat's Island", 'Back']);
+  assert.deepEqual(visitPage.parts.filter(part => part.type === 'button').map(part => plain(part.args[0]).split('\n')[0]).slice(0, 3), ['My Island', 'Manage Your Island', "Pat's Island"]);
   await until(() => lee.messages.some(text => plain(text).includes("Welcome to Pat's island")), 200);
-  assert.ok(Math.abs(lee.location.x - warpSpot.x) < 0.01 && Math.abs(lee.location.z - warpSpot.z) < 0.01);
+  assert.deepEqual(lee.location, warpSpot, 'on the pad');
   assert.equal(lee.lastEffect.id, 'slow_falling');
-  await fake.advanceTicks(30);
-  assert.ok(Math.abs(lee.location.x - warpSpot.x) < 0.01, 'the floor is there, so Lee stays');
-  const visiting = blockEvent(lee, { x: warpSpot.x, y: 63, z: warpSpot.z });
+  const visiting = blockEvent(lee, { x: warpSpot.x, y: warpSpot.y - 1, z: warpSpot.z });
   fake.world.beforeEvents.playerBreakBlock.fire(visiting);
   assert.equal(visiting.cancel, true, 'visitors cannot build');
 
-  // Pat: book -> Visit Islands -> Manage Your Island -> Visitors -> Lee -> Kick.
-  fake.formAnswers.push(hub('Visit Islands'), { selection: 1 }, { selection: 3 }, { selection: 0 }, { selection: 1 }, 'close');
+  // Pat: book -> Visit Islands -> Manage Your Island -> (Close Island) Visitors -> Lee -> Kick.
+  fake.formAnswers.push(hub('Visit Islands'), { selection: 1 }, { selection: 1 }, { selection: 0 }, { selection: 1 }, 'close');
   openBook(pat);
   await until(() => plain(lee.messages.at(-1)).includes('sent you back to the lobby'));
   assert.deepEqual(lee.location, { x: 0.5, y: 64, z: 0.5 });
@@ -193,8 +195,9 @@ test('visitors warp to an open island, get kicked and banned, and teams chat', a
   assert.ok(Math.hypot(lee.location.x, lee.location.z) > 500, 'home on her own island');
   lee.location = { x: 0.5, y: 64, z: 0.5 };
 
-  // Pat: book -> Visit Islands -> Manage Your Island -> Ban a Player -> Lee; then Lee bridges back in.
-  fake.formAnswers.push(hub('Visit Islands'), { selection: 1 }, { selection: 4 }, { formValues: [undefined, 0] }, 'close');
+  // Pat: book -> Visit Islands -> Manage Your Island -> (Close Island, Visitors) Ban a Player -> Lee;
+  // then Lee bridges back in.
+  fake.formAnswers.push(hub('Visit Islands'), { selection: 1 }, { selection: 2 }, { formValues: [undefined, 0] }, 'close');
   openBook(pat);
   await until(() => pat.messages.some(text => plain(text).includes("Lee is banned from Pat's island")));
   lee.location = { ...warpSpot };

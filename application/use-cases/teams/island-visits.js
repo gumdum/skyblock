@@ -1,6 +1,7 @@
 // Teams and visiting use cases: Visit Islands and warps, open or closed islands, visitors, kick
-// and ban, keeping closed and banned players out, and team chat. Islands come from main's facts,
-// teams from protection's TEAM_FACTs; island settings and chat choices are this add-on's own.
+// and ban, keeping closed and banned players out, and team chat. Islands (with their home pads,
+// where warps land) come from main's facts, teams from protection's TEAM_FACTs; island settings
+// and chat choices are this add-on's own.
 import { claimSlotAt } from '../../../domain/protection/island-claims.js';
 import { LOBBY_SPAWN } from '../../../domain/protection/lobby.js';
 import { emptyRoster, isOnTeam, mayManage, normalizeRoster, roleOf, teamsOf } from '../../../domain/protection/team-roster.js';
@@ -9,7 +10,7 @@ import {
   unban as unbanPlayer,
 } from '../../../domain/teams/island-visits.js';
 import {
-  activeWarp, checkMayWarp, checkWarpStart, clearWarp as clearIslandWarp, mayGoHome as mayGoHomeRule, setWarp as setIslandWarp, visitList as listIslands, warpTarget, withoutWarp,
+  checkMayWarp, checkWarpStart, islandWarp, mayGoHome as mayGoHomeRule, visitList as listIslands, warpTarget,
 } from '../../../domain/teams/island-warp.js';
 import { checkReturn } from '../../../domain/teams/warp-return.js';
 import { chatLine, chatRecipients, chatTeam, cleanChatText, mayChatIn } from '../../../domain/teams/team-chat.js';
@@ -74,7 +75,7 @@ export function createIslandVisits(ports) {
   function islandView(ownerId) {
     const claim = activeClaimOf(ownerId);
     const settings = settingsOf(ownerId);
-    return { ownerId, ownerName: ownerNameOf(ownerId), claim, roster: rosterOf(ownerId), settings, warp: activeWarp(settings, claim) };
+    return { ownerId, ownerName: ownerNameOf(ownerId), claim, roster: rosterOf(ownerId), settings, warp: islandWarp(claim) };
   }
 
   const movable = player => mayBeMoved({ mode: playerFacts.get(player.playerId)?.mode ?? null, onGround: player.onGround, exempt: player.exempt });
@@ -121,29 +122,6 @@ export function createIslandVisits(ports) {
     return updated;
   }
 
-  // ground: { floor, feet, head } from the Bedrock adapter (see standingBlocks).
-  function setWarp({ actorId, ownerId, position, yaw, dimensionId, ground }) {
-    const slot = claimSlotAt(position, dimensionId);
-    const claim = slot === null ? null : claims.get(slot);
-    const updated = setIslandWarp(settingsOf(ownerId), rosterOf(ownerId), { actorId, position, yaw, dimensionId, claim, ground });
-    islandSettings.save(updated);
-    return updated;
-  }
-
-  function clearWarp({ actorId, ownerId }) {
-    const updated = clearIslandWarp(settingsOf(ownerId), rosterOf(ownerId), { actorId });
-    islandSettings.save(updated);
-    return updated;
-  }
-
-  // The floor under the warp was gone when someone arrived.
-  function breakWarp(ownerId) {
-    const settings = islandSettings.get(ownerId);
-    if (settings?.warp) {
-      islandSettings.save(withoutWarp(settings));
-    }
-  }
-
   function visitList(viewerId, isOnline) {
     const islands = claims.all()
       .filter(claim => claim.ownerId && !claim.retired)
@@ -159,7 +137,8 @@ export function createIslandVisits(ports) {
     checkWarpStart({ position, dimensionId, claim: slot === null ? null : claims.get(slot) ?? null });
   }
 
-  // Where a warp to ownerId's island lands, or an error the player can read.
+  // The warp to ownerId's island ({ slot, pad }: where the landing starts), or an error the player
+  // can read.
   function warpTo({ playerId, ownerId }) {
     checkMayWarp(playerFacts.get(playerId));
     const warp = warpTarget({ viewerId: playerId, claim: activeClaimOf(ownerId), roster: rosterOf(ownerId), settings: settingsOf(ownerId) });
@@ -220,7 +199,7 @@ export function createIslandVisits(ports) {
 
   return Object.freeze({
     recordClaim, recordPlayer, recordTeam, managedIsland, islandView, visitorsOn, kick, ban, unban, setOpen,
-    setWarp, clearWarp, breakWarp, visitList, mayGoHome, checkStart, warpTo, returnTo, unwelcome, chatTeamsOf, chooseChatTeam, currentChatTeam, prepareChat,
+    visitList, mayGoHome, checkStart, warpTo, returnTo, unwelcome, chatTeamsOf, chooseChatTeam, currentChatTeam, prepareChat,
     ownerNameOf,
   });
 }

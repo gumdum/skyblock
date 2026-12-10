@@ -77,6 +77,10 @@
   writes the website's players file. Players can leave themselves out with **Show me on
   gumdum.com**; an expedition counts as cleared once its achievements are earned; the best
   Hardcore run outlives a death.
+- Home pads (main 0.1.36 and teams 0.2.0, 2026-12-10): one bedrock block on every home
+  island where My Island, respawns, and every visitor's warp land, after a check that it is
+  not built over or next to lava; the nearest safe spot otherwise. Set Warp is gone: every
+  open island can be visited (see [Your home pad](playing.md#your-home-pad)).
 - Dappled Forest and Pale Garden islands (main 0.1.35, 2026-12-09): 25 biome islands, the
   Pale Garden with a creaking heart that calls out the Creaking at night, and the console's
   `skyblock:add-islands` to give a live run the islands it began without, no reset needed.

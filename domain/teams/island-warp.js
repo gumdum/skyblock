@@ -1,13 +1,15 @@
-// Island warps: each owner (or co-owner) sets one landing spot on the owner's current archipelago,
-// and Survival players with an island can warp to open islands from the Visit Islands list. A warp
-// belongs to one archipelago, so it stops working when those islands are retired.
+// Island warps: Survival players with an island can warp to open islands from the Visit Islands
+// list. Every island's warp is its home pad, the bedrock block on its home island
+// (domain/islands/home-pad.js; Gumdum, 2026-12-10: "remove the 'Set Warp' feature and use the
+// bedrock block as the warp location for every island"). Main names the pad in its archipelago
+// fact once the home island is built; a retired island has none.
 //
-// Warping: stand still for WARMUP_TICKS, then arrive with slow falling. If the floor under the
-// warp has gone, the visitor is sent back where they came from and the warp is cleared.
+// Warping: stand still for WARMUP_TICKS; the blocks round the pad are read, and the visitor lands
+// on it with slow falling, or on the nearest safe spot when it is covered or has lava beside it.
 import { DomainError } from '../shared/errors/domain-error.js';
-import { mayManage, roleOf, isOnTeam } from '../protection/team-roster.js';
-import { CLAIMED_DIMENSION, claimSlotAt } from '../protection/island-claims.js';
-import { isBanned, normalizeIslandSettings } from './island-visits.js';
+import { isOnTeam } from '../protection/team-roster.js';
+import { claimSlotAt } from '../protection/island-claims.js';
+import { isBanned } from './island-visits.js';
 import { isOnIsland as isOnExpeditionIsland } from '../expeditions/expedition-island.js';
 
 export const WARMUP_TICKS = 60;
@@ -35,7 +37,8 @@ export function isSafeStandingSpot({ floor, feet, head }) {
 
 export const Arrival = Object.freeze({ WAIT: 'wait', SAFE: 'safe', UNSAFE: 'unsafe' });
 
-// After a warp: wait while the chunk loads, then the floor and the space above must still be clear.
+// After a Return (warp-return.js): wait while the chunk loads, then the floor and the space above
+// must still be clear. Warps to an island read the blocks before moving anyone (home-pad.js).
 export function arrivalOutcome(ground) {
   if ([ground.floor, ground.feet, ground.head].some(value => value === null || value === undefined)) {
     return Arrival.WAIT;
@@ -43,40 +46,13 @@ export function arrivalOutcome(ground) {
   return isSafeStandingSpot(ground) ? Arrival.SAFE : Arrival.UNSAFE;
 }
 
-// The owner's current claim decides which archipelago a warp may be set on.
-export function setWarp(settings, roster, { actorId, position, yaw, dimensionId, claim, ground }) {
-  if (!mayManage(roleOf(roster, actorId))) {
-    throw new DomainError('not_allowed', 'Only the owner and co-owners can set the warp.');
+// An island's warp: { slot, pad }, its home pad, or null while the home island is being built or
+// once the islands are retired. claim: main's archipelago fact, with `home` (home-pad-fact.js).
+export function islandWarp(claim) {
+  if (!claim?.ownerId || claim.retired || !claim.home) {
+    return null;
   }
-  const slot = claimSlotAt(position, dimensionId);
-  if (dimensionId !== CLAIMED_DIMENSION || slot === null || !claim || claim.slot !== slot
-      || claim.ownerId !== settings.ownerId || claim.retired) {
-    throw new DomainError('warp_outside', 'Stand on the island you want visitors to land on.');
-  }
-  if (!isSafeStandingSpot(ground)) {
-    throw new DomainError('warp_unsafe', 'Stand on solid ground with room above you, not in water or lava.');
-  }
-  const round = value => Math.round(value * 100) / 100;
-  return normalizeIslandSettings({
-    ...settings,
-    warp: { slot, x: round(position.x), y: round(position.y), z: round(position.z), yaw: round(Number(yaw) || 0) },
-  });
-}
-
-export function clearWarp(settings, roster, { actorId }) {
-  if (!mayManage(roleOf(roster, actorId))) {
-    throw new DomainError('not_allowed', 'Only the owner and co-owners can remove the warp.');
-  }
-  return normalizeIslandSettings({ ...settings, warp: null });
-}
-
-// Cleared automatically when its floor is found missing.
-export const withoutWarp = settings => normalizeIslandSettings({ ...settings, warp: null });
-
-// The warp, if the archipelago it was set on is still the owner's and still active.
-export function activeWarp(settings, claim) {
-  const warp = settings?.warp;
-  return warp && claim && claim.slot === warp.slot && claim.ownerId === settings.ownerId && !claim.retired ? warp : null;
+  return Object.freeze({ slot: claim.slot, pad: claim.home });
 }
 
 // player: main's player fact. Hardcore islanders find their own way (Gumdum's option A).
@@ -116,23 +92,23 @@ export function checkWarpStart({ position, dimensionId, claim }) {
   }
 }
 
-// Whether a viewer may warp to an island: open (or the viewer is on its team), with an active warp,
+// Whether a viewer may warp to an island: open (or the viewer is on its team), with a home pad,
 // and the viewer not banned. Your own island is reached with My Island (going home) instead.
 export function warpTarget({ viewerId, claim, roster, settings }) {
   if (!claim || claim.ownerId === viewerId) {
     return null;
   }
-  const warp = activeWarp(settings, claim);
+  const warp = islandWarp(claim);
   if (!warp || isBanned(settings, viewerId)) {
     return null;
   }
-  return settings.open || isOnTeam(roster, viewerId) ? warp : null;
+  return settings?.open !== false || isOnTeam(roster, viewerId) ? warp : null;
 }
 
 // The Visit Islands list: islands whose owners are online first, then by name. Every island of a
 // team the viewer is on is listed (Gumdum, 2026-12-08: a player on two teams saw only one, because
-// the other owner had started over and had no warp on the new islands yet); one with no warp to
-// land on comes with warp null, to say so rather than to warp.
+// the other owner had started over); one with no pad yet (its home island still being built)
+// comes with warp null, to say so rather than to warp.
 export function visitList({ viewerId, islands, isOnline }) {
   return islands
     .filter(({ claim }) => claim && claim.ownerId !== viewerId)

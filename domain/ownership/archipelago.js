@@ -27,6 +27,15 @@ function normalizePurge(source, retired) {
   return Object.freeze({ state, index: state === PurgeState.WAITING ? 0 : index, tile });
 }
 
+function normalizePad(pad) {
+  return pad && ['x', 'y', 'z'].every(axis => Number.isInteger(pad[axis])) ? Object.freeze({ x: pad.x, y: pad.y, z: pad.z }) : null;
+}
+
+// Records where the home pad is (home-pad.js).
+export function withPad(archipelago, pad) {
+  return normalizeArchipelago({ ...archipelago, pad });
+}
+
 export function createArchipelago({ slot, ownerId, ownerName, seed, createdDay }) {
   const islands = layoutArchipelago(seed, LAYOUT_VERSION).map(island => ({ id: island.id, status: IslandStatus.PENDING, progress: 0 }));
   return normalizeArchipelago({ slot, ownerId, ownerName, seed, layout: LAYOUT_VERSION, createdDay, retired: false, islands });
@@ -50,6 +59,9 @@ export function normalizeArchipelago(source) {
     // Real time (ms) the islands were retired; null for islands retired before this was kept.
     retiredAt: retired && Number.isFinite(input.retiredAt) ? input.retiredAt : null,
     purge: normalizePurge(input.purge, retired),
+    // The home pad's block once someone has landed on it (domain/islands/home-pad.js); null until
+    // then. Kept because an island built before pads may have its pad away from the spawn.
+    pad: normalizePad(input.pad),
     islands: Object.freeze((Array.isArray(input.islands) ? input.islands : []).map(island => Object.freeze({
       id: String(island.id),
       status: Object.values(IslandStatus).includes(island.status) ? island.status : IslandStatus.PENDING,

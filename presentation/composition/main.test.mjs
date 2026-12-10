@@ -119,6 +119,42 @@ test('Go Home lives in Visit Islands now: the Skyblock page has none, and My Isl
   assert.ok(player.messages.at(-1).includes('Home sweet home'));
 });
 
+test('Go Home and respawns never land in a cobblestone generator: the bedrock pad, or the nearest safe spot', async () => {
+  // Gumdum, 2026-12-10: "When I use the 'Go Home' button I warp into my cobblestone generator and
+  // am fried with lava."
+  const player = fake.players[0];
+  const { x, y, z } = player.spawnPoint;
+  const pad = `${x},${y - 1},${z}`;
+  assert.equal(fake.blocks.get(pad), 'minecraft:bedrock', 'the new home island has its bedrock pad, and the respawn point is on it');
+  assert.ok(player.messages.some(text => text.includes('home pad')), 'the player was told about it');
+  assert.deepEqual(player.location, { x: x + 0.5, y, z: z + 0.5 }, 'My Island landed on the pad');
+
+  // A generator built over the pad: lava where the feet go, cobblestone and water round it.
+  fake.blocks.set(`${x},${y},${z}`, 'minecraft:lava');
+  fake.blocks.set(`${x + 1},${y},${z}`, 'minecraft:cobblestone');
+  fake.blocks.set(`${x - 1},${y},${z}`, 'minecraft:water');
+  const inLava = () => /lava/.test(fake.blocks.get(`${Math.floor(player.location.x)},${Math.floor(player.location.y)},${Math.floor(player.location.z)}`) ?? '');
+  player.location = { x: 0.5, y: 64, z: 0.5 };
+  fake.system.afterEvents.scriptEventReceive.fire({ id: GO_HOME_ROUTE, message: 'home', sourceType: 'Entity', sourceEntity: player });
+  await fake.advanceTicks(2);
+  assert.ok(distanceFromLobby(player) > 500, 'still taken home');
+  assert.ok(!inLava(), 'not into the lava');
+  assert.ok(Math.hypot(player.location.x - (x + 0.5), player.location.z - (z + 0.5)) <= 6, 'right beside the pad');
+  assert.ok(player.messages.at(-1).includes('covered or has lava'), player.messages.at(-1));
+
+  // A respawn on the covered pad is moved the same way.
+  player.location = { x: x + 0.5, y, z: z + 0.5 };
+  fake.world.afterEvents.playerSpawn.fire({ player, initialSpawn: false });
+  await fake.advanceTicks(2);
+  assert.ok(!inLava(), 'moved off the lava');
+  assert.ok(player.messages.at(-1).includes('respawn point was not safe'), player.messages.at(-1));
+
+  for (const key of [`${x},${y},${z}`, `${x + 1},${y},${z}`, `${x - 1},${y},${z}`]) {
+    fake.blocks.delete(key);
+  }
+  player.location = { x: x + 0.5, y, z: z + 0.5 };
+});
+
 test('going Hardcore is one-way, marked, and a Hardcore death sends the player to a new run', async () => {
   const player = fake.players[0];
   fake.formAnswers.push({ selection: 0 });

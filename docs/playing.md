@@ -16,7 +16,7 @@
 1. You arrive on a small stone pad, the **lobby**, and the welcome screen asks how
    you want to play: **Survival** or **Hardcore**.
 2. While you choose, your home island is built. When it is ready you are carried
-   there automatically, and it becomes your respawn point.
+   there automatically, onto your **home pad**, and it becomes your respawn point.
 3. Over the next few minutes, 25 biome islands appear around you, closest first.
 
 Your home island has one oak tree, a welcome sign ("Welcome to Gumdum.com Skyblock!"), a sign
@@ -26,6 +26,23 @@ cobblestone generator. That is all; everything else is out there, so bridge to i
 built before main 0.1.16 have no sign; before 0.13.0, a second sign instead of the chest;
 before 0.1.23, no friend sign.)
 
+### Your home pad
+
+The one bedrock block on your home island, under where you first arrive, is your **home
+pad** (main 0.1.36). **My Island**, your respawn point, and everyone's warps to your
+island all land on it. Bedrock cannot be mined, so the pad is always there, but you can
+still build on it: keep it clear, and keep lava, fire, and your cobblestone generator
+away from it.
+
+Nobody is moved onto the pad blind. The blocks round it are read first, and if it is
+covered, or has lava or fire beside it, you land on the nearest safe spot within a few
+blocks instead and are told to clear it. If there is no safe spot at all, you stay where
+you are. A respawn point that has been built over the same way moves you off it at once.
+
+Islands built before main 0.1.36 get their pad the first time someone lands there: under
+the first-arrival spot if that is still clear, otherwise under the nearest safe spot
+(only in place of plain ground such as grass, dirt, sand, or stone, never something you
+built). You are told where it went.
 ## Survival and Hardcore
 
 | | Survival | Hardcore ☠ |
@@ -136,8 +153,8 @@ Open the Realm Book → **Island Team**.
 
 - **Invite a Player** picks a friend who is online and a role:
   - **Member**: builds, breaks, and uses blocks on your islands.
-  - **Co-owner**: a member who can also invite and remove members, kick and ban
-    visitors, and set your island's warp.
+  - **Co-owner**: a member who can also invite and remove members, and kick and ban
+    visitors.
 - They get a chat message and accept under **Island Team → Invites**. An invite
   lasts 10 minutes, and goes away if either of you logs off.
 - Tap a teammate to make them co-owner or member, or to remove them. Only you, the
@@ -163,9 +180,11 @@ Open the Realm Book → **Visit Islands**.
 - **My Island.** The first button takes you home to your own island from anywhere,
   at once (Survival only; it moved here from the Skyblock page in main 0.1.16).
   `/skyblock:home` does the same.
-- **Warp to an island.** The list shows open islands that have a warp, owners who
-  are online first. Pick one and stand still for 3 seconds (moving or getting hurt
-  cancels it). You arrive with a few seconds of slow falling. Warps have a
+- **Warp to an island.** The list shows every open island whose home island is
+  built, owners who are online first. Pick one and stand still for 3 seconds (moving
+  or getting hurt cancels it). You land on that island's [home pad](#your-home-pad),
+  or the nearest safe spot beside it, with a few seconds of slow falling. If the
+  island is far from everyone it takes a moment to load first. Warps have a
   10-second cooldown.
 - **Warps leave from an island or Expedition Island.** You must be standing on an
   island (yours or anyone's still in play) or on Expedition Island to warp, so after
@@ -182,13 +201,15 @@ Open the Realm Book → **Visit Islands**.
 - **Hardcore players cannot use warps**, the same way they have no My Island. They
   can still be visited and invite friends onto their team.
 - **Visitors look, but do not touch.** They cannot build, break, or open anything.
-- **Your island's warp.** Stand where visitors should land (on solid ground, with
-  room above you, on your own current islands) and press **Manage Your Island → Set
-  Warp Here**. The owner and co-owners can set or remove it. If the floor under a warp
-  disappears or the spot gets blocked, a visitor arriving there is sent back and
-  the warp is removed.
-- **Open or closed.** Islands are open by default. The owner can close theirs: it
-  leaves the list, and anyone not on the team who reaches it is sent to the lobby.
+- **Your island's warp is your home pad** (teams 0.2.0, which replaced **Set Warp
+  Here** and **Remove Warp**). There is nothing to set: once your home island is
+  built, visitors can warp to it unless you close it. If a visitor has to land beside
+  the pad because it is covered, or cannot land at all, you are told so you can clear
+  it. A warp set before teams 0.2.0 is forgotten.
+- **Open or closed.** Islands are open by default, so since teams 0.2.0 every open
+  island can be visited, even one whose owner never set a warp. The owner can close
+  theirs: it leaves the list, and anyone not on the team who reaches it is sent to the
+  lobby.
 - **Visitors, kick, and ban.** **Visitors** lists who is on your island now.
   **Kick** sends a visitor to the lobby; **Ban** does the same and keeps them away
   for good (no warping there, and sent to the lobby if they reach the island).

@@ -1,6 +1,6 @@
 // Composition root and pack entry point for gumdum_skyblock_teams: Visit Islands and warps, open
-// or closed islands, visitors (kick and ban), and team chat. Islands come from
-// gumdum_skyblock_main's facts and teams from gumdum_skyblock_protection's TEAM_FACTs.
+// or closed islands, visitors (kick and ban), and team chat. Islands (and the home pads warps land
+// on) come from gumdum_skyblock_main's facts and teams from gumdum_skyblock_protection's TEAM_FACTs.
 import { world, system, CommandPermissionLevel, CustomCommandParamType, CustomCommandStatus } from '@minecraft/server';
 import { ActionFormData, ModalFormData, MessageFormData } from '@minecraft/server-ui';
 
@@ -11,6 +11,11 @@ import { createChatChoiceRepository, createIslandSettingsRepository } from '../.
 import { createCompanionBus } from '../../../infrastructure/bedrock/script-events/companion-bus.js';
 import { createMover, groundAt, presenceOf } from '../../../infrastructure/bedrock/players/teams-gateways.js';
 import { createConsoleLog } from '../../../infrastructure/server/report-line.js';
+import { createTickingAreaLoader } from '../../../infrastructure/chunk-loading/ticking-area-loader.js';
+import { createBlockReader } from '../../../infrastructure/bedrock/world/block-reader.js';
+import { parseArchipelagoHome } from '../../../application/ports/home-pad-fact.js';
+import { LandingResult, createLandingQueue } from '../../../application/services/landing-queue.js';
+import { standOn } from '../../../domain/islands/home-pad.js';
 import {
   ARCHIPELAGO_FACT_ROUTE, FACTS_REQUEST_ROUTE, PLAYER_FACT_ROUTE, TEAM_FACT_ROUTE, isFromScript, parseArchipelagoFact, parsePlayerFact,
   parseTeamFact,
@@ -27,6 +32,8 @@ import { createCompanionModule } from '../../realm-book/companion-module.js';
 const ENTRY_CHECK_TICKS = 20;
 const WARMUP_CHECK_TICKS = 5;
 const NOTICE_COOLDOWN_TICKS = 100;
+// Loads the blocks round a home pad before a visitor lands on it (main's is skyblock_landing).
+const WARP_AREA_NAME = 'skyblock_warp';
 const log = createConsoleLog({ prefix: '[Gumdum Skyblock Teams]' });
 let runtime = null;
 
@@ -86,6 +93,17 @@ function start() {
 
   // ---- warps ---------------------------------------------------------------------------------
   const trips = createWarpTrips({ visits });
+  const overworld = world.getDimension('minecraft:overworld');
+  const warpArea = createTickingAreaLoader({ dimension: overworld, log, name: WARP_AREA_NAME });
+  warpArea.release();
+  const landing = createLandingQueue({ areaLoader: warpArea, blockReader: createBlockReader({ dimension: overworld }), now: () => system.currentTick, log });
+  system.runInterval(() => {
+    try {
+      landing.tick();
+    } catch (error) {
+      log.warn(`Warp landing: ${error?.stack ?? error}`);
+    }
+  }, 1);
 
   function startWarp(player, ownerId) {
     if (attempt(player, () => trips.request({ playerId: player.id, ownerId, position: player.location, dimensionId: player.dimension.id, now: system.currentTick }))) {
@@ -105,30 +123,38 @@ function start() {
     }
   }
 
+  // Every island's warp is its home pad (domain/islands/home-pad.js). The blocks round it are read
+  // (loading them first if nobody is near) before the visitor moves, so nobody lands in lava.
   function arrive(player, ownerId, warp) {
-    const origin = { location: { ...player.location }, dimension: player.dimension };
-    const yaw = player.getRotation?.()?.y ?? 0;
-    if (!mover.move(player, warp, { slowFallingTicks: SLOW_FALLING_TICKS })) {
-      return;
-    }
-    trips.left(player.id, { position: origin.location, dimensionId: origin.dimension?.id ?? 'minecraft:overworld', yaw, destinationSlot: warp.slot });
-    player.sendMessage(say(`§aWelcome to §f${visits.ownerNameOf(ownerId)}'s§a island. §7Return in Visit Islands takes you back.`));
-    let checks = 0;
-    const check = () => {
-      if (!player.isValid) {
-        return;
-      }
-      checks += 1;
-      const outcome = trips.arrived(ownerId, groundAt(player.dimension, warp));
-      if (outcome === Arrival.WAIT && checks < ARRIVAL_CHECKS) {
-        system.runTimeout(check, ARRIVAL_CHECK_TICKS);
-      } else if (outcome === Arrival.UNSAFE) {
-        mover.move(player, origin.location, { dimension: origin.dimension });
-        player.sendMessage(say('§cThat warp is no longer safe to land on, so you were sent back.'));
-        tell(ownerId, '§cYour island warp was blocked or lost its floor, so it was removed. Set a new one in Visit Islands.');
-      }
-    };
-    system.runTimeout(check, ARRIVAL_CHECK_TICKS);
+    const owner = visits.ownerNameOf(ownerId);
+    landing.request({
+      key: player.id,
+      pad: warp.pad,
+      done: result => {
+        if (!player.isValid) {
+          return;
+        }
+        if (result.status === LandingResult.TIMEOUT) {
+          player.sendMessage(say(`§c${owner}'s island did not load in time. Try again in a moment.`));
+          return;
+        }
+        if (result.status !== LandingResult.FOUND) {
+          player.sendMessage(say(`§cThere is nowhere safe to land on ${owner}'s island right now.`));
+          tell(ownerId, '§eA visitor could not land: your home pad (the bedrock block) is covered and there is no safe spot near it. Clear the blocks round it.');
+          return;
+        }
+        const origin = { location: { ...player.location }, dimension: player.dimension };
+        const yaw = player.getRotation?.()?.y ?? 0;
+        if (!mover.move(player, standOn(result.floor), { slowFallingTicks: SLOW_FALLING_TICKS })) {
+          return;
+        }
+        trips.left(player.id, { position: origin.location, dimensionId: origin.dimension?.id ?? 'minecraft:overworld', yaw, destinationSlot: warp.slot });
+        player.sendMessage(say(`§aWelcome to §f${owner}'s§a island. §7Return in Visit Islands takes you back.`));
+        if (!result.onPad) {
+          tell(ownerId, '§eA visitor landed beside your home pad (the bedrock block) because it is covered or has lava or fire beside it. Clear it so visitors land on it.');
+        }
+      },
+    });
   }
 
   // Back to where the last warp left from. If that spot has been built over since, the player is
@@ -281,10 +307,15 @@ function start() {
       kick,
       ban,
       sendChat,
-      groundOf: player => groundAt(player.dimension, player.location),
       presence: () => presenceOf(world),
     },
   });
+
+  // Main's archipelago fact with its home pad (home-pad-fact.js), where warps land.
+  function parseClaim(message) {
+    const fact = parseArchipelagoFact(message);
+    return fact && Object.freeze({ ...fact, home: parseArchipelagoHome(message) });
+  }
 
   system.afterEvents.scriptEventReceive.subscribe(event => {
     if (module.isDiscovery(event)) {
@@ -293,7 +324,7 @@ function start() {
     }
     const routes = {
       [PLAYER_FACT_ROUTE]: [parsePlayerFact, fact => visits.recordPlayer(fact)],
-      [ARCHIPELAGO_FACT_ROUTE]: [parseArchipelagoFact, fact => tellRetired(fact, visits.recordClaim(fact))],
+      [ARCHIPELAGO_FACT_ROUTE]: [parseClaim, fact => tellRetired(fact, visits.recordClaim(fact))],
       [TEAM_FACT_ROUTE]: [parseTeamFact, fact => visits.recordTeam(fact)],
     };
     const route = routes[event.id];
@@ -318,6 +349,7 @@ function start() {
 
   world.afterEvents.playerLeave.subscribe(({ playerId }) => {
     trips.forget(playerId);
+    landing.cancel(playerId);
     lastNotice.delete(playerId);
   });
 

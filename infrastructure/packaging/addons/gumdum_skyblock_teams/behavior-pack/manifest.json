@@ -2,12 +2,12 @@
   "format_version": 2,
   "header": {
     "name": "gumdum_skyblock_teams BP",
-    "description": "Gumdum Skyblock Teams: visit open islands by warp, open or close your island, kick and ban visitors, and team chat, in the Gumdum Realm Book. Needs gumdum_skyblock_main and gumdum_skyblock_protection.",
+    "description": "Gumdum Skyblock Teams: warp to open islands, landing on each island's bedrock home pad, open or close your island, kick and ban visitors, and team chat, in the Gumdum Realm Book. Needs gumdum_skyblock_main and gumdum_skyblock_protection.",
     "uuid": "8b85a7df-c7f7-464b-93e4-552a5ea5bd4a",
     "version": [
       0,
-      1,
-      7
+      2,
+      0
     ],
     "min_engine_version": [
       1,
@@ -22,8 +22,8 @@
       "uuid": "a30da370-7247-4f7e-b51c-d32671849448",
       "version": [
         0,
-        1,
-        7
+        2,
+        0
       ],
       "entry": "scripts/presentation/composition/teams/main.js"
     }

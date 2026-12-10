@@ -1,5 +1,6 @@
-// The Visit Islands page in the Gumdum Realm Book: warping to open islands, your island's warp,
-// open or closed, visitors (kick and ban), the ban list, and team chat.
+// The Visit Islands page in the Gumdum Realm Book: warping to open islands (each lands on the
+// island's home pad, the bedrock block), open or closed, visitors (kick and ban), the ban list, and
+// team chat.
 import { roleOf, TeamRole } from '../../domain/protection/team-roster.js';
 import { MAX_BANS } from '../../domain/teams/island-visits.js';
 import { MAX_CHAT_LENGTH } from '../../domain/teams/team-chat.js';
@@ -13,7 +14,6 @@ const ICON = Object.freeze({
   team: 'textures/ui/icon_multiplayer',
   manage: 'textures/ui/settings_glyph_color_2x',
   chat: 'textures/items/book_writable',
-  warp: 'textures/items/ender_pearl',
   back: 'textures/items/ender_eye',
   home: 'textures/items/bed_red',
   lock: 'textures/ui/lock',
@@ -24,7 +24,7 @@ const ICON = Object.freeze({
 const WARMUP_SECONDS = Math.round(WARMUP_TICKS / 20);
 
 // controls: { startWarp(player, ownerId), startReturn(player), goHome(player), hasReturn(player), kick(player, ownerId, target), ban(player, ownerId, target),
-//             sendChat(player, text), groundOf(player), presence() }
+//             sendChat(player, text), presence() }
 export function createTeamsForms({ ui, forms, system, world, visits, controls, module }) {
   const { ActionFormData, ModalFormData, MessageFormData } = ui;
   const later = fn => system.run(fn);
@@ -73,7 +73,7 @@ export function createTeamsForms({ ui, forms, system, world, visits, controls, m
       ...(canGoHome ? [{ label: '§lMy Island§r\n§8Go home', icon: ICON.home, run: () => controls.goHome(player) }] : []),
       ...(canReturn ? [{ label: '§lReturn§r\n§8Back to where you warped from', icon: ICON.back, run: () => controls.startReturn(player) }] : []),
       ...(managed ? [{
-        label: `§lManage ${managed === player.id ? 'Your Island' : `${visits.ownerNameOf(managed)}'s Island`}§r\n§8Warp, visitors, bans`,
+        label: `§lManage ${managed === player.id ? 'Your Island' : `${visits.ownerNameOf(managed)}'s Island`}§r\n§8Open or closed, visitors, bans`,
         icon: ICON.manage,
         run: () => islandPage(player, managed),
       }] : []),
@@ -83,10 +83,10 @@ export function createTeamsForms({ ui, forms, system, world, visits, controls, m
         icon: entry.team ? ICON.team : ICON.island,
         run: () => controls.startWarp(player, entry.ownerId),
       } : {
-        label: `§l${entry.ownerName}'s Island§r\n§8Your team · no warp set`,
+        label: `§l${entry.ownerName}'s Island§r\n§8Your team · still being built`,
         icon: ICON.team,
         run: () => {
-          player.sendMessage(say(`§f${entry.ownerName}'s§7 island has no warp yet. The owner or a co-owner sets one under §fManage Island§7 while standing on it.`));
+          player.sendMessage(say(`§f${entry.ownerName}'s§7 home island is still being built. You can warp there once it is ready.`));
           later(() => open(player));
         },
       })),
@@ -96,12 +96,12 @@ export function createTeamsForms({ ui, forms, system, world, visits, controls, m
       '§fVisit other islands.',
       `§7Pick an island, then stand still for ${WARMUP_SECONDS} seconds to warp there.`,
       '§7Warps leave from an island or Expedition Island, not from the lobby or an expedition.',
-      '§7Visitors can look around but cannot build or open anything.',
+      '§7You land on the island\'s home pad, the bedrock block. Visitors can look around but cannot build or open anything.',
       canGoHome
         ? (canReturn ? '§fMy Island§7 takes you home from anywhere; §fReturn§7 goes back to where you warped from.' : '§fMy Island§7 takes you home from anywhere.')
         : (canReturn ? '§7Press §fReturn§7 to go back to where you warped from.' : '§7Hardcore islanders find their own way home.'),
       '',
-      list.some(entry => entry.warp) ? `§7Open islands  §f${list.filter(entry => entry.warp).length}` : '§8No open islands have a warp yet.',
+      list.some(entry => entry.warp) ? `§7Open islands  §f${list.filter(entry => entry.warp).length}` : '§8No open islands to visit yet.',
     ].join('\n');
     await menu(player, '§l§bVisit Islands', body, buttons);
   }
@@ -117,18 +117,6 @@ export function createTeamsForms({ ui, forms, system, world, visits, controls, m
     const visitors = visits.visitorsOn(ownerId, controls.presence());
     const back = () => islandPage(player, ownerId);
     const buttons = [
-      { label: '§lSet Warp Here§r\n§8Visitors land where you stand', icon: ICON.warp, run: () => {
-        if (attempt(player, () => visits.setWarp({ actorId: player.id, ownerId, position: player.location, yaw: player.getRotation().y, dimensionId: player.dimension.id, ground: controls.groundOf(player) }))) {
-          player.sendMessage(say('§aWarp set. Visitors will land here.'));
-        }
-        later(back);
-      } },
-      ...(view.warp ? [{ label: '§lRemove Warp§r\n§8Nobody can warp here', icon: ICON.remove, run: () => {
-        if (attempt(player, () => visits.clearWarp({ actorId: player.id, ownerId }))) {
-          player.sendMessage(say('§7Warp removed.'));
-        }
-        later(back);
-      } }] : []),
       ...(role === TeamRole.OWNER ? [{
         label: view.settings.open ? '§lClose Island§r\n§8Only your team may come' : '§lOpen Island§r\n§8Anyone may visit',
         icon: ICON.lock,
@@ -146,7 +134,7 @@ export function createTeamsForms({ ui, forms, system, world, visits, controls, m
     ];
     const body = [
       `§f${view.ownerName}'s island is ${view.settings.open ? '§aopen§f' : '§cclosed§f'} to visitors.`,
-      view.claim ? (view.warp ? '§7Warp: §fset' : '§7Warp: §8not set (stand on the island and press Set Warp)') : '§8No active island right now.',
+      view.claim ? (view.warp ? '§7Visitors land on your home pad, the bedrock block. Keep it clear.' : '§8Visitors can warp here once the home island is built.') : '§8No active island right now.',
       `§7Visiting now  §f${visitors.length}`,
       `§7Banned  §f${view.settings.bans.length}§8/§f${MAX_BANS}`,
     ].join('\n');

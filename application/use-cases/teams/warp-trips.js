@@ -1,7 +1,8 @@
-// Warp trips: asking for a warp, the stand-still warm-up, the cooldown between warps, and what to do
-// on arrival. The composition root only moves players and shows messages; the timing and safety
-// rules live in domain/teams/island-warp.js.
-import { Arrival, WarmupState, arrivalOutcome, cooldownLeft, startWarmup, warmupState } from '../../../domain/teams/island-warp.js';
+// Warp trips: asking for a warp, the stand-still warm-up, and the cooldown between warps. The
+// composition root finds where to land on the island's home pad (application/services/
+// landing-queue.js), moves players, and shows messages; the timing rules live in
+// domain/teams/island-warp.js.
+import { WarmupState, cooldownLeft, startWarmup, warmupState } from '../../../domain/teams/island-warp.js';
 import { returnPointFrom } from '../../../domain/teams/warp-return.js';
 import { DomainError } from '../../../domain/shared/errors/domain-error.js';
 
@@ -96,18 +97,9 @@ export function createWarpTrips({ visits }) {
     return steps;
   }
 
-  // ground at the warp after arriving. An unsafe warp is removed.
-  function arrived(ownerId, ground) {
-    const outcome = arrivalOutcome(ground);
-    if (outcome === Arrival.UNSAFE) {
-      visits.breakWarp(ownerId);
-    }
-    return outcome;
-  }
-
   function forget(playerId) {
     warmups.delete(playerId);
   }
 
-  return Object.freeze({ request, requestReturn, left, hasReturn, cancel, cancelTo, advance, arrived, forget });
+  return Object.freeze({ request, requestReturn, left, hasReturn, cancel, cancelTo, advance, forget });
 }

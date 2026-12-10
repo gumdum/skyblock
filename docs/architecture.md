@@ -90,7 +90,7 @@ read-only copies:
 | Route | From → to | Carries |
 |---|---|---|
 | `gumdum_skyblock:player_fact` | main → companions | a player's id, name, whether they have a run, mode, slot, and run number (since contract 1.1.0) |
-| `gumdum_skyblock:archipelago_fact` | main → companions | an archipelago's slot, owner, and whether it is retired |
+| `gumdum_skyblock:archipelago_fact` | main → companions | an archipelago's slot, owner, and whether it is retired; since main 0.1.36 also `home`, its home pad, which teams reads (`application/ports/home-pad-fact.js`, kept apart so the other add-ons ship unchanged) |
 | `gumdum_skyblock:team_fact` | protection → companions | an owner's team: each member's id, name, and role (member or co-owner), since contract 1.2.0 |
 | `gumdum_skyblock:challenge_fact` | challenges → companions | the challenges a player finished on their current run, since contract 1.3.0 |
 | `gumdum_skyblock:milestone_fact` | main → companions | the milestones on a player's current run, since contract 1.5.0 |
@@ -112,6 +112,14 @@ decides who else may build; protection owns it and publishes every change as a
 `team_fact`. The teams add-on keeps its own rules in `domain/teams/`: who may stand
 where (open, closed, banned), warps and their warm-up, and team chat. Its
 once-a-second visitor check is arithmetic on positions, with no block reads.
+
+Every home island has a home pad, one bedrock block under its spawn
+(`domain/islands/home-pad.js`), where My Island, respawns, and warps land. Nobody is
+moved onto it blind: `application/services/landing-queue.js` reads the blocks round
+the pad first (loading them with a ticking area of its own when nobody is near) and
+the domain picks the pad or the nearest safe spot, never beside lava or fire. Main
+(`application/use-cases/home-pad/home-landing.js`) also places the pad on islands
+built before pads and records it on the archipelago; teams lands warps the same way.
 
 Expeditions (`domain/expeditions/`) builds each team a permanent copy of each
 structure, in squares of their own along z = -200 000, 512 blocks apart, each 9 x 9
