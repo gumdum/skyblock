@@ -37,6 +37,7 @@ infrastructure/packaging/addons/
   gumdum_skyblock_protection/        behavior pack only
   gumdum_skyblock_teams/             behavior pack only
   gumdum_skyblock_expeditions/       behavior pack only (with the Treasure Map item)
+  gumdum_skyblock_economy/           behavior pack only: the Trading Hall
   gumdum_skyblock_waypoints/         behavior pack only
   gumdum_skyblock_hardcore_hearts/   behavior pack and a HUD resource pack
   gumdum_skyblock_visuals/           resource pack only (no script): Vibrant Visuals settings
@@ -46,9 +47,32 @@ Each add-on's entry point is its own composition root: `presentation/composition
 for main and `presentation/composition/<name>/main.js` (with a `version.js` beside it)
 for the others. The build follows the imports from each entry point and ships exactly
 those modules, so the add-ons share the layered source without shipping each other's
-code. A new `gumdum_skyblock_economy` adds its rules under `domain/economy/`, its use
-cases under `application/use-cases/economy/`, its forms under `presentation/`, a
-composition root at `presentation/composition/economy/main.js`, and a folder here.
+code. `gumdum_skyblock_economy` shows the shape of a new add-on: its rules under
+`domain/economy/`, its use cases under `application/use-cases/economy/`, its forms under
+`presentation/forms/`, a composition root at `presentation/composition/economy/main.js`,
+and a folder here.
+
+### The Trading Hall (`gumdum_skyblock_economy`)
+
+The hall sits south of the lobby pad, joined to it by a bridge, inside the lobby slot.
+`domain/economy/trading-hall.js` holds its geometry: 32 plots of 11 x 11 with streets,
+the plaza, and the Exchange counter. Its frame blueprint never writes inside a plot's
+build space and never fills its area with air first, so a rebuild (a new layout
+revision) cannot touch a player's shop; a test enforces both. The frame is built in two
+tiles (the bridge, then the hall) through the expeditions' instance builder, which waits
+for the spawn chunks, so it never holds the lobby's chunks loaded.
+
+Coins, the Shop Till, and plots are kept per player id for life (they ignore runs). A
+purchase follows the generators' order: count, decide in the domain, take the payment,
+move the bundle out of the chest (removing from the chest before giving, and refunding
+if the chest ran short), credit the owner, save, report. The domain never touches an
+inventory. The guards use `beforeEvents.playerBreakBlock` and `playerInteractWithBlock`
+(stable Bedrock has no cancellable place event, so placing is checked through the block
+in front of the clicked face). Scripts cannot read an item frame's item, so the frame on
+a shop chest is saved as a one-block structure whenever its owner changes it and put
+back, with the dropped copy removed, when anyone else knocks it out. Idle reclaim counts
+the plain items in a plot's containers into the owner's Till (once, guarded by the
+plot's `drained` flag) before the builder clears it.
 
 The build turns each add-on into packs and an `.mcaddon`, then makes the downloads
 for the whole set: `gumdum_skyblock-<version>.mcworld`, `-server-kit.zip`, `.mcaddon`,

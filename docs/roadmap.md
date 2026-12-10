@@ -83,6 +83,10 @@
 - The Deep Dark and the Warm Ocean live in expeditions: the Ancient City copy holds its
   sculk, 208 sculk sensors, 52 catalysts, 44 shriekers, and its deepslate; the Shipwreck sits
   on a warm coral reef with every coral, sea pickles, and its fish, dolphins, and turtles.
+- `gumdum_skyblock_economy` 0.1.0, the Trading Hall (built 2026-12-10, not yet on Gumdum's
+  server): coins kept for life, an Exchange counter that buys basic produce, 32 plots to
+  buy and build on, and up to 8 chest shops per plot selling for coins or for items, with
+  locked item frames and price signs (see [Trading Hall](economy.md)).
 
 ## Planned
 
@@ -106,5 +110,6 @@ Growth and Snowy Taiga are covered by the two spruce islands (Gumdum, 2026-12-09
 
 - Achievements across Gumdum servers, and Minecraft's 36 achievements still to come
   (see [Achievements](achievements.md#-coming-in-a-later-release-36)).
-- `gumdum_skyblock_economy`: island coins, a shop, player trading, and an auction house.
+- `gumdum_skyblock_economy` next releases: face-to-face trades, then perhaps an auction
+  house, plot teammates, and coins on gumdum.com.
 - A Skyblock-style Nether.

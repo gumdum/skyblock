@@ -1,0 +1,6 @@
+{
+  "name": "gumdum_skyblock_economy",
+  "title": "Gumdum Skyblock Trading Hall",
+  "entry": "presentation/composition/economy/main.js",
+  "version_file": "presentation/composition/economy/version.js"
+}

@@ -1,4 +1,4 @@
-// The player docs list every challenge, reward, milestone, and achievement. This keeps them in step with the
+// The player docs list every challenge, reward, milestone, achievement, and Exchange price. This keeps them in step with the
 // game, and checks that every relative link in the docs points at a file that exists.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,6 +16,9 @@ import { GENERATOR_TIERS, BASE } from '../../domain/generators/generator-tiers.j
 import { percent } from '../../presentation/forms/generators-forms.js';
 import { ACHIEVEMENTS } from '../../domain/achievements/achievement-catalog.js';
 import { MINECRAFT_LATER, MINECRAFT_LEFT_OUT } from '../../domain/achievements/minecraft-achievements.js';
+import { EXCHANGE_BUYS, EXCHANGE_SELLS } from '../../domain/economy/exchange-catalog.js';
+import { PLOT_PRICE, SHOPS_PER_PLOT, IDLE_RECLAIM_MS } from '../../domain/economy/plots.js';
+import { PLOT_COUNT } from '../../domain/economy/trading-hall.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 // Git for Windows checks text files out with CRLF (core.autocrlf), so lines are compared without the \r.
@@ -82,6 +85,19 @@ test('docs/generators.md lists every tier\'s odds and cost exactly', () => {
       assert.ok(doc.includes(` Tier ${tier.tier} ${tier.name} | ${cost} |`), `cost row for tier ${tier.tier}`);
     }
   }
+});
+
+test('docs/economy.md lists every Exchange price exactly, and the plot numbers', () => {
+  const doc = read('docs/economy.md');
+  const section = heading => doc.split(`### ${heading}`)[1].split('\n## ')[0].split('\n###')[0];
+  for (const [heading, lines] of [['The Exchange buys', EXCHANGE_BUYS], ['The Exchange sells', EXCHANGE_SELLS]]) {
+    const rows = section(heading).split('\n').filter(text => /^\| [A-Z]/.test(text) && !text.startsWith('| Item'));
+    assert.deepEqual(rows, lines.map(line => `| ${itemLabel(line.item)} | ${line.bundle} | ${line.coins} |`), heading);
+  }
+  assert.ok(doc.includes(`costs **${PLOT_PRICE} coins**`));
+  assert.ok(doc.includes(`${PLOT_COUNT} plots of 11 x 11`));
+  assert.ok(doc.includes(`Up to **${SHOPS_PER_PLOT}** shop chests per plot`));
+  assert.ok(doc.includes(`for ${IDLE_RECLAIM_MS / (24 * 60 * 60 * 1000)} days`));
 });
 
 test('every relative link in the README and docs points at a file that exists', () => {

@@ -75,6 +75,8 @@ export const entities = [];
 export const commands = [];
 // Block states set with setBlockPermutation, by block key.
 export const blockStates = new Map();
+// Containers in blocks (chests, barrels): "x,y,z" -> array of ItemStacks.
+export const blockInventories = new Map();
 export const chat = [];
 const properties = new Map();
 
@@ -153,10 +155,15 @@ const overworld = {
     const type = blocks.get(key);
     return type ? {
       typeId: type, location, dimension: overworld, setType: next => blocks.set(key, String(next)),
-      getComponent: name => (name === 'minecraft:sign' && /sign/.test(type) ? {
-        setText: text => signs.set(key, { ...signs.get(key), text }),
-        setWaxed: waxed => signs.set(key, { ...signs.get(key), waxed }),
-      } : undefined),
+      getComponent: name => {
+        if (name === 'minecraft:inventory' && blockInventories.has(key)) {
+          return { container: containerOf(blockInventories.get(key)) };
+        }
+        return name === 'minecraft:sign' && /sign/.test(type) ? {
+          setText: text => signs.set(key, { ...signs.get(key), text }),
+          setWaxed: waxed => signs.set(key, { ...signs.get(key), waxed }),
+        } : undefined;
+      },
       setPermutation: permutation => blocks.set(key, permutation.typeId),
       permutation: { getState: () => undefined },
       isAir: type === 'minecraft:air', isLiquid: /water|lava/.test(type),
@@ -181,7 +188,15 @@ export class ItemStack {
   setLore(lore) {
     this.lore = lore;
   }
+  clone() {
+    const copy = new ItemStack(this.typeId, this.amount);
+    copy.lore = [...this.lore];
+    copy.nameTag = this.nameTag;
+    return copy;
+  }
 }
+
+export const StructureSaveMode = { Memory: 'Memory', World: 'World' };
 
 export const ItemLockMode = { none: 'none', inventory: 'inventory', slot: 'slot' };
 export const CommandPermissionLevel = { Any: 0 };
@@ -206,6 +221,10 @@ function addItem(items, item) {
     }
   }
   return left ? new ItemStack(item.typeId, left) : undefined;
+}
+
+function containerOf(items) {
+  return { size: items.length, getItem: slot => items[slot], setItem: (slot, item) => { items[slot] = item; }, addItem: item => addItem(items, item), clearAll: () => items.fill(undefined) };
 }
 
 export function createPlayer(id, name) {
@@ -301,7 +320,7 @@ export function createPlayer(id, name) {
         return { getEquipment: slot => equipment.get(slot), setEquipment: (slot, item) => (item ? equipment.set(slot, item) : equipment.delete(slot)) };
       }
       return component === 'minecraft:inventory'
-        ? { container: { size: 36, getItem: slot => items[slot], setItem: (slot, item) => { items[slot] = item; }, addItem: item => addItem(items, item), clearAll: () => items.fill(undefined) } }
+        ? { container: containerOf(items) }
         : undefined;
     },
     items,

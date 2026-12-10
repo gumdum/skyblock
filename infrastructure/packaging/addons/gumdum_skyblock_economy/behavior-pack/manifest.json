@@ -1,0 +1,41 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "gumdum_skyblock_economy BP",
+    "description": "Gumdum Skyblock Trading Hall: coins, the Exchange counter, plots to buy and build on, and chest shops, in a hall south of the lobby and the Gumdum Realm Book. Needs gumdum_skyblock_main.",
+    "uuid": "fb80e913-09b9-43aa-ba03-0f5cbeb48bf8",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      0
+    ]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "aa23d56d-6bcc-4989-b7e5-87213c189fd2",
+      "version": [
+        0,
+        1,
+        0
+      ],
+      "entry": "scripts/presentation/composition/economy/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.8.0"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": "2.1.0"
+    }
+  ]
+}

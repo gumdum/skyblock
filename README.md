@@ -18,6 +18,9 @@ animals. Bridge out to them, gather what you need, and grow your corner of the s
 - **Expeditions.** Gates on Expedition Island lead to a village whose villagers
   you can take home, a floating dungeon, a pillager outpost, a shipwreck with buried treasure, a mineshaft, desert and jungle temples, trial chambers, trail ruins, an ocean monument, a stronghold with the End portal, an ancient city, and more, opened as you
   rank up the challenge tiers. Each team keeps its own copy of each for good.
+- **The Trading Hall.** Earn coins at the Exchange counter, buy a plot by the lobby,
+  build your own shop on it, and sell from chest shops for coins or for items, even
+  while you are offline.
 - **Ore generators.** Your cobblestone generator sometimes makes ore; upgrade it
   through five tiers, all the way to diamonds.
 - **Achievements.** 106 of them, Skyblock's own (your first sapling to fall, generator
@@ -73,6 +76,7 @@ and developers.
 | [Challenges](docs/challenges.md) | Players: every challenge, daily reward, and the starter kit |
 | [Ore generators](docs/generators.md) | Players: generator tiers, odds, and upgrade costs |
 | [Expeditions](docs/expeditions.md) | Players: Expedition Island, every gate, and what opens it |
+| [Trading Hall](docs/economy.md) | Players: coins, the Exchange prices, plots, and chest shops |
 | [Achievements](docs/achievements.md) | Players: all 106 achievements and 29 milestones |
 | [Installing](docs/installing.md) | Server owners: void world, packs, upgrades, building from source |
 | [Server operations](docs/server-operations.md) | Operators: console tools, report lines, backups |

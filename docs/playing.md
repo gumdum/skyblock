@@ -104,7 +104,7 @@ Hardcore days count the same way. See [Sleeping](#sleeping). From it you can ope
 
 Other Gumdum add-ons installed on the server add their own pages to the book. On
 Gumdum's server those are **Achievements**, **Challenges**, **Island Team**, **Ore Generator**,
-**Visit Islands**, and **Waypoints** (below).
+**Trading Hall**, **Visit Islands**, and **Waypoints** (below).
 
 ## Challenges and daily rewards
 
@@ -275,6 +275,16 @@ closes them again):
 
 Every gate is open now. The real Nether already has its fortresses and bastions, and the End has
 its End cities and gateways, so those need no gate.
+
+## Trading Hall
+
+South of the lobby, over a bridge, is the **Trading Hall**. Open **Realm Book → Trading
+Hall → Travel** to go there, and **Return** to go back where you were. Sell basic produce
+(cobblestone, logs, crops, mob drops) at the **Exchange counter** for coins, buy a
+**plot** of your own for 1,000 coins, build a shop on it, and sell from **chest shops**
+for coins or for items, such as 64 wheat. Coins and your plot are yours for life: Start
+Over and a Hardcore death do not touch them. Every price, and how to set up a shop, is in
+[🏪 The Trading Hall](economy.md).
 
 ## Waypoints
 

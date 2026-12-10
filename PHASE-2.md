@@ -93,14 +93,12 @@ Realm Book. Proposed designs, waiting for Gumdum's approval:
   three recommended answers: see "Achievements: design" below. Built and tested
   locally; not on the server yet. Achievements across Gumdum servers (the earlier proposal: a small
   server-side program reading each game's report lines) stay a later step.
-- [ ] `gumdum_skyblock_economy`. Proposal, built in this order, one release each:
-  (1) island coins earned from milestones, daily play, and selling to the shop;
-  (2) a server shop with fixed buy and sell prices for basic blocks and drops;
-  (3) player-to-player trades (both confirm, items held in escrow until done);
-  (4) an auction house with timed listings and a small listing fee;
-  (5) a coins leaderboard. Hardcore runs keep their coins after a death; decide
-  whether they should. Decide: starting prices and whether coins can buy
-  anything that skips the Skyblock grind (proposal: no ores or diamonds).
+- [x] `gumdum_skyblock_economy` release 1 (0.1.0), the Trading Hall: Gumdum reshaped the
+  proposal on 2026-12-10 into a hall by the lobby with plots and chest shops, and chose
+  every recommended answer: see "Trading Hall: design" below. Built and tested locally;
+  not on the server yet.
+- [ ] `gumdum_skyblock_economy` release 2: face-to-face trades (both confirm, items held
+  until done). Later, if wanted: an auction house, plot teammates, coins on gumdum.com.
 
 ## 6. Planned Skyblock features (from Gumdum's README list)
 
@@ -1700,3 +1698,91 @@ main 0.1.10 in the Pack Stack, no warning or error, and Expedition Island rebuil
   if an expedition has none.
 - MANUAL VALIDATION: PENDING: that brushing suspicious gravel reports a block interaction with
   the brush (Unearthed), and that breaking a tripwire reports `minecraft:trip_wire`.
+
+---
+
+## Trading Hall: design (Gumdum approved, 2026-12-10; built in economy 0.1.0)
+
+Gumdum asked for an economy with trading and a shop, then reshaped it: "we'd need a trading
+hall, just like we have an expedition hall. players will buy plots of land that they can
+build on". He asked how a chest sells for an item such as wheat, how many chests a player
+gets, for an item frame on the chest that nobody else can take from, and how a buyer knows
+the price. Every answer below was his choice of the recommended option.
+
+### Gumdum's decisions (2026-12-10)
+
+| Question | Choice |
+|---|---|
+| Plot terms | Buy once. A plot whose owner has not played for 30 days is cleared and goes back on sale. |
+| Selling | Chest shops; sales reach the owner while they are offline. |
+| Coins and plots across runs | Kept for life: Start Over and a Hardcore death do not touch them. |
+| Where coins come from | An Exchange counter that buys basic produce at low fixed prices and sells nothing that skips the grind (no ores, ingots, diamonds, or generator upgrade materials). |
+| Shop chests | Up to 8 per plot; any other chest is private storage. |
+| Plots and prices | One plot per player. A price is in coins or in an item; item payments go to the owner's Shop Till. |
+| Face-to-face trades | The next release. |
+| Item frame | A frame on each shop chest shows the goods; only the owner can change it or take from it. |
+
+### What was built (0.1.0)
+
+- The hall: south of the lobby pad over a bridge, 32 plots of 11 x 11 with streets, a
+  plaza, and the Exchange counter. A plot costs 1,000 coins; its owner builds up to 20
+  blocks above its floor. A sign at each plot names its owner.
+- Realm Book → Trading Hall: Travel and Return (Expedition Island's rules), the Exchange
+  when standing at the counter, Buy Plot, My Plot, Collect Shop Till, Send Coins, and How
+  It Works. Every price is in [docs/economy.md](docs/economy.md), pinned by a docs test.
+- Chest shops: the owner crouches and taps a chest, barrel, or trapped chest with an empty
+  hand. Set Up Shop picks the goods from what is in the chest, the bundle size, and a price
+  in coins or in an item the owner carries. Anyone else who taps it gets the Buy form. A
+  sign on or above the chest shows the price and the stock left, and looking at the chest
+  shows a price line above the hotbar.
+- Coin payments go straight to the owner's coins; item payments go to the Shop Till.
+  Payments must be plain items (no names, enchantments, or damage). On joining, the owner
+  is told what sold while they were away.
+- Guards: on a plot only its owner builds, breaks, or uses blocks (doors, trapdoors, fence
+  gates, and buttons are open to all); the hall's frame and signs cannot be changed; lava,
+  fire, TNT, end crystals, respawn anchors, pistons, and dispensers cannot be used anywhere
+  in the hall; explosions spare it. Creative is exempt.
+- Idle reclaim: hourly, and at startup. The plain items in a reclaimed plot's containers go
+  into the owner's Shop Till first; named and enchanted items are lost. Coins are never
+  touched.
+- Console: `skyblock_economy:status`, `skyblock_economy:grant <name>|<coins>`, and
+  `skyblock_economy:reclaim` (see [Server operations](docs/server-operations.md)).
+
+### Changes from the plan, and why
+
+- **The frame does not choose the goods.** A script cannot read what is in an item frame,
+  so Set Up Shop picks the goods from the chest's contents. The frame is a display the
+  owner fills to match. To lock it, the add-on saves the frame as a one-block structure
+  whenever its owner places or changes it; when anyone else knocks the item out (a punch
+  or a projectile), it removes the dropped copy and puts the saved frame back.
+- **Pistons and dispensers are banned in the hall** as well as lava, fire, and TNT: both
+  could push or fire into a neighbour's plot.
+- Coins are not on gumdum.com yet: that needs the `skyblock-players-v1` contract changed
+  first.
+
+### Checks still to do on a throwaway server (not done yet)
+
+Each was built from the API documentation and the fake-Minecraft tests only:
+
+1. Cancelling `playerInteractWithBlock` on a chest stops it opening, and the form opens.
+2. A double chest's container shows all 54 slots from either half.
+3. A bought bundle keeps its enchantments and name.
+4. The frame snapshot and restore works for a punch and for an arrow, and no copy of the
+   item is left on the ground.
+5. The add-on writes the price sign, and a visitor cannot edit it.
+6. The price line appears when looking at a shop chest.
+7. A hopper cannot pull out of someone else's shop chest. Hoppers are not banned: the
+   streets and the plot floors cannot be built on or broken, and plots are 3 blocks apart,
+   so one should not be able to reach a neighbour's chest.
+
+### Gumdum's in-game checklist
+
+- [ ] Two players travel to the hall from the Realm Book and Return lands each back where
+  they left.
+- [ ] Sell cobblestone at the Exchange; buy seeds there.
+- [ ] Buy a plot (an operator grant gives the coins); the plot sign shows your name.
+- [ ] Set up a coin shop and a barter shop (for example 64 wheat); the signs show the prices.
+- [ ] The second player buys from both; the coins arrive and the wheat waits in the Till.
+- [ ] The second player cannot build on, break, or open anything on your plot, or take the
+  frame's item.
+- [ ] Log out, let a sale happen, log in: the away message lists it.

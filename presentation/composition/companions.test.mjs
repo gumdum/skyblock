@@ -1,7 +1,7 @@
 // Runs gumdum_skyblock_main and every companion add-on together against a fake Bedrock, the way a
 // server with the whole set installed would: protection, waypoints with the tracker switch,
 // challenges with the daily reward and starter kit, ore generators, hardcore hearts, teams,
-// expeditions, and achievements, all talking over the companion contract.
+// expeditions, achievements, and the Trading Hall, all talking over the companion contract.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
@@ -23,6 +23,7 @@ await import('./hardcore-hearts/main.js');
 await import('./teams/main.js');
 await import('./expeditions/main.js');
 await import('./achievements/main.js');
+await import('./economy/main.js');
 const { slotCenter } = await import('../../domain/island-grid/archipelago-slots.js');
 const { standingBlocks } = await import('../../domain/teams/island-warp.js');
 const { HEARTS_MARKER, HEARTS_OFF } = await import('../hud/hardcore-hearts-token.js');
@@ -30,6 +31,7 @@ const { ISLAND_ARRIVAL, gateLayout } = await import('../../domain/expeditions/ex
 const { challengesIn } = await import('../../domain/challenges/challenge-catalog.js');
 const { blueprintFor } = await import('../../domain/expeditions/blueprints/index.js');
 const { instanceCentre, instanceIndexAt } = await import('../../domain/expeditions/instance-pool.js');
+const { BUILD_MIN_Y, plotBounds } = await import('../../domain/economy/trading-hall.js');
 
 const commands = new Map();
 fake.system.beforeEvents.startup.fire({
@@ -49,7 +51,7 @@ async function until(predicate, limit = 3000) {
 
 const plain = text => String(text ?? '').replace(/§./g, '');
 // The Realm Book's buttons: Skyblock first, then the companion add-ons by label, then Help.
-const HUB = ['Skyblock', 'Achievements', 'Challenges', 'Expeditions', 'Island Team', 'Ore Generator', 'Visit Islands', 'Waypoints', 'Help'];
+const HUB = ['Skyblock', 'Achievements', 'Challenges', 'Expeditions', 'Island Team', 'Ore Generator', 'Trading Hall', 'Visit Islands', 'Waypoints', 'Help'];
 const hub = label => ({ selection: HUB.indexOf(label) });
 let pat;
 let sam;
@@ -309,6 +311,95 @@ test('a generator on your island sometimes makes ore, and upgrading takes the co
   assert.equal(carried(pat, 'minecraft:cobblestone'), 0);
   assert.equal(carried(pat, 'minecraft:coal'), 8);
   assert.equal(carried(pat, 'minecraft:iron_ingot'), 0);
+});
+
+test('the Trading Hall: the frame builds, the Exchange pays, a plot is bought, and a shop sells to another player', async () => {
+  const key = ({ x, y, z }) => `${x},${y},${z}`;
+  await until(() => fake.blocks.get('0,63,25') === 'minecraft:polished_andesite' && fake.signs.get(key({ ...plotBounds(31).signAt })));
+  assert.match(fake.signs.get(key(plotBounds(0).signAt)).text, /Plot 1\nFor sale\n1000 coins/);
+  assert.equal(fake.blocks.get(key({ x: plotBounds(0).min.x + 1, y: BUILD_MIN_Y, z: plotBounds(0).min.z + 1 })), undefined, 'nothing built inside a plot');
+
+  // Book -> Trading Hall -> Travel.
+  const home = { ...pat.location };
+  pat.isOnGround = true;
+  fake.formAnswers.push(hub('Trading Hall'), { selection: 0 });
+  openBook(pat);
+  await until(() => pat.messages.some(text => plain(text).includes('Welcome to the Trading Hall')));
+  assert.ok(Math.abs(pat.location.z - 22.5) < 1 && Math.abs(pat.location.x - 0.5) < 1);
+
+  // The Exchange counter: Sell -> cobblestone -> 5 lots.
+  for (const slot of [31, 32, 33, 34, 35]) {
+    pat.items[slot] = new fake.ItemStack('minecraft:cobblestone', 64);
+  }
+  pat.location = { x: 0.5, y: 64, z: 26.5 };
+  fake.formAnswers.push({ selection: 0 }, { selection: 0 }, { formValues: [4] }, 'close');
+  const counter = { player: pat, block: { location: { x: 0, y: 64, z: 28 }, dimension: pat.dimension, typeId: 'minecraft:barrel' }, blockFace: 'North', isFirstEvent: true, cancel: false };
+  fake.world.beforeEvents.playerInteractWithBlock.fire(counter);
+  assert.equal(counter.cancel, true, 'the counter is not a barrel to open');
+  await until(() => pat.messages.some(text => plain(text).includes('Sold 320 Cobblestone for 10 coins')));
+  assert.equal(carried(pat, 'minecraft:cobblestone'), 0);
+
+  // Coins from the console, then Book -> Trading Hall -> (Return, Buy Plot 1) -> Buy.
+  fake.system.sendScriptEvent('skyblock_economy:grant', 'Pat|1990');
+  fake.system.sendScriptEvent('skyblock_economy:grant', 'Sam|100');
+  await fake.advanceTicks(2);
+  const plot = plotBounds(0);
+  pat.location = { x: plot.min.x + 2.5, y: BUILD_MIN_Y, z: plot.min.z + 2.5 };
+  fake.formAnswers.push(hub('Trading Hall'), { selection: 1 }, { selection: 0 }, 'close');
+  openBook(pat);
+  await until(() => pat.messages.some(text => plain(text).includes('Plot 1 is yours')));
+  await until(() => /Plot 1\nPat/.test(fake.signs.get(key(plot.signAt))?.text ?? ''));
+
+  // Only Pat builds on Pat's plot; nobody builds on the street.
+  const inPlot = { x: plot.min.x + 4, y: BUILD_MIN_Y, z: plot.min.z + 4 };
+  const samBreak = blockEvent(sam, inPlot);
+  fake.world.beforeEvents.playerBreakBlock.fire(samBreak);
+  assert.equal(samBreak.cancel, true);
+  const patBreak = blockEvent(pat, inPlot);
+  fake.world.beforeEvents.playerBreakBlock.fire(patBreak);
+  assert.equal(patBreak.cancel, false);
+  const street = blockEvent(pat, { x: plot.max.x + 1, y: BUILD_MIN_Y, z: plot.min.z });
+  fake.world.beforeEvents.playerBreakBlock.fire(street);
+  assert.equal(street.cancel, true);
+
+  // A chest of bread with a frame and a sign; Pat crouches and taps it: 4 bread for 5 coins.
+  const chest = { x: plot.min.x + 5, y: BUILD_MIN_Y, z: plot.min.z + 5 };
+  const sign = { ...chest, y: chest.y + 1 };
+  const frame = { ...chest, z: chest.z - 1 };
+  fake.blocks.set(key(chest), 'minecraft:chest');
+  fake.blocks.set(key(sign), 'minecraft:spruce_standing_sign');
+  fake.blocks.set(key(frame), 'minecraft:frame');
+  const stock = new Array(27).fill(undefined);
+  stock[0] = new fake.ItemStack('minecraft:bread', 10);
+  fake.blockInventories.set(key(chest), stock);
+  const tap = (player, location, typeId) => {
+    const event = { player, block: { location, dimension: player.dimension, typeId }, blockFace: 'Up', isFirstEvent: true, cancel: false };
+    fake.world.beforeEvents.playerInteractWithBlock.fire(event);
+    return event;
+  };
+  pat.isSneaking = true;
+  fake.formAnswers.push({ formValues: [0, '4', 0, '5'] });
+  assert.equal(tap(pat, chest, 'minecraft:chest').cancel, true);
+  await until(() => pat.messages.some(text => plain(text).includes('Shop open: 4 Bread for 5 coins')));
+  pat.isSneaking = false;
+  assert.match(plain(fake.signs.get(key(sign)).text), /4 Bread\nfor 5 coins\n2 left/);
+
+  // Sam can't open the frame, and tapping the chest buys instead of opening it.
+  assert.equal(tap(sam, frame, 'minecraft:frame').cancel, true);
+  const breadBefore = carried(sam, 'minecraft:bread');
+  fake.formAnswers.push({ selection: 0 }, 'close');
+  assert.equal(tap(sam, chest, 'minecraft:chest').cancel, true);
+  await until(() => sam.messages.some(text => plain(text).includes('Bought 4 Bread for 5 coins')));
+  assert.equal(carried(sam, 'minecraft:bread'), breadBefore + 4);
+  assert.equal(stock[0].amount, 6);
+  assert.ok(pat.messages.some(text => plain(text).includes('Sam bought 4 Bread for 5 coins')));
+  assert.match(plain(fake.signs.get(key(sign)).text), /1 left/);
+
+  // Back home the way Pat came.
+  pat.location = { x: 0.5, y: 64, z: 22.5 };
+  fake.formAnswers.push(hub('Trading Hall'), { selection: 0 });
+  openBook(pat);
+  await until(() => Math.abs(pat.location.x - home.x) < 1 && Math.abs(pat.location.z - home.z) < 1);
 });
 
 test('Hardcore players get hardcore hearts, Survival players never do, and a death turns them off', async () => {
