@@ -1,7 +1,7 @@
 // Composition root and pack entry point for gumdum_skyblock_downloads: the Download My Islands page
 // in the Gumdum Realm Book (Gumdum, 2026-12-10). A player picks whose islands, Survival or
-// Hardcore, and which night's copy, and gets a one-time code for gumdum.com. Each code goes to the
-// server log as a report line for the server's exporter; the add-on itself never talks to the
+// Hardcore, and which night's copy, and gets a one-time code for gumdum.com. Each code's SHA-256
+// goes to the server log as a report line for the server's exporter; the add-on itself never talks to the
 // network or reads a file.
 import { world, system } from '@minecraft/server';
 import { ActionFormData, ModalFormData } from '@minecraft/server-ui';
@@ -12,6 +12,7 @@ import { createMemoryRepository } from '../../../infrastructure/persistence/dyna
 import { createDownloadRecordRepository } from '../../../infrastructure/persistence/dynamic-properties/download-repository.js';
 import { createCompanionBus } from '../../../infrastructure/bedrock/script-events/companion-bus.js';
 import { createConsoleLog, createConsoleReporter } from '../../../infrastructure/server/report-line.js';
+import { createSha256Hasher } from '../../../infrastructure/security/sha256.js';
 import {
   FACTS_REQUEST_ROUTE, PLAYER_FACT_ROUTE, TEAM_FACT_ROUTE, isFromScript, parsePlayerFact, parseTeamFact,
 } from '../../../application/ports/skyblock-companion-contract.js';
@@ -39,6 +40,7 @@ function start() {
     playerFacts: createMemoryRepository(fact => fact.playerId),
     random: { next: () => Math.random() },
     time: { now: () => Date.now() },
+    hasher: createSha256Hasher(),
     reporter: createConsoleReporter(),
   });
   const bus = createCompanionBus({ system, log });

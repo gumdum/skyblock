@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  codeFrom, normalizeCode, snapshotNights, downloadChoices, emptyDownloadRecord, normalizeDownloadRecord,
+  codeFrom, codeHashInput, normalizeCode, snapshotNights, downloadChoices, emptyDownloadRecord, normalizeDownloadRecord,
   requestDownload, cancelDownload, liveRequest, codesLeftToday, CODE_ALPHABET, CODES_PER_DAY, CODE_LIFETIME_MS, NIGHTS_OFFERED,
 } from './download-request.js';
 
@@ -112,4 +112,12 @@ test('a saved record reads back the same, and damaged requests are dropped', () 
   const damaged = normalizeDownloadRecord({ playerId: 'p', requests: [{ code: 'bad' }, { ...record.requests[0], mode: 'creative' }, record.requests[0]] });
   assert.equal(damaged.requests.length, 1);
   assert.equal(normalizeDownloadRecord({ requests: [] }), null);
+});
+
+test('the contract hashes a code upper-cased, without its dash', () => {
+  assert.equal(codeHashInput('K7QF-M2XP'), 'K7QFM2XP');
+  assert.equal(codeHashInput(' k7qf m2xp '), 'K7QFM2XP');
+  for (const bad of ['', 'K7QF-M2X', 'K0QF-M2XP', null]) {
+    assert.equal(codeHashInput(bad), null, String(bad));
+  }
 });

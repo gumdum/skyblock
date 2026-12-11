@@ -22,7 +22,9 @@ group and the setgid bit (2750): every file then takes the website's group as it
 is written 0640, so the website can read it and nobody else can. Files are built inside files/ for
 that reason, under a hidden temporary name.
 
-A plain code is hashed the moment it is read and never written anywhere.
+The add-on (0.1.1 and later) writes only each code's SHA-256 to the log, as `codeSha256`; the
+exporter never sees a plain code. A line that carries no valid hash is ignored, and any plain
+`code` field is dropped unread, so a plain code is never written anywhere.
 
 Run it as a long-running service under its own system user. Example unit:
 
@@ -78,6 +80,7 @@ REPORT_MARKER = "GUMDUM_SKYBLOCK_REPORT v=1 "
 EVENTS = ("island_download", "island_download_cancel")
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 CODE = re.compile(f"^[{CODE_ALPHABET}]{{8}}$")
+HASH = re.compile(r"^[0-9a-f]{64}$")
 FILE_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{15,63}\.mcworld$")
 BUILDING = re.compile(r"^\.[a-z0-9][a-z0-9-]{15,63}\.mcworld\.building(\.partial)?$")
 FIRST_LOOK_SECONDS = 26 * 60 * 60  # with no saved position, read back past every live code
@@ -127,21 +130,21 @@ def settings_from(environment: Mapping[str, str]) -> Settings:
 # --- Codes ---
 
 def code_sha256(code: object) -> str | None:
-    """The contract's hash: SHA-256 of the code upper-cased without dashes or spaces. None if not a code."""
+    """The contract's hash: SHA-256 of the code upper-cased without dashes or spaces. None if not a code.
+
+    The add-on computes the same hash in game; this copy is for operators matching a code by hand."""
     normalized = re.sub(r"[\s-]", "", str(code or "")).upper()
     if not CODE.match(normalized):
         return None
     return hashlib.sha256(normalized.encode("ascii")).hexdigest()
 
 
-def hashed(report: dict) -> dict | None:
-    """A report line with its code replaced by the code's hash, or None if it is not a usable line."""
-    digest = code_sha256(report.get("code"))
-    if report.get("event") not in EVENTS or digest is None:
+def accepted(report: dict) -> dict | None:
+    """A report line carrying its code's hash, without any plain code, or None if it is not usable."""
+    digest = report.get("codeSha256")
+    if report.get("event") not in EVENTS or not isinstance(digest, str) or not HASH.match(digest):
         return None
-    clean = {key: value for key, value in report.items() if key != "code"}
-    clean["codeSha256"] = digest
-    return clean
+    return {key: value for key, value in report.items() if key != "code"}
 
 
 # --- The server's log ---
@@ -176,7 +179,7 @@ class Journal:
             except json.JSONDecodeError:
                 continue
             if isinstance(report, dict):
-                clean = hashed(report)
+                clean = accepted(report)
                 if clean is not None:
                     reports.append(clean)
         return reports, cursor

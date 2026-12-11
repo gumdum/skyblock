@@ -42,6 +42,14 @@ export function normalizeCode(text) {
   return `${letters.slice(0, 4)}-${letters.slice(4)}`;
 }
 
+// What is hashed for the skyblock-island-downloads-v1 contract: the code's eight characters,
+// upper-cased, without the dash. Only the SHA-256 of this leaves the game (add-on 0.1.1,
+// Gumdum, 2026-12-11), so no usable code is ever written to the server log.
+export function codeHashInput(text) {
+  const code = normalizeCode(text);
+  return code ? code.replace('-', '') : null;
+}
+
 const isoDay = time => new Date(time).toISOString().slice(0, 10);
 
 // The nights a player may pick, newest first: { day (the snapshot's UTC date), back (0 = newest) }.

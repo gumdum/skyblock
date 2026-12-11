@@ -26,11 +26,13 @@ rules live in `domain/island-export/download-request.js`.
   the last one, a code can be withdrawn, and a player can make **3 codes a day**.
 
 The add-on never talks to the network. Each code goes to the server log as a report line, which
-the exporter will read:
+the exporter reads. Since add-on 0.1.1 the line carries only the code's SHA-256 (`codeSha256`, of
+the code upper-cased without its dash, as the website's contract defines it), never the code
+itself, so nobody who can read the server log can use a code:
 
 ```text
-GUMDUM_SKYBLOCK_REPORT v=1 {"event":"island_download","code":"K7QF-M2XP","requesterId":"...","requesterName":"Pat","ownerId":"...","ownerName":"Pat","mode":"hardcore","day":"2026-12-09","createdAt":1796950000000,"expiresAt":1797036400000}
-GUMDUM_SKYBLOCK_REPORT v=1 {"event":"island_download_cancel","code":"K7QF-M2XP","requesterId":"...","at":1796953600000}
+GUMDUM_SKYBLOCK_REPORT v=1 {"event":"island_download","codeSha256":"7582970af838ce39cbed99213975fda3c3f1b719b6375a3b6b13a3003ace7d50","requesterId":"...","requesterName":"Pat","ownerId":"...","ownerName":"Pat","mode":"hardcore","day":"2026-12-09","createdAt":1796950000000,"expiresAt":1797036400000}
+GUMDUM_SKYBLOCK_REPORT v=1 {"event":"island_download_cancel","codeSha256":"7582970af838ce39cbed99213975fda3c3f1b719b6375a3b6b13a3003ace7d50","requesterId":"...","at":1796953600000}
 ```
 
 `day` is the UTC date of the snapshot to build from (its folder name starts with it). A code is
@@ -99,9 +101,10 @@ copy the player picked, and publishes the list gumdum.com reads. The format is t
 contract `skyblock-island-downloads-v1` (in gumdum/gumdum: `shared/data/contracts/`), and its rules
 are the game's own (`domain/island-export/download-registry.js`):
 
-- **Codes travel only as hashes.** A code is hashed (SHA-256 of the code without its dash) the
-  moment it is read from the log. The plain code is written nowhere: not in the published list,
-  not in the exporter's own state.
+- **Codes travel only as hashes.** The add-on hashes each code (SHA-256 of the code without its
+  dash) before it reaches the log, and the exporter takes only lines carrying that hash; any
+  plain `code` field is dropped unread. The plain code is written nowhere: not in the log, the
+  published list, or the exporter's own state.
 - **One code per player.** A new code replaces the player's last one, and a withdrawn code goes
   at once, with its file.
 - **The night's copy** is the last snapshot taken on the code's UTC day. If it is gone, the code

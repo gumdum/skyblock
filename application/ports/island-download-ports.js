@@ -6,6 +6,7 @@
 // playerFacts      get(playerId) -> player fact | null;  save(fact)        (from main)
 // random           next() -> number in [0, 1)
 // time             now() -> milliseconds
+// hasher           sha256(text) -> 64 lowercase hex digits
 // reporter         report(event)                                           (a report line)
 
 export const ISLAND_DOWNLOAD_PORT_METHODS = Object.freeze({
@@ -14,6 +15,7 @@ export const ISLAND_DOWNLOAD_PORT_METHODS = Object.freeze({
   playerFacts: ['get', 'save'],
   random: ['next'],
   time: ['now'],
+  hasher: ['sha256'],
   reporter: ['report'],
 });
 

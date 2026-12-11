@@ -85,13 +85,13 @@ def sd_seconds(stamp: str) -> int:
 def made(code: str, requester: str = PAT, owner: str = PAT, owner_name: str = "Pat", day: str = "2026-12-10",
          mode: str = "hardcore", at: float = T) -> dict:
     created = int(at * 1000)
-    return {"event": "island_download", "code": code, "requesterId": requester, "requesterName": "Requester",
+    return {"event": "island_download", "codeSha256": sd.code_sha256(code), "requesterId": requester, "requesterName": "Requester",
             "ownerId": owner, "ownerName": owner_name, "mode": mode, "day": day, "createdAt": created,
             "expiresAt": created + DAY * 1000}
 
 
 def withdrawn(code: str, requester: str = PAT) -> dict:
-    return {"event": "island_download_cancel", "code": code, "requesterId": requester, "at": int(T * 1000)}
+    return {"event": "island_download_cancel", "codeSha256": sd.code_sha256(code), "requesterId": requester, "at": int(T * 1000)}
 
 
 class FakeServer:
@@ -181,6 +181,18 @@ class ExporterTests(unittest.TestCase):
         self.assertEqual(sd.code_sha256(" k7qf m2xp "), CODES["K7QF-M2XP"])
         for bad in ("K7QF-M2X0", "K7QF-M2X", "", None, 12345678):
             self.assertIsNone(sd.code_sha256(bad))
+        # The same hash the add-on computes in game (application/use-cases/island-downloads.test.mjs).
+        self.assertEqual(sd.code_sha256("ADGK-NSVY"), "e588a794ff5e856415271c7b8cc7ce36936c51eb555df7b954cab55caad242ee")
+
+    def test_only_hashed_lines_are_taken_and_a_plain_code_is_dropped(self):
+        plain = {key: value for key, value in made("K7QF-M2XP").items() if key != "codeSha256"}
+        plain["code"] = "K7QF-M2XP"
+        self.assertIsNone(sd.accepted(plain), "a 0.1.0 line with only a plain code is ignored")
+        self.assertIsNone(sd.accepted({**made("K7QF-M2XP"), "codeSha256": "A" * 64}))
+        self.assertIsNone(sd.accepted({**made("K7QF-M2XP"), "event": "other"}))
+        both = sd.accepted({**made("K7QF-M2XP"), "code": "K7QF-M2XP"})
+        self.assertNotIn("code", both)
+        self.assertEqual(both["codeSha256"], CODES["K7QF-M2XP"])
 
     def test_a_code_is_built_and_published_with_its_file_facts(self):
         self.server.say(made("K7QF-M2XP"))
