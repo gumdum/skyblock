@@ -36,6 +36,13 @@ Environment:
     SKYBLOCK_SNAPSHOT_LEVEL       the world's folder name in it (required)
     SKYBLOCK_SNAPSHOT_DIR         where snapshots are kept, absolute (required)
     SKYBLOCK_SNAPSHOT_NODE        the node command (optional, default node)
+    SKYBLOCK_SNAPSHOT_READERS     a group (name or gid) that may read the snapshots (optional)
+
+Snapshots are root's alone (folders 0700, files 0600). With SKYBLOCK_SNAPSHOT_READERS set, the
+snapshot folder and everything in it take that group, folders 0750 and files 0640, so the island
+download exporter, whose own group it is, can read them and nobody else can. Every run, including
+--keep-only, puts the kept snapshots back to these permissions, so a change of the setting
+reaches the older copies too. (An ACL would not hold: the job's own chmod clears its mask.)
 
 Usage: skyblock_snapshot.py [--keep-only]   (--keep-only deletes expired snapshots and takes none)
 """
@@ -83,6 +90,7 @@ class Settings:
     level: str
     snapshots: Path
     node: str
+    readers: int | None = None
 
 
 def settings_from(environment: Mapping[str, str]) -> Settings:
@@ -104,7 +112,46 @@ def settings_from(environment: Mapping[str, str]) -> Settings:
     worlds_path, snapshots_path = Path(worlds), Path(snapshots)
     if snapshots_path == worlds_path or worlds_path in snapshots_path.parents or snapshots_path in worlds_path.parents:
         raise SnapshotError("the snapshot folder must be apart from the worlds folder")
-    return Settings(container, user, unit, worlds_path, level, snapshots_path, get("SKYBLOCK_SNAPSHOT_NODE") or "node")
+    return Settings(container, user, unit, worlds_path, level, snapshots_path, get("SKYBLOCK_SNAPSHOT_NODE") or "node",
+                    readers_gid(get("SKYBLOCK_SNAPSHOT_READERS")))
+
+
+def readers_gid(value: str) -> int | None:
+    """The readers group's id, or None when no group may read the snapshots."""
+    if not value:
+        return None
+    if value.isdigit():
+        gid = int(value)
+    else:
+        if not NAME.match(value):
+            raise SnapshotError("SKYBLOCK_SNAPSHOT_READERS must be a group name or gid")
+        try:
+            import grp
+            gid = grp.getgrnam(value).gr_gid
+        except (ImportError, KeyError) as error:
+            raise SnapshotError(f"SKYBLOCK_SNAPSHOT_READERS names no group: {value}") from error
+    if gid == 0:
+        raise SnapshotError("SKYBLOCK_SNAPSHOT_READERS must not be the root group")
+    return gid
+
+
+def protect(path: Path, settings: Settings) -> None:
+    """Root's alone, or readable by the readers group when one is set. Never follows a link."""
+    if path.is_symlink():
+        raise SnapshotError(f"refusing a link in the snapshots: {path}")
+    folder = path.is_dir()
+    if settings.readers is None:
+        os.chmod(path, 0o700 if folder else 0o600)
+        return
+    os.chown(path, -1, settings.readers)
+    os.chmod(path, 0o750 if folder else 0o640)
+
+
+def protect_tree(root: Path, settings: Settings) -> None:
+    for folder, folders, files in os.walk(root):
+        for name in folders + files:
+            protect(Path(folder) / name, settings)
+    protect(root, settings)
 
 
 def ready_files(lines: list[str], level: str) -> list[tuple[str, int]] | None:
@@ -213,7 +260,7 @@ def take(settings: Settings, console: Console, now_ms: int, sleep: Callable = ti
     if final.exists():
         raise SnapshotError(f"snapshot {snapshot_id} already exists")
     settings.snapshots.mkdir(mode=0o700, parents=True, exist_ok=True)
-    os.chmod(settings.snapshots, 0o700)
+    protect(settings.snapshots, settings)
     partial = settings.snapshots / f".{snapshot_id}.partial"
     shutil.rmtree(partial, ignore_errors=True)
     partial.mkdir(mode=0o700)
@@ -236,6 +283,7 @@ def take(settings: Settings, console: Console, now_ms: int, sleep: Callable = ti
         records = check_copy(partial / settings.level)
         (partial / "snapshot.json").write_text(json.dumps({"id": snapshot_id, "takenAt": now_ms}) + "\n", encoding="utf-8")
         os.chmod(partial / "snapshot.json", 0o600)
+        protect_tree(partial, settings)
         os.rename(partial, final)
     except BaseException:
         shutil.rmtree(partial, ignore_errors=True)
@@ -274,9 +322,15 @@ def expired(settings: Settings, snapshots: list[dict], now_ms: int, run: Callabl
 
 
 def prune(settings: Settings, now_ms: int, run: Callable = subprocess.run) -> list[str]:
-    ids = expired(settings, kept_snapshots(settings), now_ms, run)
+    kept = kept_snapshots(settings)
+    ids = expired(settings, kept, now_ms, run)
     for snapshot_id in ids:
         shutil.rmtree(settings.snapshots / snapshot_id)
+    if settings.snapshots.is_dir():
+        protect(settings.snapshots, settings)
+        for snapshot in kept:
+            if snapshot["id"] not in ids:
+                protect_tree(settings.snapshots / snapshot["id"], settings)
     return ids
 
 

@@ -88,6 +88,12 @@ seven days are deleted by the game's own rule (`snapshotsExpired`, through
 `expired-snapshots.mjs`). Only folders the job made itself (a stamp name and a `snapshot.json`)
 are ever deleted.
 
+Snapshots are root's alone (folders 0700, files 0600) unless `SKYBLOCK_SNAPSHOT_READERS` names a
+group: then the snapshot folder and everything in it take that group, folders 0750 and files 0640,
+so the exporter (whose own group it is) can read them and nobody else can. Every run, including
+`--keep-only`, puts the kept snapshots back to these permissions, so a change of the setting reaches
+the older copies too. An ACL would not hold: the job's own `chmod` clears an ACL's mask each night.
+
 The job runs as root from a systemd timer, with its settings (container, server unit, worlds
 folder, level name, snapshot folder) in an environment file. The example units and every setting
 are at the top of the script. `skyblock_snapshot.py --keep-only` deletes old snapshots without
@@ -133,14 +139,16 @@ It never reads the live world, only snapshots.
 ### Running it
 
 It runs as its own system user, with an environment file. The unit and every setting are at the
-top of the script. The proposed setup (not installed until Gumdum gives the go-ahead):
+top of the script. The setup:
 
 - user `gumdum-skyblock-downloads`, in the `systemd-journal` group to read the server's log;
-- read access to the snapshots folder for that user only (an ACL, since the folder is root's,
-  0700);
+- read access to the snapshots for that user only: the snapshot job's
+  `SKYBLOCK_SNAPSHOT_READERS=gumdum-skyblock-downloads` (the user's own group; see Daily snapshots);
 - the published folder `/var/lib/gumdum-skyblock-downloads/` and its `files/`, owned by that user
   with the website's group and the setgid bit (2750), so every file is the website's to read
-  (0640) and nobody else's; the website never writes there;
+  (0640) and nobody else's; the website never writes there. On an SELinux host the folder is
+  labeled `httpd_sys_content_t` (`semanage fcontext` and `restorecon`), which the web server may
+  read but not write; new files take the label from the folder;
 - a private state folder (0700) for that user alone.
 
 `skyblock_downloads.py --once` reads, builds, and publishes once, then stops.

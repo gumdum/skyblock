@@ -99,6 +99,11 @@ class Base(unittest.TestCase):
     def take(self, server):
         return snap.take(self.settings, snap.Console(self.settings, server), NOW_MS, sleep=lambda seconds: None)
 
+    def keep(self, snapshot_id, taken_at):
+        folder = self.snapshots / snapshot_id
+        (folder / "Skyblock").mkdir(parents=True)
+        (folder / "snapshot.json").write_text(json.dumps({"id": snapshot_id, "takenAt": taken_at}))
+
 
 class SettingsTests(Base):
     def test_missing_or_odd_settings_stop_the_job(self):
@@ -179,11 +184,6 @@ class TakeTests(Base):
 
 @unittest.skipUnless(shutil.which("node"), "node is needed to ask the domain")
 class PruneTests(Base):
-    def keep(self, snapshot_id, taken_at):
-        folder = self.snapshots / snapshot_id
-        (folder / "Skyblock").mkdir(parents=True)
-        (folder / "snapshot.json").write_text(json.dumps({"id": snapshot_id, "takenAt": taken_at}))
-
     def test_deletes_only_this_jobs_snapshots_past_the_week(self):
         self.keep("20261201T090000Z", NOW_MS - 8 * DAY_MS)
         self.keep("20261205T090000Z", NOW_MS - 5 * DAY_MS)
@@ -206,6 +206,36 @@ class PruneTests(Base):
         status = snap.main(["job"], self.env, server, clock=lambda: NOW_MS / 1000)
         self.assertEqual(status, 1)
         self.assertEqual(list(self.snapshots.iterdir()), [])
+
+
+class ReadersTests(Base):
+    def test_readers_setting_is_a_group_and_never_root(self):
+        self.assertIsNone(self.settings.readers)
+        self.assertEqual(snap.settings_from({**self.env, "SKYBLOCK_SNAPSHOT_READERS": "4242"}).readers, 4242)
+        for bad in ("0", "no group/here", "-1"):
+            with self.subTest(bad=bad), self.assertRaises(snap.SnapshotError):
+                snap.settings_from({**self.env, "SKYBLOCK_SNAPSHOT_READERS": bad})
+
+    @unittest.skipUnless(os.name == "posix", "file modes and groups need a POSIX system")
+    def test_without_readers_snapshots_stay_roots_alone(self):
+        self.take(FakeServer(self.worlds, "Skyblock"))
+        for path in [self.snapshots, *self.snapshots.rglob("*")]:
+            self.assertEqual(path.stat().st_mode & 0o777, 0o700 if path.is_dir() else 0o600, path)
+
+    @unittest.skipUnless(os.name == "posix", "file modes and groups need a POSIX system")
+    def test_readers_group_reads_new_and_kept_snapshots(self):
+        gid = os.getgroups()[-1] if os.getgroups() else os.getgid()
+        self.keep("20261205T090000Z", NOW_MS - 5 * DAY_MS)
+        old = self.snapshots / "20261205T090000Z"
+        os.chmod(old / "snapshot.json", 0o600)
+        settings = snap.settings_from({**self.env, "SKYBLOCK_SNAPSHOT_READERS": str(gid)})
+        snap.take(settings, snap.Console(settings, FakeServer(self.worlds, "Skyblock")), NOW_MS, sleep=lambda seconds: None)
+        snap.prune(settings, NOW_MS, subprocess.run)
+        paths = [self.snapshots, *self.snapshots.rglob("*")]
+        self.assertGreater(len(paths), 5)
+        for path in paths:
+            self.assertEqual(path.stat().st_mode & 0o777, 0o750 if path.is_dir() else 0o640, path)
+            self.assertEqual(path.stat().st_gid, gid, path)
 
 
 if __name__ == "__main__":
