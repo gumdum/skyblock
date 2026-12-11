@@ -95,8 +95,9 @@ Realm Book. Proposed designs, waiting for Gumdum's approval:
   server-side program reading each game's report lines) stay a later step.
 - [x] `gumdum_skyblock_economy` release 1 (0.1.0), the Trading Hall: Gumdum reshaped the
   proposal on 2026-12-10 into a hall by the lobby with plots and chest shops, and chose
-  every recommended answer: see "Trading Hall: design" below. Built and tested locally;
-  not on the server yet.
+  every recommended answer: see "Trading Hall: design" below. Built, tested on a throwaway
+  server, and deployed on 2026-12-10 ("lets skip the test and go ahead and deploy"); the
+  in-game checklist is still to do.
 - [ ] `gumdum_skyblock_economy` release 2: face-to-face trades (both confirm, items held
   until done). Later, if wanted: an auction house, plot teammates, coins on gumdum.com.
 
@@ -1796,6 +1797,38 @@ Each guard check had a control: the same action outside the hall, which worked.
 - Found, not fixed: `install_server.py` run from the repository (the Developers steps in
   docs/installing.md) cannot find `void_world.py` (it looks in `HERE.parents[1]`); the server
   kit's `install.py` works. On Windows `void_world.py` stops at `os.chown`.
+- Gumdum then joined the throwaway as a real player. After a console grant of 2,000 coins,
+  an empty-hand tap on the Exchange counter opened the Exchange window instead of the barrel,
+  so the cancel does work for a real player's empty-hand tap. He bought a plot there (the
+  status line showed it owned, and 1,000 coins were taken). Not run there: a shop, a second
+  player, the look-at line, and Return.
+
+### Deploy record: economy 0.1.0 (2026-12-10)
+
+Gumdum: "lets skip the test and go ahead and deploy". Economy only; nothing else changed.
+
+- Built on the server from `git -c core.autocrlf=false archive
+  97a624402b15869152612a4044fd6ec6cf26fe3e`: no Windows line endings, and every file matches
+  the pack tested on the throwaway.
+- A queued job waited until nobody was online, then checked the hall's whole area against
+  empty sky above it with `testforblocks` (a ticking area for the check, removed afterwards):
+  "204240 blocks compared" (the hall) and "1920 blocks compared" (the bridge), so nothing
+  stood there. The first run stopped before changing anything because the server log
+  repeats each line and the script counted lines; the fixed check looked for each result.
+- Stopped the server, backed up the world and bindings to
+  `/opt/skyblock/backups/20261211T005940Z-pre-economy-0.1.0` (`world-and-bindings.tar`
+  SHA-256 `b285366b906bb8debcb14d78d00782203a4fef0770d539dd0214acf194a1bf5a`), installed
+  `behavior_packs/gumdum_skyblock_economy_bp-0.1.0` (bedrock:bedrock), bound it at 0.1.0 after
+  the other ten (main stays first), and started the server. Nothing was replaced, so there are
+  no rollback packs; to roll back, unbind it and remove the folder.
+- Startup: the Pack Stack lists `gumdum_skyblock_economy BP ... version: 0.1.0`; "Gumdum Skyblock
+  Economy 0.1.0 ready."; the Realm Book discovered "Trading Hall v0.1.0"; the hall built a
+  second after its start ("Trading Hall building starts 20.4 seconds after start, the lobby
+  loaded"); no script error; the only warning was main's usual "Lobby area did not load;
+  retrying."; accepting clients on the usual port.
+- `skyblock_economy:status`: "hall built; 0 accounts holding 0 coins; 0 plots owned, 0
+  clearing, 32 free". Main's status: 85 archipelagos, nothing building or clearing.
+- Not run on the server: any player in the hall. The checklist below is still open.
 
 ### Gumdum's in-game checklist
 
