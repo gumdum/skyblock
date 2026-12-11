@@ -38,6 +38,7 @@ infrastructure/packaging/addons/
   gumdum_skyblock_teams/             behavior pack only
   gumdum_skyblock_expeditions/       behavior pack only (with the Treasure Map item)
   gumdum_skyblock_economy/           behavior pack only: the Trading Hall
+  gumdum_skyblock_lumberjack/        behavior pack only: one axe chop fells a tree
   gumdum_skyblock_waypoints/         behavior pack only
   gumdum_skyblock_hardcore_hearts/   behavior pack and a HUD resource pack
   gumdum_skyblock_visuals/           resource pack only (no script): Vibrant Visuals settings
@@ -79,6 +80,21 @@ for the whole set: `gumdum_skyblock-<version>.mcworld`, `-server-kit.zip`, `.mca
 and `-SHA256SUMS.txt`, versioned by main. The server kit carries
 `infrastructure/packaging/install_server.py` as `install.py`, which installs and binds
 every add-on it finds.
+
+### The lumberjack (`gumdum_skyblock_lumberjack`)
+
+One axe chop fells a tree. `domain/lumberjack/tree-felling.js` decides whether a chop may
+fell (`mayFell`: an axe, not crouching, not in the lobby square) and which logs belong to
+the tree (`findTree`): logs of the chopped type joined corner to corner, never below the
+chop, within 8 blocks sideways and 40 up, inside the chopped log's claim square, nearest
+first up to 128, and only with natural leaves (no `persistent_bit`) touching them.
+`axe-wear.js` charges the axe a point a log with Unbreaking's usual chance and stops one use
+short of breaking. It needs no companion facts: it listens to
+`afterEvents.playerBreakBlock`, which only fires for a chop protection (and the other
+guards) allowed, and staying in that claim square keeps every log under the same answer.
+Its ports are in `application/ports/lumberjack-ports.js` and its adapters in
+`infrastructure/bedrock/world/lumberjack-gateways.js` (logs fall with
+`setblock ... air destroy`).
 
 ## The companion contract
 

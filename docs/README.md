@@ -23,6 +23,7 @@ Everything about Gumdum Skyblock, in one place. Pick the shelf that fits you.
 [🧳 Visiting islands](playing.md#visiting-islands) ·
 [🗺️ Expedition gates](expeditions.md#-gates) ·
 [🧭 Waypoints](playing.md#waypoints) ·
+[🪓 Lumberjack](playing.md#lumberjack) ·
 [🌅 Vibrant Visuals](playing.md#vibrant-visuals) ·
 [⌨️ Commands](playing.md#commands) ·
 [📅 Daily rewards](challenges.md#-daily-rewards) ·
@@ -51,6 +52,7 @@ Every feature is its own add-on, and they all share the Gumdum Realm Book.
 | 🛡️ | `gumdum_skyblock_protection` | Only you and your team can build on your islands; invites and roles | [Your team](playing.md#your-team) |
 | 🧳 | `gumdum_skyblock_teams` | Warps to open islands, open or closed islands, kick and ban, team chat | [Visiting islands](playing.md#visiting-islands) |
 | 🗺️ | `gumdum_skyblock_expeditions` | Expedition Island and private instances of a village, dungeons, a pillager outpost, a shipwreck with buried treasure, a mineshaft, desert and jungle temples, trial chambers, an ocean monument, the stronghold, and more, opened by challenges | [Expeditions](expeditions.md) |
+| 🪓 | `gumdum_skyblock_lumberjack` | One axe chop fells a whole tree; crouch to chop one log | [Lumberjack](playing.md#lumberjack) |
 | 🏪 | `gumdum_skyblock_economy` | The Trading Hall by the lobby: coins, the Exchange counter, plots to build on, and chest shops that sell for coins or items | [Trading Hall](economy.md) |
 | 🧭 | `gumdum_skyblock_waypoints` | 10 private waypoints with an on-screen arrow | [Waypoints](playing.md#waypoints) |
 | ❤️ | `gumdum_skyblock_hardcore_hearts` | Hardcore hearts for Hardcore players | [Hardcore hearts](playing.md#hardcore-hearts) |

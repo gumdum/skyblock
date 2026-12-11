@@ -1,0 +1,6 @@
+{
+  "name": "gumdum_skyblock_lumberjack",
+  "title": "Gumdum Skyblock Lumberjack",
+  "entry": "presentation/composition/lumberjack/main.js",
+  "version_file": "presentation/composition/lumberjack/version.js"
+}

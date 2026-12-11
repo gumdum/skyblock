@@ -1,7 +1,8 @@
 // Runs gumdum_skyblock_main and every companion add-on together against a fake Bedrock, the way a
 // server with the whole set installed would: protection, waypoints with the tracker switch,
 // challenges with the daily reward and starter kit, ore generators, hardcore hearts, teams,
-// expeditions, achievements, and the Trading Hall, all talking over the companion contract.
+// expeditions, achievements, the Trading Hall, and the lumberjack, all talking over the companion
+// contract.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
@@ -24,6 +25,7 @@ await import('./teams/main.js');
 await import('./expeditions/main.js');
 await import('./achievements/main.js');
 await import('./economy/main.js');
+await import('./lumberjack/main.js');
 const { slotCenter } = await import('../../domain/island-grid/archipelago-slots.js');
 const { HEARTS_MARKER, HEARTS_OFF } = await import('../hud/hardcore-hearts-token.js');
 const { ISLAND_ARRIVAL, gateLayout } = await import('../../domain/expeditions/expedition-island.js');
@@ -50,7 +52,7 @@ async function until(predicate, limit = 3000) {
 
 const plain = text => String(text ?? '').replace(/§./g, '');
 // The Realm Book's buttons: Skyblock first, then the companion add-ons by label, then Help.
-const HUB = ['Skyblock', 'Achievements', 'Challenges', 'Expeditions', 'Island Team', 'Ore Generator', 'Trading Hall', 'Visit Islands', 'Waypoints', 'Help'];
+const HUB = ['Skyblock', 'Achievements', 'Challenges', 'Expeditions', 'Island Team', 'Lumberjack', 'Ore Generator', 'Trading Hall', 'Visit Islands', 'Waypoints', 'Help'];
 const hub = label => ({ selection: HUB.indexOf(label) });
 let pat;
 let sam;
@@ -314,6 +316,59 @@ test('a generator on your island sometimes makes ore, and upgrading takes the co
   assert.equal(carried(pat, 'minecraft:cobblestone'), 0);
   assert.equal(carried(pat, 'minecraft:coal'), 8);
   assert.equal(carried(pat, 'minecraft:iron_ingot'), 0);
+});
+
+test('one axe chop fells a tree on your island, crouching takes one log, and the lobby is left alone', async () => {
+  const durability = { damage: 0, maxDurability: 250 };
+  const axe = new fake.ItemStack('minecraft:iron_axe');
+  axe.getComponent = name => (name === 'minecraft:durability' ? durability : undefined);
+  pat.equipment.set('Mainhand', axe);
+  const plantOak = base => {
+    for (let dy = 0; dy < 6; dy += 1) {
+      fake.blocks.set(`${base.x},${base.y + dy},${base.z}`, 'minecraft:oak_log');
+    }
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      fake.blocks.set(`${base.x + dx},${base.y + 5},${base.z + dz}`, 'minecraft:oak_leaves');
+    }
+  };
+  const chop = (location, sneaking = false) => {
+    pat.isSneaking = sneaking;
+    fake.blocks.set(`${location.x},${location.y},${location.z}`, 'minecraft:air');
+    fake.world.afterEvents.playerBreakBlock.fire({
+      player: pat, dimension: pat.dimension, block: { location, dimension: pat.dimension },
+      brokenBlockPermutation: { type: { id: 'minecraft:oak_log' } }, itemStackBeforeBreak: axe,
+    });
+  };
+  const logsAbove = base => [1, 2, 3, 4, 5].filter(dy => fake.blocks.get(`${base.x},${base.y + dy},${base.z}`) === 'minecraft:oak_log').length;
+  const dropped = () => fake.entities.filter(entity => entity.type === 'minecraft:item' && entity.item?.typeId === 'minecraft:oak_log').length;
+  try {
+    const tree = { x: Math.floor(pat.location.x) + 12, y: 70, z: Math.floor(pat.location.z) - 12 };
+    plantOak(tree);
+    const before = dropped();
+    chop(tree, true);
+    assert.equal(logsAbove(tree), 5, 'crouching chops just the one log');
+    fake.blocks.set(`${tree.x},${tree.y},${tree.z}`, 'minecraft:oak_log');
+    chop(tree);
+    assert.equal(logsAbove(tree), 0, 'the whole tree came down');
+    assert.equal(dropped() - before, 5, 'every log dropped where it stood');
+    assert.equal(durability.damage, 5, 'a point of durability a log');
+    assert.equal(fake.blocks.get(`${tree.x + 1},${tree.y + 5},${tree.z}`), 'minecraft:oak_leaves', 'the leaves decay by themselves');
+
+    const lobby = { x: 30, y: 70, z: 30 };
+    plantOak(lobby);
+    chop(lobby);
+    assert.equal(logsAbove(lobby), 5, 'never in the lobby square');
+
+    // Book -> Lumberjack -> close.
+    fake.formAnswers.push(hub('Lumberjack'), 'close');
+    openBook(pat);
+    await until(() => fake.shownForms.some(form => plain(form.title) === 'Lumberjack'));
+    const page = fake.shownForms.findLast(form => plain(form.title) === 'Lumberjack');
+    assert.ok(plain(page.parts.find(part => part.type === 'body').args[0]).includes('Crouch while you chop'));
+  } finally {
+    pat.isSneaking = false;
+    pat.equipment.delete('Mainhand');
+  }
 });
 
 test('the Trading Hall: the frame builds, the Exchange pays, a plot is bought, and a shop sells to another player', async () => {

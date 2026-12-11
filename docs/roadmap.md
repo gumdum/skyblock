@@ -77,7 +77,7 @@
   writes the website's players file. Players can leave themselves out with **Show me on
   gumdum.com**; an expedition counts as cleared once its achievements are earned; the best
   Hardcore run outlives a death.
-- Home pads (main 0.1.36 and teams 0.2.0, 2026-12-10): one bedrock block on every home
+- Home pads (main 0.1.36 and 0.1.37, teams 0.2.0, 2026-12-10): one bedrock block on every home
   island where My Island, respawns, and every visitor's warp land, after a check that it is
   not built over or next to lava; the nearest safe spot otherwise. Set Warp is gone: every
   open island can be visited (see [Your home pad](playing.md#your-home-pad)).
@@ -91,6 +91,9 @@
   server): coins kept for life, an Exchange counter that buys basic produce, 32 plots to
   buy and build on, and up to 8 chest shops per plot selling for coins or for items, with
   locked item frames and price signs (see [Trading Hall](economy.md)).
+- `gumdum_skyblock_lumberjack` 0.1.0 (built 2026-12-10, not yet on Gumdum's server): one
+  axe chop fells a whole tree, crouch to chop one log, and the axe wears a point a log
+  (see [Lumberjack](playing.md#lumberjack)).
 
 ## Planned
 

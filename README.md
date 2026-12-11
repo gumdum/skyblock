@@ -23,6 +23,8 @@ animals. Bridge out to them, gather what you need, and grow your corner of the s
   while you are offline.
 - **Ore generators.** Your cobblestone generator sometimes makes ore; upgrade it
   through five tiers, all the way to diamonds.
+- **Lumberjack.** Chop one log of a tree with an axe and the whole tree comes down;
+  crouch to chop just one. Your axe wears as if you chopped every log by hand.
 - **Achievements.** 106 of them, Skyblock's own (your first sapling to fall, generator
   tiers, every expedition) and Minecraft's, kept for good, each paying a little XP once.
 - **Challenges and daily rewards.** 31 challenges with rewards in four tiers,

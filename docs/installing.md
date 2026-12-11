@@ -18,6 +18,7 @@ share the one Realm Book:
 | `gumdum_skyblock_teams` | Visiting: warps, open or closed islands, kick and ban, team chat (uses protection's teams) |
 | `gumdum_skyblock_expeditions` | Expedition Island and private structure instances, opened by challenges (uses challenges and protection's teams) |
 | `gumdum_skyblock_economy` | The Trading Hall: coins, the Exchange counter, plots, and chest shops |
+| `gumdum_skyblock_lumberjack` | One axe chop fells a whole tree (crouch for one log); the axe wears per log |
 | `gumdum_skyblock_waypoints` | Private waypoints with an on-screen tracker |
 | `gumdum_skyblock_hardcore_hearts` | Hardcore hearts for Hardcore players |
 | `gumdum_skyblock_visuals` | Skyblock's own Vibrant Visuals look (resource pack only) |

@@ -92,6 +92,17 @@ const overworld = {
   heightRange: { min: -64, max: 320 },
   runCommand(command) {
     commands.push(command);
+    // setblock ... destroy drops the old block as an item, as breaking it would.
+    const set = /^setblock (-?\d+) (-?\d+) (-?\d+) (\S+)( destroy)?$/.exec(command);
+    if (set) {
+      const [x, y, z] = set.slice(1, 4).map(Number);
+      const old = blocks.get(`${x},${y},${z}`);
+      if (set[5] && old && old !== 'minecraft:air') {
+        entities.push({ type: 'minecraft:item', item: { typeId: old, amount: 1 }, location: { x: x + 0.5, y: y + 0.5, z: z + 0.5 } });
+      }
+      blocks.set(`${x},${y},${z}`, set[4].includes(':') ? set[4] : `minecraft:${set[4]}`);
+      blockStates.delete(`${x},${y},${z}`);
+    }
     return { successCount: 1 };
   },
   isChunkLoaded: () => true,
@@ -165,7 +176,7 @@ const overworld = {
         } : undefined;
       },
       setPermutation: permutation => blocks.set(key, permutation.typeId),
-      permutation: { getState: () => undefined },
+      permutation: { getState: name => blockStates.get(key)?.[name] },
       isAir: type === 'minecraft:air', isLiquid: /water|lava/.test(type),
     } : undefined;
   },

@@ -19,6 +19,8 @@ import { MINECRAFT_LATER, MINECRAFT_LEFT_OUT } from '../../domain/achievements/m
 import { EXCHANGE_BUYS, EXCHANGE_SELLS } from '../../domain/economy/exchange-catalog.js';
 import { PLOT_PRICE, SHOPS_PER_PLOT, IDLE_RECLAIM_MS } from '../../domain/economy/plots.js';
 import { PLOT_COUNT } from '../../domain/economy/trading-hall.js';
+import { FELLING_LIMITS } from '../../domain/lumberjack/tree-felling.js';
+import { durabilityBudget, payForLogs } from '../../domain/lumberjack/axe-wear.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 // Git for Windows checks text files out with CRLF (core.autocrlf), so lines are compared without the \r.
@@ -98,6 +100,22 @@ test('docs/economy.md lists every Exchange price exactly, and the plot numbers',
   assert.ok(doc.includes(`${PLOT_COUNT} plots of 11 x 11`));
   assert.ok(doc.includes(`Up to **${SHOPS_PER_PLOT}** shop chests per plot`));
   assert.ok(doc.includes(`for ${IDLE_RECLAIM_MS / (24 * 60 * 60 * 1000)} days`));
+});
+
+test('docs/playing.md gives the lumberjack\'s limits and axe wear as the game has them', () => {
+  const doc = read('docs/playing.md');
+  assert.ok(doc.includes(`up to **${FELLING_LIMITS.maxLogs} logs**`));
+  assert.ok(doc.includes(`up to **${FELLING_LIMITS.reach} blocks** out to the side and\n  **${FELLING_LIMITS.height}** up`));
+  // An iron axe (250) felling 5-log oaks: the chop itself costs 1, the axe pays for the other 4.
+  const always = { next: () => 0 };
+  let damage = 0;
+  let oaks = 0;
+  while (durabilityBudget({ damage, max: 250 }) >= 4) {
+    damage += 1 + payForLogs({ logs: 4, budget: durabilityBudget({ damage: damage + 1, max: 250 }), random: always }).damage;
+    oaks += 1;
+  }
+  assert.equal(oaks, 50);
+  assert.ok(doc.includes('An iron axe\n  (250) fells about 50 oaks.'));
 });
 
 test('every relative link in the README and docs points at a file that exists', () => {

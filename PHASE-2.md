@@ -100,6 +100,9 @@ Realm Book. Proposed designs, waiting for Gumdum's approval:
   in-game checklist is still to do.
 - [ ] `gumdum_skyblock_economy` release 2: face-to-face trades (both confirm, items held
   until done). Later, if wanted: an auction house, plot teammates, coins on gumdum.com.
+- [x] `gumdum_skyblock_lumberjack` release 1 (0.1.0): Gumdum asked for a "tree capacitor"
+  (a tree capitator) and chose every recommended answer on 2026-12-10: see "Lumberjack:
+  design" below. Built and tested locally; not on the server yet.
 
 ## 6. Planned Skyblock features (from Gumdum's README list)
 
@@ -1841,3 +1844,99 @@ Gumdum: "lets skip the test and go ahead and deploy". Economy only; nothing else
 - [ ] The second player cannot build on, break, or open anything on your plot, or take the
   frame's item.
 - [ ] Log out, let a sale happen, log in: the away message lists it.
+
+## Lumberjack: design (Gumdum chose every recommended answer, 2026-12-10; built in lumberjack 0.1.0)
+
+Gumdum asked for a "tree capacitor": chop one log and the whole tree comes down.
+
+### Gumdum's decisions (2026-12-10)
+
+1. Axes only; other tools and bare hands chop one log.
+2. Crouching chops just the one log.
+3. The leaves decay the normal way; the logs drop where each one stood.
+4. The axe pays 1 durability a log, as if each were chopped by hand, with Unbreaking's
+   usual 1-in-N+1 chance per point, and it stops one use short of breaking, felling only
+   what it can pay for.
+5. On your own and your team's islands, in expedition copies, and in the Nether; never in
+   the lobby square (the Trading Hall's plots and Expedition Island).
+6. Hardcore is the same as Survival.
+
+### How it is built (0.1.0)
+
+- `domain/lumberjack/`: `wood-kinds.js` (which logs grow which leaves; azaleas on oak,
+  poplars), `tree-felling.js` (`mayFell`, `findTree`, `FELLING_LIMITS`), `axe-wear.js`.
+- A tree is the logs of the chopped type joined corner to corner, never below the chop,
+  up to 8 blocks out and 40 up, inside the chopped log's claim square, felled nearest
+  first up to 128 (up to 256 are looked through for leaves), and only when at least 3
+  natural leaves (no `persistent_bit`) touch them. So a log house is never a tree, even
+  dressed with placed leaves.
+- It listens to `afterEvents.playerBreakBlock`, which fires only for a chop that
+  protection, expeditions, and the Trading Hall allowed; staying inside the claim square
+  keeps every felled log under that same answer, with no copy of anyone's team needed.
+- Logs fall with `setblock x y z air destroy`, so each drops as a chop would.
+- Every island tree with leaves, over 25 seeds a kind, comes down whole in the domain test.
+
+### Checks on a throwaway server (2026-12-10, partly done)
+
+Run with the home pad test below (BDS 1.26.70.3 for Windows, simulated players). Gumdum then
+chose to stop the tests and check the rest live ("nvm on the tests, we'll test it on the live
+server..go ahead and deploy if you think its good").
+
+1. `setblock ... destroy` drops each log and plays the breaking particles. NOT SHOWN: the
+   probe's trees never stood in loaded ground (a simulated player loads no chunks).
+2. The axe's durability and Unbreaking level read and write as expected, and a nearly
+   worn axe keeps one use. NOT SHOWN, for the same reason.
+3. A hand-placed leaf has `persistent_bit` true: SHOWN (a simulated player placed
+   `oak_leaves`, `persistent_bit=true`). Grown leaves false: NOT SHOWN.
+4. A big tree (a 2 by 2 dark oak, a giant jungle tree) is felled within one tick
+   without a slow-tick warning. NOT SHOWN. `place feature minecraft:roofed_tree_feature`
+   and `minecraft:mega_jungle_tree_feature` do grow both trees from the console.
+
+### Gumdum's in-game checklist
+
+- [ ] Chop the bottom log of an oak with an axe: the whole tree comes down and the leaves
+  decay.
+- [ ] Crouch and chop: only that log comes off.
+- [ ] Chop with a pickaxe or by hand: only that log comes off.
+- [ ] Chop a dark oak with a nearly worn axe: part of it comes down, the axe keeps one
+  use, and a note says why.
+- [ ] Build a small oak log hut with some leaves on top and chop a wall: only that log.
+- [ ] A teammate fells a tree on your island; a visitor cannot chop at all.
+- [ ] Realm Book: the Lumberjack page explains it.
+
+## Home pads: the throwaway test, and main 0.1.37 (2026-12-10)
+
+Gumdum: "test it on a throwaway server then deploy". A throwaway Bedrock server on Gumdum's PC
+(never his server's host), port 19260, the add-ons built from clean archives, and a
+throwaway-only probe driving simulated players. Two test-only hooks in copies of the built
+packs: the welcome form picks Survival for players named `Probe...` (a simulated player cannot
+answer a form), and a `probe:warp` event starts a warp (a warp starts only from a form). Go
+Home was sent exactly as the My Island button sends it (`gumdum_skyblock:go_home` from the
+player). The shipped packs carry neither hook.
+
+- The bug, on the live versions (main 0.1.35, teams 0.1.7): a generator (lava where the feet
+  go, cobblestone round it) over the home spawn; Go Home landed in the lava, health 20 to 0.
+- New islands (main 0.1.36 and 0.1.37): each new home island had its bedrock pad, and the
+  arrival landed on it ("Home pad for slot 2 placed at 1024,63,1024 (on_pad)").
+- A warp to an island built before pads, with the generator over its planned pad: the
+  visitor landed on the generator's cobblestone beside the lava, health 20.
+- Go Home onto a clean pad: on the bedrock, health 20. Onto a covered pad: on the cobblestone
+  beside it, health 20.
+- Lava reads as `minecraft:lava` (the hazard list holds it).
+- Found and fixed (main 0.1.37): a player who died far from home and respawned on a covered
+  pad burned to death. The respawn event fires, but on the next tick the chunks there are not
+  loaded yet ("chunk loaded=false"), the blocks read as unknown, and the rescue let it be.
+  Main 0.1.37 looks again every tick, for up to two seconds, until they can be read. On the
+  throwaway the player was then moved onto the cobblestone beside the pad after one lava hit
+  (health 16) and the respawn point moved with them.
+- NOT SHOWN: Go Home by the owner of an island built before pads (a simulated player comes
+  back as a new player after a restart), so placing the pad on such an island at its first
+  landing is checked only by the automated tests.
+
+### Gumdum's in-game checklist
+
+- [ ] My Island lands you beside your cobblestone generator, with a note that your pad is
+  covered, and a bedrock block appears nearby as your pad.
+- [ ] After clearing the spot, My Island lands you on the bedrock pad.
+- [ ] A visitor's warp to an open island lands on its pad; Set Warp is gone.
+- [ ] Dying in the void or on an expedition, you respawn safely at home.

@@ -120,8 +120,8 @@ Hardcore days count the same way. See [Sleeping](#sleeping). From it you can ope
 - **Start Over.** Begin again on brand-new islands (above), whenever you like.
 
 Other Gumdum add-ons installed on the server add their own pages to the book. On
-Gumdum's server those are **Achievements**, **Challenges**, **Island Team**, **Ore Generator**,
-**Trading Hall**, **Visit Islands**, and **Waypoints** (below).
+Gumdum's server those are **Achievements**, **Challenges**, **Island Team**, **Lumberjack**,
+**Ore Generator**, **Trading Hall**, **Visit Islands**, and **Waypoints** (below).
 
 ## Challenges and daily rewards
 
@@ -140,6 +140,35 @@ Build a cobblestone generator (lava flowing next to water) on your islands, and
 sometimes the block it makes is an **ore** instead. Upgrade it through five tiers
 from **Realm Book → Ore Generator** for better ores, up to emerald and diamond.
 Every tier, odd, and cost is in [⛏️ Ore generators](generators.md).
+
+## Lumberjack
+
+Chop one log of a tree with an **axe** and the whole tree comes down: every log above
+the one you chopped drops where it stood (lumberjack 0.1.0).
+
+- **Crouch** while you chop to take just the one log, for shaping a tree or cutting a
+  door into a trunk.
+- **Any axe** works, from wood to netherite. Other tools and bare hands chop one log,
+  as usual.
+- **Your axe wears as if you chopped every log by hand:** 1 durability a log, and
+  Unbreaking saves its usual share (with Unbreaking III, about 1 log in 4 costs a
+  point). An oak of 5 logs costs about 5; a dark oak of 28 about 28. An iron axe
+  (250) fells about 50 oaks.
+- **A worn axe never breaks on a tree.** It fells only as many logs as it can pay
+  for and stops with one use left. You get a note when that happens.
+- **The leaves fall away by themselves,** saplings and apples included, as they
+  always do once the logs are gone.
+- Only logs of the **same wood** you chopped, **with natural leaves on them**, and
+  never below your chop: up to **128 logs**, up to **8 blocks** out to the side and
+  **40** up. Leaves you placed yourself never count, so a log house is not a tree.
+  If a build of the same wood touches a tree, crouch to be safe.
+- It works on your own islands and your team's, in your expedition copies, and in
+  the Nether. It never works in the lobby square (the Trading Hall and Expedition
+  Island). Survival and Hardcore are the same; Creative axes never wear.
+- Crimson and warped stems, stripped logs, and wood blocks are always chopped one at
+  a time.
+
+**Realm Book → Lumberjack** has the short version.
 
 ## Island protection
 
@@ -481,6 +510,7 @@ you'll wake to a new day of your own" instead of counting the players still awak
 ## Tips
 
 - Plant every sapling. Never fell your last tree.
+- Crouch while you chop near your own log builds: one chop fells a whole tree.
 - Sleep whenever you like: you get your night even if your friends stay up.
 - Crouch at the edge while bridging. The void keeps everything it takes.
 - Get a bucket early, then build a cobblestone generator (water next to lava).
