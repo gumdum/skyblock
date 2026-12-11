@@ -3,9 +3,38 @@
 [← Docs index](README.md) · [Project README](../README.md)
 
 A player can take their islands home as a `.mcworld` and play them on their own. This guide
-covers the part that exists today: the **world builder**, which an operator runs on a copy of the
-world, and the **daily snapshot job** the downloads will be built from. The Realm Book button
-and the gumdum.com download page come next.
+covers the parts that exist today: the **Download My Islands** page in the Realm Book, which gives
+a player a code; the **daily snapshot job** the downloads are built from; and the **world
+builder**, which an operator runs on a snapshot. The exporter that builds files for codes on its
+own, and the gumdum.com page where a code is entered, come next.
+
+## Download My Islands (the Realm Book page)
+
+The `gumdum_skyblock_downloads` add-on adds a **Download My Islands** page to the Realm Book. Its
+rules live in `domain/island-export/download-request.js`.
+
+- **Whose islands:** the player's own, or a team's where they are a **co-owner**. A plain team
+  member can download only their own islands, not the owner's.
+- **Survival or Hardcore:** both are offered whatever the player plays; the choice starts on the
+  mode they play.
+- **Which copy:** the newest night's copy or one of the six before it (copies are taken at
+  09:00 UTC, 3 AM Central, and offered from 15 minutes later).
+- **The code:** eight letters and digits, such as `K7QF-M2XP`, without the look-alikes 0, O, 1,
+  and I. It is shown on the page and sent in chat, and it lasts **24 hours**. A new code replaces
+  the last one, a code can be withdrawn, and a player can make **3 codes a day**.
+
+The add-on never talks to the network. Each code goes to the server log as a report line, which
+the exporter will read:
+
+```text
+GUMDUM_SKYBLOCK_REPORT v=1 {"event":"island_download","code":"K7QF-M2XP","requesterId":"...","requesterName":"Pat","ownerId":"...","ownerName":"Pat","mode":"hardcore","day":"2026-12-09","createdAt":1796950000000,"expiresAt":1797036400000}
+GUMDUM_SKYBLOCK_REPORT v=1 {"event":"island_download_cancel","code":"K7QF-M2XP","requesterId":"...","at":1796953600000}
+```
+
+`day` is the UTC date of the snapshot to build from (its folder name starts with it). A code is
+good until `expiresAt`, unless a later cancel line names it. The Herald never posts either line.
+The add-on is left out of the whole-set public downloads (`"suite": false`), because it needs this
+server's snapshots and exporter.
 
 ## What a download holds
 

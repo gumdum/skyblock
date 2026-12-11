@@ -25,6 +25,9 @@ animals. Bridge out to them, gather what you need, and grow your corner of the s
   through five tiers, all the way to diamonds.
 - **Lumberjack.** Chop one log of a tree with an axe and the whole tree comes down;
   crouch to chop just one. Your axe wears as if you chopped every log by hand.
+- **Download My Islands.** On Gumdum's server, get a code for a copy of your islands,
+  Survival or Hardcore, from any of the last 7 nights, to play as a world of your own
+  (the gumdum.com download page is still to come).
 - **Achievements.** 106 of them, Skyblock's own (your first sapling to fall, generator
   tiers, every expedition) and Minecraft's, kept for good, each paying a little XP once.
 - **Challenges and daily rewards.** 31 challenges with rewards in four tiers,

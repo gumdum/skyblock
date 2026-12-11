@@ -1,0 +1,7 @@
+{
+  "name": "gumdum_skyblock_downloads",
+  "title": "Gumdum Skyblock Downloads",
+  "entry": "presentation/composition/downloads/main.js",
+  "version_file": "presentation/composition/downloads/version.js",
+  "suite": false
+}

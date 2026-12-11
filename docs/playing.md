@@ -120,8 +120,9 @@ Hardcore days count the same way. See [Sleeping](#sleeping). From it you can ope
 - **Start Over.** Begin again on brand-new islands (above), whenever you like.
 
 Other Gumdum add-ons installed on the server add their own pages to the book. On
-Gumdum's server those are **Achievements**, **Challenges**, **Island Team**, **Lumberjack**,
-**Ore Generator**, **Trading Hall**, **Visit Islands**, and **Waypoints** (below).
+Gumdum's server those are **Achievements**, **Challenges**, **Download My Islands**,
+**Island Team**, **Lumberjack**, **Ore Generator**, **Trading Hall**, **Visit Islands**, and
+**Waypoints** (below).
 
 ## Challenges and daily rewards
 
@@ -169,6 +170,26 @@ the one you chopped drops where it stood (lumberjack 0.1.0).
   a time.
 
 **Realm Book → Lumberjack** has the short version.
+
+## Download My Islands
+
+Take your islands home as a world of your own to play in single player. **Realm Book →
+Download My Islands → Get a Download Code**, then pick:
+
+- **Whose islands:** your own, or your team's if you are a **co-owner** of it. A team member
+  who is not a co-owner can download only their own islands.
+- **Play it as:** **Survival** or **Hardcore**, whichever you play here. Your islands on the
+  server do not change.
+- **Which copy:** a copy of the world is made every night at 3 AM Central and kept for
+  **7 nights**. Pick the newest, or an older one (handy if something went wrong since).
+
+You get a **code** like `K7QF-M2XP`. It is good for **24 hours**. Getting a new one replaces
+the last, and **Withdraw This Code** stops it at once. You can get **3 codes a day**. Keep your
+code to yourself: whoever has it can download your islands.
+
+The world holds your islands, your expedition copies, and your part of the Nether; the End
+starts fresh. Entering the code on gumdum.com is not open yet (it comes with the server's
+exporter), so a code cannot be used for now.
 
 ## Island protection
 

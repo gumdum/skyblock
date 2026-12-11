@@ -26,6 +26,7 @@ await import('./expeditions/main.js');
 await import('./achievements/main.js');
 await import('./economy/main.js');
 await import('./lumberjack/main.js');
+await import('./downloads/main.js');
 const { slotCenter } = await import('../../domain/island-grid/archipelago-slots.js');
 const { HEARTS_MARKER, HEARTS_OFF } = await import('../hud/hardcore-hearts-token.js');
 const { ISLAND_ARRIVAL, gateLayout } = await import('../../domain/expeditions/expedition-island.js');
@@ -52,7 +53,7 @@ async function until(predicate, limit = 3000) {
 
 const plain = text => String(text ?? '').replace(/§./g, '');
 // The Realm Book's buttons: Skyblock first, then the companion add-ons by label, then Help.
-const HUB = ['Skyblock', 'Achievements', 'Challenges', 'Expeditions', 'Island Team', 'Lumberjack', 'Ore Generator', 'Trading Hall', 'Visit Islands', 'Waypoints', 'Help'];
+const HUB = ['Skyblock', 'Achievements', 'Challenges', 'Download My Islands', 'Expeditions', 'Island Team', 'Lumberjack', 'Ore Generator', 'Trading Hall', 'Visit Islands', 'Waypoints', 'Help'];
 const hub = label => ({ selection: HUB.indexOf(label) });
 let pat;
 let sam;

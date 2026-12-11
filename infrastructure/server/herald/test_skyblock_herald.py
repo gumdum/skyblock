@@ -94,6 +94,12 @@ class RenderingTests(unittest.TestCase):
         for medal in ("bronze", "silver", None):
             self.assertIsNone(herald.render_report({"event": "achievement", "name": "Pat", "id": "barnyard", "title": "Barnyard", "medal": medal}, 1))
 
+    def test_island_download_codes_are_never_posted(self):
+        made = {"event": "island_download", "code": "ABCD-EFGH", "requesterId": "-1", "requesterName": "Pat",
+                "ownerId": "-1", "ownerName": "Pat", "mode": "hardcore", "day": "2026-12-09", "createdAt": 1, "expiresAt": 2}
+        self.assertIsNone(herald.render_report(made, 1))
+        self.assertIsNone(herald.render_report({"event": "island_download_cancel", "code": "ABCD-EFGH", "requesterId": "-1", "at": 1}, 1))
+
     def test_names_are_escaped(self):
         self.assertEqual(herald.bold("x_y*z"), "**x\\_y\\*z**")
 

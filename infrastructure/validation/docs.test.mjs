@@ -21,6 +21,7 @@ import { PLOT_PRICE, SHOPS_PER_PLOT, IDLE_RECLAIM_MS } from '../../domain/econom
 import { PLOT_COUNT } from '../../domain/economy/trading-hall.js';
 import { FELLING_LIMITS } from '../../domain/lumberjack/tree-felling.js';
 import { durabilityBudget, payForLogs } from '../../domain/lumberjack/axe-wear.js';
+import { CODES_PER_DAY, CODE_LIFETIME_MS, NIGHTS_OFFERED, SNAPSHOT_HOUR_UTC } from '../../domain/island-export/download-request.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 // Git for Windows checks text files out with CRLF (core.autocrlf), so lines are compared without the \r.
@@ -116,6 +117,18 @@ test('docs/playing.md gives the lumberjack\'s limits and axe wear as the game ha
   }
   assert.equal(oaks, 50);
   assert.ok(doc.includes('An iron axe\n  (250) fells about 50 oaks.'));
+});
+
+test('the island download docs give the code rules as the game has them', () => {
+  const playing = read('docs/playing.md');
+  assert.ok(playing.includes(`kept for\n  **${NIGHTS_OFFERED} nights**`));
+  assert.ok(playing.includes(`good for **${CODE_LIFETIME_MS / (60 * 60 * 1000)} hours**`));
+  assert.ok(playing.includes(`You can get **${CODES_PER_DAY} codes a day**`));
+  const guide = read('docs/island-downloads.md');
+  assert.ok(guide.includes(`it lasts **${CODE_LIFETIME_MS / (60 * 60 * 1000)} hours**`));
+  assert.ok(guide.includes(`a player can make **${CODES_PER_DAY} codes a day**`));
+  assert.ok(guide.includes(`copies are taken at\n  0${SNAPSHOT_HOUR_UTC}:00 UTC`));
+  assert.ok(read('README.md').includes(`from any of the last ${NIGHTS_OFFERED} nights`));
 });
 
 test('every relative link in the README and docs points at a file that exists', () => {
