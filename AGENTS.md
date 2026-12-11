@@ -47,7 +47,7 @@ Termius/server: /home/cepls
 
 Use exactly one verified CEPLS checkout for a reconciliation. Do not mix evidence or edits between checkouts. Do not clone a second CEPLS copy on the server when /home/cepls exists. A checkout anywhere else is not approved: from it, return a PROPOSED, NOT APPLIED reconciliation instead.
 
-Before planning, implementation, or reconciliation, read the applicable repository and CEPLS instructions, libraries/LIBRARIES.yaml, the Skyblock Library manifest and Catalog, the owning Book and BOOK.md, Chapter 9 Status, Chapter 8 To-Do, and all relevant Chapters. Apply Kep's Five Questions yourself.
+Before planning or implementation, read the owning Skyblock Book's Chapter 9 Status and search its Chapter 8 To-Do for the items the task touches. Read libraries/LIBRARIES.yaml, the Skyblock Library manifest, Catalog, BOOK.md, and other Chapters only when the task depends on them or during a reconciliation. Never read a Chapter 7 Evidence file in full; search it or read its tail. Apply Kep's Five Questions yourself.
 
 Repository scope
 
@@ -75,7 +75,7 @@ Repository work and run evidence
 
 This repository keeps no root codex-report.md. Do not create it, a variant of it, or any other per-run receipt file. Run evidence lives in the owning CEPLS Book and in the session's closing report.
 
-After every complete, partial, blocked, or no-change run, record the run's evidence in the owning Skyblock CEPLS Book during the reconciliation below, normally its Chapter 7 Evidence and Chapter 8 To-Do, citing the full 40-character source commit SHA. Record exact evidence and clearly distinguish:
+Record each run's evidence in the session's closing report and in the commit evidence trailer below. At the next reconciliation, record it in the owning Skyblock CEPLS Book, normally its Chapter 7 Evidence and Chapter 8 To-Do, citing the full 40-character source commit SHA. Record exact evidence and clearly distinguish:
 
 source changes and full 40-character source commit SHAs;
 
@@ -93,7 +93,16 @@ privacy, authorization, ownership, and DDD results; and
 
 remaining manual validation or decisions.
 
-Reconcile CEPLS after every completed session, without waiting for a separate request, and end the session report with exactly one of the four terminal states. A session whose only work was conversation or read-only analysis needs no reconciliation. A run too small to change CEPLS closes with NO DURABLE CEPLS CHANGE after the evidence review, not by omission.
+Reconcile CEPLS in batches, not after every session. Perform the bounded Skyblock CEPLS reconciliation in the same session only when (a) Gumdum asks for it (for example "reconcile skyblock"); (b) the session packaged a release, deployed, installed packs, restarted a service, or changed a production world, player data, or server state; or (c) the session ends BLOCKED or with DDD REFACTOR REQUIRED that must be recorded in Chapter 8. A batched reconciliation covers every source commit since the last source SHA recorded in the owning Book, using the commit evidence trailers and Git history, and cites each full 40-character SHA. When a reconciliation runs, end the session report with exactly one of the four terminal states (CEPLS RECONCILED, NO DURABLE CEPLS CHANGE, REVIEW, DECISION REQUIRED). Any other session ends its report with the line CEPLS: deferred to the next batch reconciliation, and makes no CEPLS reads or edits beyond those above. Conversation and read-only analysis need neither.
+
+Commit evidence trailer. Every source commit body ends with a short evidence trailer, so a later batched reconciliation can rebuild the run's evidence from Git alone:
+
+Validation: <commands actually run and their results>
+Artifacts: <packs or builds produced, or none>
+Runtime: <deployment, server, or world state observed, or none>
+Not checked: <client, device, multiplayer, gameplay, or other checks not performed>
+
+Never put private details or private player data in a trailer.
 
 Player documentation is part of the product. docs/ (the player, operator, and developer guides), README.md, and PHASE-2.md (the working plan, design records, and Gumdum's in-game checklists) are updated in the same change as the behavior they describe, within the task Gumdum authorized; infrastructure/validation/docs.test.mjs pins the numbers players rely on (prices, odds, costs) to the code. Durable product status still belongs in CEPLS.
 
