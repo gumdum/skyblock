@@ -63,6 +63,8 @@ const log = createConsoleLog();
 const PURGE_AREA_NAME = 'skyblock_purge';
 // Loads the blocks round a home pad far from every player before anyone lands on it.
 const LANDING_AREA_NAME = 'skyblock_landing';
+// How long a respawn waits for the blocks round it to load before it is left be (two seconds).
+const RESCUE_WAIT_TICKS = 40;
 // Clearing runs one chunk every few ticks so it never competes with players for server time.
 const PURGE_EVERY_TICKS = 4;
 const PLAY_TIME_TICKS = 1200; // one look a minute
@@ -233,7 +235,10 @@ function createRuntime() {
 
   // A respawn at the home pad, or at the planned spawn an older respawn point still names, that
   // would stand in lava or inside a block goes through a landing instead. A bed elsewhere is left be.
-  function rescueRespawn(player) {
+  // A player who died far from home respawns before the chunks there have loaded (seen on a
+  // throwaway server: the blocks read as unknown on the next tick, and the player burned), so an
+  // unknown spot is looked at again every tick until it can be read, for up to RESCUE_WAIT_TICKS.
+  function rescueRespawn(player, waited = 0) {
     const { profile } = journey.status(player.id);
     const archipelago = profile?.slot ? archipelagos.get(profile.slot) : null;
     if (!archipelago || archipelago.retired || !isHomeBuilt(archipelago) || player.dimension.id !== 'minecraft:overworld') {
@@ -244,8 +249,11 @@ function createRuntime() {
     if (!pads.some(pad => Math.hypot(x - (pad.x + 0.5), z - (pad.z + 0.5)) <= LANDING_REACH + 1)) {
       return;
     }
-    if (isSafeLanding(position => cellOf(ports.blockReader.typeAt(position)), padUnder(player.location)) === false) {
+    const safe = isSafeLanding(position => cellOf(ports.blockReader.typeAt(position)), padUnder(player.location));
+    if (safe === false) {
       sendHome(player, archipelago.slot, '§7Your respawn point was not safe, so you were moved.');
+    } else if (safe === null && waited < RESCUE_WAIT_TICKS) {
+      system.runTimeout(() => player.isValid && rescueRespawn(player, waited + 1), 1);
     }
   }
 

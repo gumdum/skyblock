@@ -149,6 +149,21 @@ test('Go Home and respawns never land in a cobblestone generator: the bedrock pa
   assert.ok(!inLava(), 'moved off the lava');
   assert.ok(player.messages.at(-1).includes('respawn point was not safe'), player.messages.at(-1));
 
+  // Died far from home: on the throwaway server the respawn came before the chunks there had
+  // loaded, and the player burned. The rescue waits for them, then moves the player.
+  const overworld = fake.world.getDimension('minecraft:overworld');
+  const loaded = overworld.isChunkLoaded;
+  overworld.isChunkLoaded = () => false;
+  player.location = { x: x + 0.5, y, z: z + 0.5 };
+  const told = player.messages.length;
+  fake.world.afterEvents.playerSpawn.fire({ player, initialSpawn: false });
+  await fake.advanceTicks(5);
+  assert.ok(inLava(), 'nothing can be read yet, so the player has not been moved');
+  overworld.isChunkLoaded = loaded;
+  await fake.advanceTicks(3);
+  assert.ok(!inLava(), 'moved off the lava once the chunks loaded');
+  assert.ok(player.messages.slice(told).some(text => text.includes('respawn point was not safe')), player.messages.slice(told).join(' | '));
+
   for (const key of [`${x},${y},${z}`, `${x + 1},${y},${z}`, `${x - 1},${y},${z}`]) {
     fake.blocks.delete(key);
   }
