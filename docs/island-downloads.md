@@ -4,7 +4,8 @@
 
 A player can take their islands home as a `.mcworld` and play them on their own. This guide
 covers the part that exists today: the **world builder**, which an operator runs on a copy of the
-world. The Realm Book button, the daily snapshots, and the gumdum.com download page come next.
+world, and the **daily snapshot job** the downloads will be built from. The Realm Book button
+and the gumdum.com download page come next.
 
 ## What a download holds
 
@@ -34,6 +35,30 @@ The new world:
   server;
 - has no add-ons and no experiments. The Realm Book and Treasure Map are add-on items, so they
   are not in it.
+
+## Daily snapshots
+
+Players will pick the day their download comes from, back to a week ago.
+`skyblock_snapshot.py` takes one snapshot a day while the server keeps running:
+
+1. It tells the server to hold saving (`save hold`), then asks (`save query`) until the server
+   says the world's files are ready to copy.
+2. It copies each file only up to the length the server lists, so nothing written after the
+   hold gets in.
+3. It always lets saving go on again (`save resume`), even when something failed.
+4. It reads the copy back with the download builder's own database reader, and throws away a
+   copy that does not read.
+
+Each snapshot is a folder `<snapshot folder>/<UTC stamp>/` holding `snapshot.json`
+(`{id, takenAt}`) and the world folder, ready for `island_export.py`. Snapshots older than
+seven days are deleted by the game's own rule (`snapshotsExpired`, through
+`expired-snapshots.mjs`). Only folders the job made itself (a stamp name and a `snapshot.json`)
+are ever deleted.
+
+The job runs as root from a systemd timer, with its settings (container, server unit, worlds
+folder, level name, snapshot folder) in an environment file. The example units and every setting
+are at the top of the script. `skyblock_snapshot.py --keep-only` deletes old snapshots without
+taking one. If the server is stopped, the day's snapshot is skipped and the job says so.
 
 ## Building one by hand
 
