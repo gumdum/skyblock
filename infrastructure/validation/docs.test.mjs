@@ -22,6 +22,7 @@ import { PLOT_COUNT } from '../../domain/economy/trading-hall.js';
 import { FELLING_LIMITS } from '../../domain/lumberjack/tree-felling.js';
 import { durabilityBudget, payForLogs } from '../../domain/lumberjack/axe-wear.js';
 import { CODES_PER_DAY, CODE_LIFETIME_MS, NIGHTS_OFFERED, SNAPSHOT_HOUR_UTC } from '../../domain/island-export/download-request.js';
+import { RETENTION_GRACE_MS, MAX_FILE_BYTES } from '../../domain/island-export/download-registry.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 // Git for Windows checks text files out with CRLF (core.autocrlf), so lines are compared without the \r.
@@ -129,6 +130,8 @@ test('the island download docs give the code rules as the game has them', () => 
   assert.ok(guide.includes(`a player can make **${CODES_PER_DAY} codes a day**`));
   assert.ok(guide.includes(`copies are taken at\n  0${SNAPSHOT_HOUR_UTC}:00 UTC`));
   assert.ok(read('README.md').includes(`from any of the last ${NIGHTS_OFFERED} nights`));
+  assert.ok(guide.includes(`deleted ${RETENTION_GRACE_MS / (60 * 60 * 1000)} hour after the code expires`));
+  assert.ok(guide.includes(`Files are at most ${MAX_FILE_BYTES / 1024 ** 3} GiB`));
 });
 
 test('every relative link in the README and docs points at a file that exists', () => {

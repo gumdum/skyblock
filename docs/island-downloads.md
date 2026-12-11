@@ -3,10 +3,12 @@
 [← Docs index](README.md) · [Project README](../README.md)
 
 A player can take their islands home as a `.mcworld` and play them on their own. This guide
-covers the parts that exist today: the **Download My Islands** page in the Realm Book, which gives
-a player a code; the **daily snapshot job** the downloads are built from; and the **world
-builder**, which an operator runs on a snapshot. The exporter that builds files for codes on its
-own, and the gumdum.com page where a code is entered, come next.
+covers the **Download My Islands** page in the Realm Book, which gives a player a code; the
+**daily snapshot job** the downloads are built from; the **exporter**, which builds each code's
+file and tells gumdum.com which codes are good; and the **world builder** underneath it, which an
+operator can also run by hand. The gumdum.com page where a code is entered is built in the website
+repository (gumdum/gumdum). Downloads open once both sides pass a test on the server and Gumdum
+switches them on.
 
 ## Download My Islands (the Realm Book page)
 
@@ -88,6 +90,57 @@ The job runs as root from a systemd timer, with its settings (container, server 
 folder, level name, snapshot folder) in an environment file. The example units and every setting
 are at the top of the script. `skyblock_snapshot.py --keep-only` deletes old snapshots without
 taking one. If the server is stopped, the day's snapshot is skipped and the job says so.
+
+## The exporter
+
+`skyblock_downloads.py` is a long-running service. Every 10 seconds it reads the server log's new
+`island_download` and `island_download_cancel` lines, builds each new code's file from the night's
+copy the player picked, and publishes the list gumdum.com reads. The format is the website's
+contract `skyblock-island-downloads-v1` (in gumdum/gumdum: `shared/data/contracts/`), and its rules
+are the game's own (`domain/island-export/download-registry.js`):
+
+- **Codes travel only as hashes.** A code is hashed (SHA-256 of the code without its dash) the
+  moment it is read from the log. The plain code is written nowhere: not in the published list,
+  not in the exporter's own state.
+- **One code per player.** A new code replaces the player's last one, and a withdrawn code goes
+  at once, with its file.
+- **The night's copy** is the last snapshot taken on the code's UTC day. If it is gone, the code
+  is listed as failed (`snapshot_missing`); if the copy holds no islands of the owner,
+  `owner_not_found`; anything else, `build_failed`. A failed code stays listed so the website can
+  tell the player why.
+- **The player's own record** (inventory, armour, ender chest) comes with the file. A player who
+  is not in that night's copy (they joined after it) gets the islands without it, starting at the
+  home island's spawn.
+- **Kept an hour after expiry:** a code and its file are deleted 1 hour after the code expires (24
+  hours after it was made), so a download already started can finish. Files are at most 1 GiB.
+- **Published atomically,** within seconds of every change and at least every 4 minutes:
+
+  ```text
+  <published folder>/downloads.json        the list: code hashes, states, owner, mode, night, file facts
+  <published folder>/files/<random>.mcworld
+  ```
+
+  A file is written inside `files/` under a hidden temporary name and renamed when complete; it
+  is never changed afterwards. Its name is random: never a gamertag, a code, or a hash.
+
+The exporter keeps its list and its place in the log in a private `state.json` (0600), so a
+restart neither loses codes nor builds them twice; on starting it deletes any file no code names.
+It never reads the live world, only snapshots.
+
+### Running it
+
+It runs as its own system user, with an environment file. The unit and every setting are at the
+top of the script. The proposed setup (not installed until Gumdum gives the go-ahead):
+
+- user `gumdum-skyblock-downloads`, in the `systemd-journal` group to read the server's log;
+- read access to the snapshots folder for that user only (an ACL, since the folder is root's,
+  0700);
+- the published folder `/var/lib/gumdum-skyblock-downloads/` and its `files/`, owned by that user
+  with the website's group and the setgid bit (2750), so every file is the website's to read
+  (0640) and nobody else's; the website never writes there;
+- a private state folder (0700) for that user alone.
+
+`skyblock_downloads.py --once` reads, builds, and publishes once, then stops.
 
 ## Building one by hand
 
